@@ -978,6 +978,7 @@ function cc2Proto(){ if($('cc2Proto')) return;
   if(!$('cc2Css')) document.head.appendChild(cardEl('style',{id:'cc2Css'},`.cc2-proto{position:fixed;inset:0;z-index:9000;overflow:auto;background:#05060d;padding:0 12px 40px}
     .cc2-bar{position:sticky;top:0;z-index:1;background:rgba(5,6,13,.96);padding:10px 0 8px;display:grid;gap:6px;font-size:12px;max-width:1200px;margin:0 auto}
     .cc2-bar .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.cc2-bar .btn{padding:3px 9px;font-size:12px}.cc2-bar select{font-size:12px;padding:3px 6px;max-width:100%}
+    .cc2-bar.open{position:static}.cc2-bar summary{cursor:pointer;color:#9aa6bb;padding:2px 0}
     .cc2-bar button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold-hi)}
     .cc2-cards{max-width:1200px;margin:8px auto 0;display:grid;gap:16px}.cc2-cards figure{margin:0}.cc2-cards figcaption{font-size:12px;color:#9aa6bb;margin-bottom:4px}`));
   const smp=HOME_SAMPLE||(HOME_SAMPLE=homeSampleChar()), por=Object.entries(PORTRAITS).filter(([a,v])=>v&&v.name).sort((p1,p2)=>p1[1].name.localeCompare(p2[1].name,'ja')).map(([a,v])=>({c:Object.assign({},smp,{id:'sample-'+a,name:v.name}),l:`立ち絵：${v.name}`}));
@@ -990,21 +991,25 @@ function cc2Proto(){ if($('cc2Proto')) return;
     const aid=cc2Aid(cc), adj=cc2AdjOf(cc);
     const svg=v=>{ if(v==='NOW') return cardSVG(cc,st,'SK'); window.CC2_LEFT=v; window.CC2_BADGE=CC2.b; window.CC2_TIGHT=CC2.tight; window.CC2_OPT={ov:CC2.ov,xs:CC2.xs,pz:CC2.pz,fl:CC2.fl,up:CC2.up,gs:CC2.gs,fw:CC2.fw,mv:CC2.mv,un:CC2.un,yk:CC2.yk,pb:CC2.pb,ib:CC2.ib,ie:CC2.ie,rl:CC2.rl,rg:CC2.rg}; window.CC2_ADJ=adj; window.CC2_FIT2=CARD_FIT2[cc.id]||''; window.CC2_WHOLE=CARD_IMG[cc.id]||''; window.CC2_BB=CC2_BB[CARD_IMG[cc.id]]||null;
       /* ★5+ なし（2.10 の試作）：段を★1〜★5の5つに（★5＝1年以上）。この絵を描くあいだだけ TIERS から★5+を外す（ほかの画面は変えない） */ const T0=TIERS; if(CC2.t5==='no') TIERS=T0.filter(t=>t[0]<1095); try{ return constellationCardSVG(cc,st,'v2'); } finally{ TIERS=T0; } };
-    box.innerHTML=`<div class="cc2-bar"><div class="row"><b>カードのデザインの見直し（試作）</b><span class="note">保存はしません</span><button class="btn" type="button" data-x style="margin-left:auto">閉じる</button></div>
+    box.innerHTML=`<div class="cc2-bar${CC2.old?' open':''}"><div class="row"><b>カードのデザインの見直し（試作）</b><span class="note">保存はしません</span><button class="btn" type="button" data-x style="margin-left:auto">閉じる</button></div>
+      <div class="row">ランクの段 ${[['5p','★5+ あり'],['no','★5+ なし']].map(([k,t])=>B('t5',k,t,CC2.t5===k)).join('')}</div>
+      <div class="row">部位の行 ${[['now','今'],['L1','L1 大'],['L2','L2 特大'],['D','D セル'],['S','S 星'],['R','R しおり']].map(([k,t])=>B('rl',k,t,CC2.rl===k)).join('')}</div>
+      <div class="row">行のにじみ ${[['off','なし'],['h','右半分'],['w','行全体']].map(([k,t])=>B('rg',k,t,CC2.rg===k)).join('')}</div>
+      <div class="row"><select data-ci aria-label="キャラ">${CC2.list.map((x,i)=>`<option value="${i}"${i===CC2.ci?' selected':''}>${esc(x.l)}</option>`).join('')}</select></div>
+      <details data-old${CC2.old?' open':''}><summary>過去の調整項目</summary><div style="display:grid;gap:6px;margin-top:6px">
       <div class="row">${[...CC2_VS,['NOW','今のカード'],['all','4案を並べる'],['SHEET','バッジ一覧']].map(([k,t])=>B('v',k,t,CC2.v===k)).join('')}</div>
       <div class="row">バッジ ${CC2_BS.map(([k,t])=>B('b',k,t,CC2.b===k)).join('')}　余白 ${B('tg',0,'標準',!CC2.tight)}${B('tg',1,'詰める',!!CC2.tight)}</div>
       <div class="row">G の立ち絵 ${B('fl',0,'枠',CC2.fl===0)}${B('fl',1,'枠なし',CC2.fl===1)}${B('fl',2,'丸ごと（横長）',CC2.fl===2)}　分析の表 ${[['br','右下へ全部（新）'],['left','左（今のまま）']].map(([k,t])=>B('up',k,t,CC2.up===k)).join('')}　${B('adjOn',CC2.adjOn?0:1,'立ち絵の位置合わせ',!!CC2.adjOn)}</div>
       ${CC2.adjOn?`<div class="row" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px"><span>${esc(cc.name||'')}（${aid||'—'}）：カードの立ち絵を指でドラッグして位置、スライダーで大きさ</span><label class="row" style="gap:6px">大きさ<input type="range" data-adjs min="60" max="250" step="1" value="${Math.round(adj.s*100)}" style="width:160px"><span data-adjv>${Math.round(adj.s*100)}%</span></label><button class="btn" type="button" data-adjreset>この人を戻す</button><button class="btn" type="button" data-adjcopy>値をまとめてコピー（${Object.keys(CC2.adj).length}人）</button><span class="note" data-adjmsg></span></div>`:''}
       <div class="row">グラフ（E・F）：全体の★と値 ${[['pt','点のそば'],['hdr','右上'],['ttl','グラフの見出し'],['axis','横軸の読み']].map(([k,t])=>B('ov',k,t,CC2.ov===k)).join('')}</div>
       <div class="row">年月の表記（試作） ${[['mo','MONTHS（v2.9 まで）'],['ym1','7年 + 4.0か月'],['ym2','7年4か月／12日'],['ym3','1年9か月／2か月／0.8か月'],['ym4','1年3か月／11か月／29日']].map(([k,t])=>B('un',k,t,CC2.un===k)).join('')}　ym3 の詰め ${[['now','前の形'],['R0','右寄せ'],['R1','詰め1 欄を11か月の幅に'],['R2','詰め2 ＋すき間ほぼ0'],['R3','詰め3 ＋2桁の月の字間'],['R4','詰め4 いちばん詰める']].map(([k,t])=>B('yk',k,t,CC2.yk===k)).join('')}</div>
-      <div class="row">ランクの段（試作） ${[['5p','★5+ あり（今）'],['no','★5+ なし（★5＝1年以上）']].map(([k,t])=>B('t5',k,t,CC2.t5===k)).join('')}　部位の行（試作） ${[['now','今の形'],['L1','バッジの列・大'],['L2','バッジの列・特大'],['D','D 評価のセル'],['S','S 星の列'],['R','R しおり']].map(([k,t])=>B('rl',k,t,CC2.rl===k)).join('')}　行のにじみ ${[['off','なし'],['h','右半分'],['w','行全体']].map(([k,t])=>B('rg',k,t,CC2.rg===k)).join('')}</div>
       <div class="row">右下の段（試作） ${[['now','1か月で更新（v2.9 の本番）'],['U','パラメータの実際の値（UID）'],['B2','横棒・2色（聖遺物／それ以外）'],['B3','横棒・3色（サブを分ける）'],['P2','円：二重の輪（外＝今・内＝理想）'],['P1','円：今の輪＋理想の境目'],['PX','円（仕上げ）'],['BX','100%の帯（仕上げ）']].map(([k,t])=>B('pb',k,t,CC2.pb===k)).join('')}</div>
       <div class="row">理想の目立たせ方（仕上げ） ${[['n','控えめ'],['s','星を大きく光らせる'],['r','＋理想の細い輪・帯']].map(([k,t])=>B('ie',k,t,CC2.ie===k)).join('')}</div>
       <div class="row">理想の描き方 ${[['tick','縦の目印'],['ghost','理想の長さの枠']].map(([k,t])=>B('ib',k,t,CC2.ib===k)).join('')}</div>
       <div class="row">部位の MONTHS ${[['plain','そのまま'],['type','A 見出しと同じ字面'],['next','B 次の狙い'],['both','A＋B']].map(([k,t])=>B('mv',k,t,CC2.mv===k)).join('')}</div>
       <div class="row">グラフ本体 ${[['bold','華やか'],['mid','中間'],['calm','控えめ（前の形）']].map(([k,t])=>B('gs',k,t,CC2.gs===k)).join('')}　これからの帯 ${[['0','なし'],['91','3か月'],['182','半年'],['365','1年']].map(([k,t])=>B('fw',k,t,CC2.fw===k)).join('')}</div>
       <div class="row">横軸 ${[['band','段ごとに等幅'],['log','対数'],['lin','線形']].map(([k,t])=>B('xs',k,t,CC2.xs===k)).join('')}　立ち絵 ${[['none','そのまま'],['fade','溶かす'],['glass','すりガラス'],['side','右へずらす']].map(([k,t])=>B('pz',k,t,CC2.pz===k)).join('')}</div>
-      <div class="row"><select data-ci aria-label="キャラ">${CC2.list.map((x,i)=>`<option value="${i}"${i===CC2.ci?' selected':''}>${esc(x.l)}</option>`).join('')}</select></div></div>
+      </div></details></div>
       <div class="cc2-cards">${vs.map(v=>`<figure>${CC2.v==='all'?`<figcaption>${(CC2_VS.find(x=>x[0]===v)||[])[1]||v}</figcaption>`:''}${svg(v)}</figure>`).join('')}</div>`;
     box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ CC2.v=b.dataset.v; draw(); });
     box.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ CC2.b=b.dataset.b; draw(); });
@@ -1026,6 +1031,7 @@ function cc2Proto(){ if($('cc2Proto')) return;
       const cb=box.querySelector('[data-adjcopy]'); if(cb) cb.onclick=async()=>{ const out={}; for(const [a,v] of Object.entries(CC2.adj)) out[a]=Object.assign({name:(PORTRAITS[a]||{}).name||''},v); const t=JSON.stringify(out); let ok=false; try{ await navigator.clipboard.writeText(t); ok=true; }catch(e){} box.querySelector('[data-adjmsg]').textContent=ok?'コピーしました。Claude に貼って渡してください':'コピーできませんでした：'+t; }; }
     ['ov','xs','pz','up','gs','fw','mv','un','yk','pb','ib','ie','rl','t5','rg'].forEach(k=>box.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>{ CC2[k]=b.dataset[k]; draw(); }));
     box.querySelector('[data-ci]').onchange=e=>{ CC2.ci=+e.target.value; draw(); };
+    { const dt=box.querySelector('[data-old]'); if(dt) dt.ontoggle=()=>{ CC2.old=dt.open?1:0; box.querySelector('.cc2-bar').classList.toggle('open',dt.open); }; } /* 過去の調整項目：たたんでおく（開くと操作盤は画面の上に貼り付かず、カードと一緒に流れる） */
     box.querySelector('[data-x]').onclick=()=>box.remove(); };
   window.cc2Debug=()=>CC2.list.map(({c,l})=>{ const st=charStats(c); return l+'  全体 '+fmtAge(st.age)+' '+tierOf(st.age)[1]+' ｜ '+SLOTS.map(s=>fmtAge(st.slots[s].age)+' '+tierOf(st.slots[s].age)[1]).join(' ／ '); }); // 確認用
   draw(); document.body.appendChild(box); }
