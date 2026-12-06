@@ -372,7 +372,7 @@ function cardAppInit(){
   const mv=$('mvOut').closest('.panel'); const det=mv.querySelector('details'); if(det){ det.open=true; const sm=det.querySelector('summary'); if(sm) sm.remove(); }
   pSet.innerHTML=`<div class="panel" style="margin-top:14px"><h2>計算の前提 <span class="clock">固定</span></h2><dl class="ckv">
     <dt>1日の周回数</dt><dd>${S.runsPerDay}周（樹脂${S.runsPerDay*20}）</dd><dt>初期4OPの確率</dt><dd>${Math.round(S.p4*100)}%（秘境）</dd><dt>1周の★5ドロップ</dt><dd>平均${DROP5}個</dd><dt>狙いのセット</dt><dd>2択の片方（${Math.round(SET_SHARE*100)}%）</dd>
-    <dt>${RANK_NAME}</dt><dd>そのキャラ（メインOP・有効OP）の条件で、いまの有効RVを秘境だけで揃えるのにかかる、平均的な人の日数</dd><dt>ランクの境目</dt><dd>★1 〜0.2 MONTHS／★2 〜1.0 MONTHS／★3 〜3.0 MONTHS／★4 〜12.0 MONTHS／★5 〜36.0 MONTHS／★5+ 36.0 MONTHS〜（1,200 MONTHS 以上は ONCE IN A CENTURY、60,000 MONTHS 以上は SINCE THE DAWN OF TIME）。期間はすべて MONTHS（30.4日＝1か月）で表します</dd>
+    <dt>${RANK_NAME}</dt><dd>そのキャラ（メインOP・有効OP）の条件で、いまの有効RVを秘境だけで揃えるのにかかる、平均的な人の日数</dd><dt>ランクの境目</dt><dd>★1 〜0.2か月／★2 〜1か月／★3 〜3か月／★4 〜1年／★5 〜3年／★5+ 3年〜（100年以上は ONCE IN A CENTURY、5,000年以上は SINCE THE DAWN OF TIME）。期間は、1か月未満は「0.9か月」、1か月以上は「3か月」、1年以上は「1年4か月」の形で表します（30.4日＝1か月）</dd>
     <dt>確率の出典</dt><dd>KQM「Genshin Impact Artifacts Guide」、Genshin Impact Wiki（Fandom）「Artifact/Distribution」（草元素追加後の値）</dd></dl></div>
     <div class="panel" style="margin-top:14px"><h2>保存した立ち絵</h2><p class="note" style="margin-bottom:8px">この端末（このブラウザ）にだけ保存されています。ほかの人には見えません。大きい画像は、長い辺1600pxに縮めて保存します（カードの見た目は変わりません）。</p><div id="cPortraits"></div></div>
     <div class="panel" style="margin-top:14px"><h2>カードの登場の演出</h2><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="cRevealOn">UIDで取り込んだあと、カードが机に落ちてくる演出を出す</label><p class="note" style="margin-top:6px">演出の途中で画面を押す（Enter・スペースでも）と次のカードへ進み、右上の「スキップ」で最後まで飛べます。</p></div>
@@ -529,7 +529,7 @@ function homeInit(box){
     <div id="homeBack"></div>
     <div class="panel" style="margin-top:14px"><details class="more"><summary>「${RANK_NAME}」って？</summary><dl class="ckv" style="margin-top:6px">
       <dt>${RANK_NAME}</dt><dd>そのキャラ（メインOP・有効OP）の条件で、いまの聖遺物と同じだけの有効RVを、秘境だけで揃えるのにかかる平均の日数です（1日9周＝樹脂180）。強さではなく「どれだけ珍しいか」の物差しです。</dd>
-      <dt>ランク</dt><dd>★1 〜0.2 MONTHS／★2 〜1.0 MONTHS／★3 〜3.0 MONTHS／★4 〜12.0 MONTHS／★5 〜36.0 MONTHS／★5+ 36.0 MONTHS〜。1,200 MONTHS 以上は ONCE IN A CENTURY、60,000 MONTHS 以上は SINCE THE DAWN OF TIME。</dd>
+      <dt>ランク</dt><dd>★1 〜0.2か月／★2 〜1か月／★3 〜3か月／★4 〜1年／★5 〜3年／★5+ 3年〜。100年以上は ONCE IN A CENTURY、5,000年以上は SINCE THE DAWN OF TIME。期間の表記は、1か月未満は「0.9か月」、1か月以上は「3か月」、1年以上は「1年4か月」。</dd>
       <dt>有効RV</dt><dd>有効なサブOP（そのキャラに役立つもの）が伸びた量の合計です。1回でいちばん大きく伸びたときを100%として数えます。</dd>
       <dt>使い方のヒント</dt><dd>部位ごとの${RANK_NAME}が、これから秘境を回るつもりの日数より長ければ、その期間にその部位を更新できる見込みは五分以下です。</dd></dl></details></div>
     <p class="note chome-links">ほかの取り込み方：<a href="#" data-hgo="scan">動画・スクショから取り込む</a>　／　くわしく分析：<a href="${LAB_URL}"${ON_SITE?'':' target="_blank" rel="noopener"'}>聖遺物ラボ</a>　／　非公式のファンツールです（HoYoverse とは関係ありません）</p>`;
@@ -830,7 +830,7 @@ async function revealPlay(cs,opt){ opt=opt||{}; if(window.RV) rvClose(); if(!cs.
   ov.addEventListener('pointerdown',e=>{ if(R.list||!R.P||(e.target.closest&&e.target.closest('button'))) return; if(R.ended) rvList(R); else rvNext(R); });
   // 準備：机を出して、カードの絵と書体を用意する
   const A=rvAssets(); x.drawImage(A.desk,0,0); x.textAlign='center'; x.font=`400 24px ${RV_SANS}`; x.fillStyle='rgba(185,178,163,.6)'; x.fillText('カードを用意しています…',RV_CX,RV_CY);
-  const fonts=Promise.all([document.fonts.load(`700 68px ${RV_MINCHO}`,list.map(c=>c.name||'').join('')+'命ノ星座カード（名前なし）'),document.fonts.load(`400 70px ${RV_SANS}`,'0123456789.,秘境レベルDAYSWEKMONTHYRAXBLC%聖遺物のパラメータの割合輪＝今理想'+RANK_NAME),document.fonts.load(`700 30px ${RV_SANS}`,'#命ノ星座カード')]).catch(()=>{});
+  const fonts=Promise.all([document.fonts.load(`700 68px ${RV_MINCHO}`,list.map(c=>c.name||'').join('')+'命ノ星座カード（名前なし）'),document.fonts.load(`400 70px ${RV_SANS}`,'0123456789.,秘境レベルDAYSWEKMONTHYRAXBLC%年か月上限巡聖遺物のパラメータの割合輪＝今理想'+RANK_NAME),document.fonts.load(`700 30px ${RV_SANS}`,'#命ノ星座カード')]).catch(()=>{});
   // カードの絵は、出てくる順に用意する（2枚ずつ並行）。最初の1枚ができたら流し始め、残りは流しながら用意する（間に合わないカードがあれば、そのカードの手前で時計を止めて待つ）
   const items=list.map(c=>{ const st=charStats(c); return {c,st,rk:rvRank(st.age||0),img:null,ready:false}; });
   const P=rvPlan(items,mode); R.P=P;
@@ -963,7 +963,7 @@ const CC2_BB={};
    立ち絵＋分析＋グラフ（G）・立ち絵は丸ごと（横長）・分析の表は右下へ全部・バッジはカード（金属）・グラフ本体は中間・これからの帯は1年・部位の MONTHS は見出しと同じ字面・横軸は対数
    立ち絵の描かれている範囲（bb）は、同梱の立ち絵は組み立てのときに測っておいたもの（PORTRAITS[id].bb）、選んだ立ち絵はここで測る（測り終えたら描き直す）。
    立ち絵の位置合わせ：同梱の立ち絵ごとの c2（portraits.json）に、カードのページで動かした位置（CARD_POS）と大きさ（CARD_ZOOM）を重ねる */
-const CARD_V2_OPT={ov:'pt',xs:'log',pz:'none',fl:2,up:'br',gs:'mid',fw:'365',mv:'type',pb:'PX',ie:'s'}; /* v2.10：右下の左は「聖遺物のパラメータの割合」（円）。理想（c.idealRoll）があれば星を光らせて重ねる */
+const CARD_V2_OPT={ov:'pt',xs:'log',pz:'none',fl:2,up:'br',gs:'mid',fw:'365',mv:'type',pb:'PX',ie:'s',un:'ym3',yk:'R4'}; /* v2.10：右下の左は「聖遺物のパラメータの割合」（円）。理想（c.idealRoll）があれば星を光らせて重ねる */
 function cardV2(c,st){ const src=CARD_IMG[c.id]||'', aid=cc2Aid(c), pj=(aid&&PORTRAITS[aid])||{}, base=pj.c2||{x:0,y:0,s:1}, z=(CARD_ZOOM[c.id]||100)/100, pos=CARD_POS[c.id]||{dx:0,dy:0};
   let bb=null; if(src){ const own=pj.file&&src==='portraits/'+pj.file&&Array.isArray(pj.bb); if(own){ const b=pj.bb; bb={x0:b[0],y0:b[1],x1:b[2],y1:b[3],ar:b[4]}; } else if(src in CC2_BB) bb=CC2_BB[src]; else { CC2_BB[src]=null; cc2BBox(src).then(b=>{ CC2_BB[src]=b; if(b) cardV2Redraw(); }); } }
   window.CC2_LEFT='G'; window.CC2_BADGE='card'; window.CC2_TIGHT=0; window.CC2_OPT=CARD_V2_OPT; window.CC2_ADJ={x:base.x||0,y:base.y||0,s:(base.s||1)*z}; window.CC2_POS=pos; window.CC2_FIT2=''; window.CC2_WHOLE=src; window.CC2_BB=bb;
@@ -995,7 +995,7 @@ function cc2Proto(){ if($('cc2Proto')) return;
       <div class="row">G の立ち絵 ${B('fl',0,'枠',CC2.fl===0)}${B('fl',1,'枠なし',CC2.fl===1)}${B('fl',2,'丸ごと（横長）',CC2.fl===2)}　分析の表 ${[['br','右下へ全部（新）'],['left','左（今のまま）']].map(([k,t])=>B('up',k,t,CC2.up===k)).join('')}　${B('adjOn',CC2.adjOn?0:1,'立ち絵の位置合わせ',!!CC2.adjOn)}</div>
       ${CC2.adjOn?`<div class="row" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px"><span>${esc(cc.name||'')}（${aid||'—'}）：カードの立ち絵を指でドラッグして位置、スライダーで大きさ</span><label class="row" style="gap:6px">大きさ<input type="range" data-adjs min="60" max="250" step="1" value="${Math.round(adj.s*100)}" style="width:160px"><span data-adjv>${Math.round(adj.s*100)}%</span></label><button class="btn" type="button" data-adjreset>この人を戻す</button><button class="btn" type="button" data-adjcopy>値をまとめてコピー（${Object.keys(CC2.adj).length}人）</button><span class="note" data-adjmsg></span></div>`:''}
       <div class="row">グラフ（E・F）：全体の★と値 ${[['pt','点のそば'],['hdr','右上'],['ttl','グラフの見出し'],['axis','横軸の読み']].map(([k,t])=>B('ov',k,t,CC2.ov===k)).join('')}</div>
-      <div class="row">年月の表記（試作） ${[['mo','MONTHS（本番）'],['ym1','7年 + 4.0か月'],['ym2','7年4か月／12日'],['ym3','1年9か月／2か月／0.8か月'],['ym4','1年3か月／11か月／29日']].map(([k,t])=>B('un',k,t,CC2.un===k)).join('')}　ym3 の詰め ${[['now','前の形'],['R0','右寄せ'],['R1','詰め1 欄を11か月の幅に'],['R2','詰め2 ＋すき間ほぼ0'],['R3','詰め3 ＋2桁の月の字間'],['R4','詰め4 いちばん詰める']].map(([k,t])=>B('yk',k,t,CC2.yk===k)).join('')}</div>
+      <div class="row">年月の表記（試作） ${[['mo','MONTHS（v2.9 まで）'],['ym1','7年 + 4.0か月'],['ym2','7年4か月／12日'],['ym3','1年9か月／2か月／0.8か月'],['ym4','1年3か月／11か月／29日']].map(([k,t])=>B('un',k,t,CC2.un===k)).join('')}　ym3 の詰め ${[['now','前の形'],['R0','右寄せ'],['R1','詰め1 欄を11か月の幅に'],['R2','詰め2 ＋すき間ほぼ0'],['R3','詰め3 ＋2桁の月の字間'],['R4','詰め4 いちばん詰める']].map(([k,t])=>B('yk',k,t,CC2.yk===k)).join('')}</div>
       <div class="row">右下の段（試作） ${[['now','1か月で更新（v2.9 の本番）'],['U','パラメータの実際の値（UID）'],['B2','横棒・2色（聖遺物／それ以外）'],['B3','横棒・3色（サブを分ける）'],['P2','円：二重の輪（外＝今・内＝理想）'],['P1','円：今の輪＋理想の境目'],['PX','円（仕上げ）'],['BX','100%の帯（仕上げ）']].map(([k,t])=>B('pb',k,t,CC2.pb===k)).join('')}</div>
       <div class="row">理想の目立たせ方（仕上げ） ${[['n','控えめ'],['s','星を大きく光らせる'],['r','＋理想の細い輪・帯']].map(([k,t])=>B('ie',k,t,CC2.ie===k)).join('')}</div>
       <div class="row">理想の描き方 ${[['tick','縦の目印'],['ghost','理想の長さの枠']].map(([k,t])=>B('ib',k,t,CC2.ib===k)).join('')}</div>
@@ -1158,9 +1158,12 @@ CSS_INV = r"""
 
 JS += r"""
 /* ================= 単位（v2.3）：カードアプリでは日数をすべて MONTHS（30.4日＝1か月）・小数第1位で出す ================= */
-function fmtMonths(d){ if(!isFinite(d)) return 'never'; const m=Math.max(0,d)/30.4; return m.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'\u2009MONTHS'; }
-function moLabels(){ const o={}; for(const d of [7,30,90,365,1095,3650]) o[d]=fmtMonths(d).replace('\u2009',' '); return o; }
-function moTicks(T){ return T.filter(t=>t[0]>=7).map(([d])=>[d,fmtMonths(d).replace('\u2009MONTHS',' MO')]); }
+/* v2.10：年月の表記（ym3）に改めた。1か月未満は「0.9か月」（小数第1位。数日でも「0.0か月」）、1か月以上は「3か月」、1年以上は「1年4か月」（月が0でも「1年0か月」）。0.95か月以上は「1か月」。
+   目盛り・段の境目（ちょうどの年）だけは「1年」「100年」と短く（ymShort） */
+function fmtMonths(d){ if(!isFinite(d)) return '上限'; const m=Math.max(0,d)/30.4; if(m<.95) return m.toFixed(1)+'か月'; const M=Math.round(m), y=Math.floor(M/12); return y?`${y.toLocaleString('en-US')}年${M-y*12}か月`:`${M}か月`; }
+function ymShort(d){ return d>=365&&Math.abs(d/365-Math.round(d/365))<.02?Math.round(d/365).toLocaleString('en-US')+'年':fmtMonths(d); }
+function moLabels(){ const o={}; for(const d of [7,30,90,365,1095,3650]) o[d]=ymShort(d); return o; }
+function moTicks(T){ return T.filter(t=>t[0]>=7).map(([d])=>[d,ymShort(d)]); }
 /* ================= 手持ちの聖遺物・育成候補（v2.3 試作） ================= */
 var GOOD_NAMES=/*__GOOD_NAMES__*/{}, BUILDS=/*__BUILDS__*/{}, ICONS=/*__ICONS__*/{}, RELICS=/*__RELICS__*/{};
 // 聖遺物のアイコン（src/icons/relic、tools/build_relic_icons.py）。Enka の部位の番号：1＝杯・2＝羽・3＝冠・4＝花・5＝砂
@@ -1559,7 +1562,7 @@ rep("  // 下の一文：秘境レベルの定義", "  }\n" + r"""  if(V2){
       KS.forEach(([k,lab],i)=>{ BS=k; const y=80+i*62; o+=`<text x="40" y="${y+5}" font-family='${sans}' font-size="14" fill="#cfd4e6">${lab}</text>`; DS.forEach((d,j)=>{ const bb=BADGE(0,0,30,d); o+=`<g transform="translate(${(250+j*130-bb.w/2).toFixed(1)},${y})">`+BADGE(0,0,30,d,{left:1}).s+`</g>`; }); });
       return `<svg viewBox="0 0 ${W} ${H2}" role="img" aria-label="バッジ一覧" style="display:block;width:100%;height:auto;border-radius:10px"><defs>${defs}</defs>${o}</svg>`; }
     // 上限つきの物差し：★1〜★5+ の6段に、百年級（1,200 MONTHS〜）・有史以来（60,000 MONTHS〜）の2段を足す。段の幅は等しく、段の中は日数の対数
-    const EB=[...TIERS.map(t=>t[0]),36500,1825000,18250000], EN=EB.length-1, ES5=TIERS.length/EN, ELB=[...TIERS.map(t=>t[1]),'百年級','有史以来'], EMO=EB.slice(1,EN).map(d=>d===36500?'1,200':d===1825000?'60,000':MOP(d));
+    const EB=[...TIERS.map(t=>t[0]),36500,1825000,18250000], EN=EB.length-1, ES5=TIERS.length/EN, ELB=[...TIERS.map(t=>t[1]),'百年級','有史以来'], EMO=EB.slice(1,EN).map(d=>(window.CC2_OPT||{}).un==='mo'?(d===36500?'1,200':d===1825000?'60,000':MOP(d)):(t=>t.replace(/(年|か月)/g,`<tspan font-family='${sans}' font-size="80%" dx=".5">$1</tspan>`))(ymShort(d))); /* v2.10：目盛りは「0.2か月」「1か月」「3か月」「1年」「3年」「100年」「5,000年」 */
     const ES=d=>{ if(!(d>0)) return 0; if(!isFinite(d)) return 1; let k=0; for(let i=0;i<EN;i++) if(d>=EB[i]) k=i; const lo=Math.log(Math.max(1,EB[k])), hi=Math.log(EB[k+1]); return Math.min(1,(k+Math.max(0,Math.min(1,(Math.log(Math.max(1,d))-lo)/(hi-lo))))/EN); };
     const REL=Math.max(1,(Date.now()-Date.UTC(2020,8,28))/864e5); // 原神のリリースの日（2020-09-28）から今日まで、毎日秘境を回った日数
     let HALO=0; const HAL=()=>HALO?' paint-order="stroke" stroke="#05060d" stroke-width="3" stroke-opacity=".9" stroke-linejoin="round"':'';
@@ -1591,6 +1594,7 @@ rep("  // 下の一文：秘境レベルの定義", "  }\n" + r"""  if(V2){
         const yp=`<tspan fill="#f6e2a8">${y.toLocaleString('en-US')}${u('年')}</tspan>`; if(x==null) return `${yp}<tspan dx="2">${r}</tspan>${u('か月')}`;
         const fm=`600 ${fs}px ${mono}`, fu=`600 ${(fs*.62).toFixed(1)}px ${sans}`, wMo=t=>MW4(t,fm)+1.5+MW4('か月',fu), yEnd=x-wMo('11')-3;
         return `<tspan x="${yEnd.toFixed(1)}">${yp}</tspan><tspan x="${(yEnd+3+wMo(String(r))).toFixed(1)}">${r}${u('か月')}</tspan>`; },
+      YMW=(d,fs)=>{ const t=fmtAge(d); return t.split(/(\d[\d.,]*)/).filter(Boolean).reduce((w,k)=>w+(/^\d/.test(k)?MW4(k,`600 ${fs}px ${mono}`):MW4(k,`600 ${(fs*.62).toFixed(1)}px ${sans}`)+1.5),0)+(/年/.test(t)?3:0); }, /* ym3 の幅（下の札・全体の値の背景の大きさ） */
       VAL=(d,fs,x)=>UN==='mo'?UHT(fmtAge(d),fs,null):UN==='ym3'?YM3(d,fs,x):UN==='ym4'?YM4(d,fs,x):YM(d,fs);
     // 分析の表（1か月で更新できる見込み＋有効OPの伸び）の置き場（G）：br＝右下へ全部（5行を詰める。左は立ち絵とグラフだけ）／left＝左の表。row（各行に添える）・strip（右下に帯）は試してやめた
     const f1r=v=>(+v).toFixed(1);
@@ -1748,10 +1752,10 @@ rep("  // 下の一文：秘境レベルの定義", "  }\n" + r"""  if(V2){
       SLOTS.forEach((s2,j)=>{ const x=rx+236+j*cw, b=PS[j]===PSB&&PSB>0; g+=slotIcon(s2,x+7,y0+22,13,b?'#f3ead6':'#8a93a6')+`<text x="${x+18}" y="${y0+27}" font-family='${mono}' font-size="12" font-weight="${b?700:400}" fill="${b?'#f3ead6':'#9aa6bb'}">${FPc(PS[j])}</text>`; }); }
     // ---- 左：全体＝秘境レベルの物差し（上限つき）と、その印の横に全体の★と値（1秒目）。印・線は白系 ----
     const MARK=(x,y)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="#fff" opacity=".35" filter="url(#ccGl)"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="#fff"/>`;
-    const REL_T=`原神のリリースから毎日回ると <tspan font-family='${mono}' font-weight="700" fill="${RELC}">${UHT(fmtAge(REL),8.5,null)}</tspan>`;
+    const REL_T=`原神のリリースから毎日回ると <tspan font-family='${mono}' font-weight="700" fill="${RELC}">${VAL(REL,8.5)}</tspan>`;
     g+=`<defs><filter id="c2Blur" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>`;
     // 全体のかたまり：★の札＋値（MONTHS）。x0＝左端、yc＝札の中心。下に激レアの呼び名
-    const OVR=(x0,yc,noML)=>{ const b=BADGE(x0,yc,25,age,{left:1,est:EST.size>0}), txt=fmtAge(st.age), nx=x0+(b.w?b.w+12:0), nw=UTW(txt,34*.58,34)*.97, ML=MYTH(age), W2=nx-x0+nw;
+    const OVR=(x0,yc,noML)=>{ const b=BADGE(x0,yc,25,age,{left:1,est:EST.size>0}), txt=fmtAge(st.age), nx=x0+(b.w?b.w+12:0), nw=UN==='mo'?UTW(txt,34*.58,34)*.97:YMW(st.age,34), ML=MYTH(age), W2=nx-x0+nw;
       return {w:W2, s:(noML?'':`<rect x="${x0-14}" y="${yc-34}" width="${W2+28}" height="${ML?84:68}" rx="16" fill="#05060d" opacity=".72" filter="url(#c2Blur)"/>`)+b.s+`<text x="${nx}" y="${(yc+12).toFixed(1)}" font-family='${mono}' font-size="34" font-weight="600" fill="#f3ead6" paint-order="stroke" stroke="#05060d" stroke-width="3" stroke-opacity=".6">${age>0?VAL(age,34):UHT(txt,34,null)}</text>`+(ML&&!noML?MTX(x0,yc+40,ML,'start'):'')}; };
     if(LV==='E'||LV==='F'||LV==='G'){ // 2次元のグラフ（G は立ち絵を左上・分析を右隣・グラフを左下に横長）：横＝秘境を回った期間、縦＝有効RV。平均的な人の手持ちの最高が伸びていく曲線（E は5部位を積み上げ、F は全体だけ）
       // 切り替え（window.CC2_OPT）：ov＝全体の★と値の置き場（pt 点のそば／hdr 右上／ttl グラフの見出し／axis 横軸の読み）、xs＝横軸（band 段ごとに等幅／log 対数／lin 線形）、pz＝立ち絵との重なり（none／fade 溶かす／glass すりガラスの板／side 立ち絵を右へ）
@@ -1808,14 +1812,14 @@ rep("  // 下の一文：秘境レベルの定義", "  }\n" + r"""  if(V2){
       g+=LN(GX0,GY0,GX1,GY0,'#fff',.35,1,' stroke-dasharray="3 3"')+(BG?CHIP(RANK_NAME+'の物差し',GX0-12,GY0-26)+TX(GX0,GY0-6,`<tspan fill="#9aa6bb">有効RV %</tspan><tspan dx="14">上限</tspan> <tspan font-family='${mono}' font-weight="700" fill="#cfd4e6">${Math.round(ymax).toLocaleString('en-US')}</tspan>`,{fs:FLb,c:'#9aa6bb'}):(nearY(GY0)?'':TX(GX0-6,GY0+3.5,Math.round(ymax).toLocaleString('en-US'),{a:'end',fs:FA,c:'#9aa6bb',m:1}))+TX(GX0+4,GY0-6,'上限（この装備で届く有効RVの最大）',{fs:FLb,c:'#9aa6bb'}));
       g+=LN(GX0,GY1,GX1,GY1,'#fff',.3,1)+LN(GX0,GY0,GX0,GY1,'#fff',.2,1)+(BG?'':TX(GX0-6,GY0-16,'有効RV %',{a:'end',fs:FLb,c:'#9aa6bb'})); /* G：有効RV % は上限の行にまとめる */
       // 横軸の文字：読みのかたまり（axis）・読み取りの札と重なるものは出さない
-      const px=age>0?GXp(age):null, o0=OVR(0,0), axL=OV==='axis'&&px!=null?Math.max(GX0-20,Math.min(GX1+20-o0.w,px-o0.w/2)):null, xc=BG&&px!=null?{w:UTW(fmtAge(age),10.5*.6,10.5)+18}:null, xcL=xc?Math.max(GX0-30,Math.min(GX1+24-xc.w,px-xc.w/2)):null,
+      const px=age>0?GXp(age):null, o0=OVR(0,0), axL=OV==='axis'&&px!=null?Math.max(GX0-20,Math.min(GX1+20-o0.w,px-o0.w/2)):null, xc=BG&&px!=null?{w:(UN==='mo'?UTW(fmtAge(age),10.5*.6,10.5):YMW(age,10.5))+18}:null, xcL=xc?Math.max(GX0-30,Math.min(GX1+24-xc.w,px-xc.w/2)):null,
         hideX=x=>axL!=null&&x>axL-14&&x<axL+o0.w+14, hideXE=x=>hideX(x)||(xcL!=null&&x>xcL-16&&x<xcL+xc.w+16); // 横軸の札は目盛りの数字の行に置くので、★の段の名前は消さず、数字だけ消す
       const kAge=age>0?(()=>{ let k0=0; for(let i=0;i<EN;i++) if(age>=EB[i]) k0=i; return k0; })():-1; // あなたの点が入っている段（G では札と同じ金で着色）
       for(let k=0;k<ENg;k++){ const a=BX[k], b=Math.min(GX1,BX[k+1]); if(b-a>16&&!hideX((a+b)/2)&&!HID(k)) g+=TX((a+b)/2,GY1+(BG?16:14),ELB[k],{a:'middle',fs:FB,fw:700,c:BG&&k===kAge?ACC:'#9aa6bb'}); }
       { let last=-99; for(let i=1;i<ENg;i++){ const x=BX[i]; if(x>GX1-1||x-last<(BG?26:20)||hideXE(x)) continue; last=x; g+=TX(x,GY1+(BG?29:25),EMO[i-1],{a:'middle',fs:FE,c:BG?'#b4bccb':'#6f7a8e',m:1}); } }
       if(XS==='lin'&&!hideXE(GX1)) g+=TX(GX1,GY1+(BG?29:25),MOP(DMX),{a:'end',fs:FE,c:'#6f7a8e',m:1});
       else if(BG&&XS!=='lin'&&!hideXE(GX1)) g+=TX(GX1,GY1+(BG?29:25),'∞',{a:'middle',fs:FE+2,c:'#b4bccb'}); /* 右端は描画の端（理論値ではない）。本当の理論値は平均的な人がいつまでも追いつかない＝無限なので ∞ */
-      if(BG) g+=`<text x="${GX0}" y="${GY1+29}" text-anchor="middle" font-family='${sans}' font-size="8.5" font-weight="700" letter-spacing=".06em" fill="#9aa6bb">MONTHS</text><text x="${GX0}" y="${GY1+40}" text-anchor="middle" font-family='${sans}' font-size="7.5" fill="#7d869a">（秘境を回る月数）</text>`; /* 目盛りの数字の行の左端（数字を読み始める所）に単位 */
+      if(BG) g+=UN==='mo'?`<text x="${GX0}" y="${GY1+29}" text-anchor="middle" font-family='${sans}' font-size="8.5" font-weight="700" letter-spacing=".06em" fill="#9aa6bb">MONTHS</text><text x="${GX0}" y="${GY1+40}" text-anchor="middle" font-family='${sans}' font-size="7.5" fill="#7d869a">（秘境を回る月数）</text>`:`<text x="${GX0}" y="${GY1+29}" text-anchor="middle" font-family='${sans}' font-size="8" font-weight="700" letter-spacing=".04em" fill="#9aa6bb">秘境を巡る</text><text x="${GX0}" y="${GY1+40}" text-anchor="middle" font-family='${sans}' font-size="8" font-weight="700" letter-spacing=".04em" fill="#9aa6bb">年月</text>`; /* 目盛りの数字の行の左端（数字を読み始める所）に単位 */
       if(!BG) g+=TX(GX1,GY1+(BG?53:36),BG?'秘境を回った期間'+(XS==='log'?'（対数）':XS==='lin'?'（線形）':''):'秘境を回った期間（MONTHS）'+(XS==='log'?'・対数':XS==='lin'?'・線形':''),{a:'end',fs:BG?9.5:7.5,c:'#7d869a'});
       // 曲線
       if(LV==='E'||G3){ cum.forEach((top,j)=>{ const bot=j?cum[j-1]:ds.map(()=>0); g+=`<polygon points="${PL(top).join(' ')} ${PL(bot).reverse().join(' ')}" fill="${CREAM}" fill-opacity="${j%2?.13:.07}"/>`; if(j<4) g+=`<polyline points="${PL(top).join(' ')}" fill="none" stroke="${CREAM}" stroke-opacity=".22" stroke-width=".7"/>`;
@@ -1854,7 +1858,7 @@ rep("  // 下の一文：秘境レベルの定義", "  }\n" + r"""  if(V2){
           }
         if(BG){ const CH=(x,y,w,t)=>`<rect x="${f1(x)}" y="${f1(y-9.5)}" width="${f1(w)}" height="19" rx="4" fill="#0b0e22" stroke="${ACC}" stroke-opacity=".75" stroke-width="1"/><text x="${f1(x+w/2)}" y="${f1(y+4)}" text-anchor="middle" font-family='${mono}' font-size="10.5" font-weight="700" fill="#f3ead6">${t}</text>`, yt=Math.round(st.tot).toLocaleString('en-US')+'%', yw=yt.length*6.6+14;
           g+=`<circle cx="${f1(px)}" cy="${f1(py)}" r="14" fill="${ACC}" opacity=".22" filter="url(#ccSoft)"/><circle cx="${f1(px)}" cy="${f1(py)}" r="8" fill="none" stroke="${ACC}" stroke-opacity=".8" stroke-width="1.2"/><circle cx="${f1(px)}" cy="${f1(py)}" r="4.2" fill="#fff"/>`+TX(FW>0?px-12:px+12,py-10,'あなた',{fs:10.5,fw:700,c:'#f3ead6',a:FW>0?'end':'start'});
-          g+=CH(xcL,GY1+29,xc.w,UHT(fmtAge(age),10.5,null)); /* 縦軸の札（有効RV）はやめた：右上の有効RVと同じ数字なので */ }
+          g+=CH(xcL,GY1+29,xc.w,VAL(age,10.5)); /* 縦軸の札（有効RV）はやめた：右上の有効RVと同じ数字なので */ }
         else g+=MARK(px,py)+TX(GX0+4,py-4,`あなたの有効RV ${Math.round(st.tot)}%`,{fs:8,c:'#cfd4e6'});
         if(OV==='pt'){ const below=py+78<GY1, x0=below?Math.max(40,Math.min(630-o0.w,px+16)):Math.max(40,Math.min(630-o0.w,px-o0.w/2)), yc=below?py+42:Math.max(150,py-(MYTH(age)?72:52)); g+=OVR(x0,yc).s; }
         if(OV==='ttl') g+=OVR(GX0-8,GY0-(MYTH(age)?66:52)).s;
