@@ -377,7 +377,7 @@ function cardAppInit(){
     <div class="panel" style="margin-top:14px"><h2>保存した立ち絵</h2><p class="note" style="margin-bottom:8px">この端末（このブラウザ）にだけ保存されています。ほかの人には見えません。大きい画像は、長い辺1600pxに縮めて保存します（カードの見た目は変わりません）。</p><div id="cPortraits"></div></div>
     <div class="panel" style="margin-top:14px"><h2>カードの登場の演出</h2><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="cRevealOn">UIDで取り込んだあと、カードが机に落ちてくる演出を出す</label><p class="note" style="margin-top:6px">演出の途中で画面を押す（Enter・スペースでも）と次のカードへ進み、右上の「スキップ」で最後まで飛べます。</p></div>
     <div class="panel" style="margin-top:14px" id="cMoveHost"><h2>データの引っ越し</h2></div>
-    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.9。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
+    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.10。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
   const mh=$('cMoveHost'); [...(det||mv).childNodes].forEach(n=>mh.appendChild(n)); mv.remove();
   { const cb=$('cRevealOn'); cb.checked=!store.get('revealOff',0); cb.addEventListener('change',()=>store.set('revealOff',cb.checked?0:1)); }
   // ドラッグで取り込み（どのページでも）
@@ -830,7 +830,7 @@ async function revealPlay(cs,opt){ opt=opt||{}; if(window.RV) rvClose(); if(!cs.
   ov.addEventListener('pointerdown',e=>{ if(R.list||!R.P||(e.target.closest&&e.target.closest('button'))) return; if(R.ended) rvList(R); else rvNext(R); });
   // 準備：机を出して、カードの絵と書体を用意する
   const A=rvAssets(); x.drawImage(A.desk,0,0); x.textAlign='center'; x.font=`400 24px ${RV_SANS}`; x.fillStyle='rgba(185,178,163,.6)'; x.fillText('カードを用意しています…',RV_CX,RV_CY);
-  const fonts=Promise.all([document.fonts.load(`700 68px ${RV_MINCHO}`,list.map(c=>c.name||'').join('')+'命ノ星座カード（名前なし）'),document.fonts.load(`400 70px ${RV_SANS}`,'0123456789.,秘境レベルDAYSWEKMONTHYRAX'+RANK_NAME),document.fonts.load(`700 30px ${RV_SANS}`,'#命ノ星座カード')]).catch(()=>{});
+  const fonts=Promise.all([document.fonts.load(`700 68px ${RV_MINCHO}`,list.map(c=>c.name||'').join('')+'命ノ星座カード（名前なし）'),document.fonts.load(`400 70px ${RV_SANS}`,'0123456789.,秘境レベルDAYSWEKMONTHYRAXBLC%聖遺物のパラメータの割合輪＝今理想'+RANK_NAME),document.fonts.load(`700 30px ${RV_SANS}`,'#命ノ星座カード')]).catch(()=>{});
   // カードの絵は、出てくる順に用意する（2枚ずつ並行）。最初の1枚ができたら流し始め、残りは流しながら用意する（間に合わないカードがあれば、そのカードの手前で時計を止めて待つ）
   const items=list.map(c=>{ const st=charStats(c); return {c,st,rk:rvRank(st.age||0),img:null,ready:false}; });
   const P=rvPlan(items,mode); R.P=P;
@@ -963,7 +963,7 @@ const CC2_BB={};
    立ち絵＋分析＋グラフ（G）・立ち絵は丸ごと（横長）・分析の表は右下へ全部・バッジはカード（金属）・グラフ本体は中間・これからの帯は1年・部位の MONTHS は見出しと同じ字面・横軸は対数
    立ち絵の描かれている範囲（bb）は、同梱の立ち絵は組み立てのときに測っておいたもの（PORTRAITS[id].bb）、選んだ立ち絵はここで測る（測り終えたら描き直す）。
    立ち絵の位置合わせ：同梱の立ち絵ごとの c2（portraits.json）に、カードのページで動かした位置（CARD_POS）と大きさ（CARD_ZOOM）を重ねる */
-const CARD_V2_OPT={ov:'pt',xs:'log',pz:'none',fl:2,up:'br',gs:'mid',fw:'365',mv:'type'};
+const CARD_V2_OPT={ov:'pt',xs:'log',pz:'none',fl:2,up:'br',gs:'mid',fw:'365',mv:'type',pb:'PX',ie:'s'}; /* v2.10：右下の左は「聖遺物のパラメータの割合」（円）。理想（c.idealRoll）があれば星を光らせて重ねる */
 function cardV2(c,st){ const src=CARD_IMG[c.id]||'', aid=cc2Aid(c), pj=(aid&&PORTRAITS[aid])||{}, base=pj.c2||{x:0,y:0,s:1}, z=(CARD_ZOOM[c.id]||100)/100, pos=CARD_POS[c.id]||{dx:0,dy:0};
   let bb=null; if(src){ const own=pj.file&&src==='portraits/'+pj.file&&Array.isArray(pj.bb); if(own){ const b=pj.bb; bb={x0:b[0],y0:b[1],x1:b[2],y1:b[3],ar:b[4]}; } else if(src in CC2_BB) bb=CC2_BB[src]; else { CC2_BB[src]=null; cc2BBox(src).then(b=>{ CC2_BB[src]=b; if(b) cardV2Redraw(); }); } }
   window.CC2_LEFT='G'; window.CC2_BADGE='card'; window.CC2_TIGHT=0; window.CC2_OPT=CARD_V2_OPT; window.CC2_ADJ={x:base.x||0,y:base.y||0,s:(base.s||1)*z}; window.CC2_POS=pos; window.CC2_FIT2=''; window.CC2_WHOLE=src; window.CC2_BB=bb;
@@ -996,7 +996,7 @@ function cc2Proto(){ if($('cc2Proto')) return;
       ${CC2.adjOn?`<div class="row" style="border:1px solid var(--line);border-radius:8px;padding:6px 8px"><span>${esc(cc.name||'')}（${aid||'—'}）：カードの立ち絵を指でドラッグして位置、スライダーで大きさ</span><label class="row" style="gap:6px">大きさ<input type="range" data-adjs min="60" max="250" step="1" value="${Math.round(adj.s*100)}" style="width:160px"><span data-adjv>${Math.round(adj.s*100)}%</span></label><button class="btn" type="button" data-adjreset>この人を戻す</button><button class="btn" type="button" data-adjcopy>値をまとめてコピー（${Object.keys(CC2.adj).length}人）</button><span class="note" data-adjmsg></span></div>`:''}
       <div class="row">グラフ（E・F）：全体の★と値 ${[['pt','点のそば'],['hdr','右上'],['ttl','グラフの見出し'],['axis','横軸の読み']].map(([k,t])=>B('ov',k,t,CC2.ov===k)).join('')}</div>
       <div class="row">年月の表記（試作） ${[['mo','MONTHS（本番）'],['ym1','7年 + 4.0か月'],['ym2','7年4か月／12日'],['ym3','1年9か月／2か月／0.8か月'],['ym4','1年3か月／11か月／29日']].map(([k,t])=>B('un',k,t,CC2.un===k)).join('')}　ym3 の詰め ${[['now','前の形'],['R0','右寄せ'],['R1','詰め1 欄を11か月の幅に'],['R2','詰め2 ＋すき間ほぼ0'],['R3','詰め3 ＋2桁の月の字間'],['R4','詰め4 いちばん詰める']].map(([k,t])=>B('yk',k,t,CC2.yk===k)).join('')}</div>
-      <div class="row">右下の段（試作） ${[['now','1か月で更新（本番）'],['U','パラメータの実際の値（UID）'],['B2','横棒・2色（聖遺物／それ以外）'],['B3','横棒・3色（サブを分ける）'],['P2','円：二重の輪（外＝今・内＝理想）'],['P1','円：今の輪＋理想の境目'],['PX','円（仕上げ）'],['BX','100%の帯（仕上げ）']].map(([k,t])=>B('pb',k,t,CC2.pb===k)).join('')}</div>
+      <div class="row">右下の段（試作） ${[['now','1か月で更新（v2.9 の本番）'],['U','パラメータの実際の値（UID）'],['B2','横棒・2色（聖遺物／それ以外）'],['B3','横棒・3色（サブを分ける）'],['P2','円：二重の輪（外＝今・内＝理想）'],['P1','円：今の輪＋理想の境目'],['PX','円（仕上げ）'],['BX','100%の帯（仕上げ）']].map(([k,t])=>B('pb',k,t,CC2.pb===k)).join('')}</div>
       <div class="row">理想の目立たせ方（仕上げ） ${[['n','控えめ'],['s','星を大きく光らせる'],['r','＋理想の細い輪・帯']].map(([k,t])=>B('ie',k,t,CC2.ie===k)).join('')}</div>
       <div class="row">理想の描き方 ${[['tick','縦の目印'],['ghost','理想の長さの枠']].map(([k,t])=>B('ib',k,t,CC2.ib===k)).join('')}</div>
       <div class="row">部位の MONTHS ${[['plain','そのまま'],['type','A 見出しと同じ字面'],['next','B 次の狙い'],['both','A＋B']].map(([k,t])=>B('mv',k,t,CC2.mv===k)).join('')}</div>
