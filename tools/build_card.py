@@ -921,7 +921,7 @@ function revealDemoPanel(){ if($('rvDemo')) return; const box=cardEl('div',{clas
    左＝全体の★が物差しのどこにいるか（百年級・有史以来の上限と、原神のリリースの日からの線つき）
    A 左端に縦の物差し／B 立ち絵の下に横の物差し。全体の★と値は物差しの印の横（2回目。C 外周の弧・D 縦の棒は1回目でやめた） ---- */
 window.CC2_ELEM=/*__ELEM_ICONS__*/{};
-const CC2={v:'G',ci:0,b:'card',tight:0,ov:'pt',xs:'log',pz:'none',fl:2,up:'br',gs:'mid',fw:'365',mv:'type',un:'ym3',yk:'R4',pb:'PX',ib:'tick',ie:'s',rl:'G',gl:'d2',t5:'no',rg:'cn',rb:'f',cv:'T',wf:'u',bs:'lcut',sp:'in',adjOn:0,adj:(()=>{ try{ return JSON.parse(localStorage.getItem('lab:cc2Adj')||'{}')||{}; }catch(e){ return {}; } })(),list:[]}, CARD_FIT2={}, CC2_VS=[['G','G 立ち絵＋分析＋グラフ'],['E','E グラフ（5部位を積み上げ）'],['F','F グラフ（全体だけ）'],['A','A 縦の物差し'],['B','B 横の物差し']], CC2_BS=[['card','カード'],['p','平行四辺形'],['g','金の文字'],['e','星の紋章'],['f','箔押し'],['medal','メダル'],['hex','六角形'],['pill','小さな札'],['split','二分割'],['under','下線'],['glass','すりガラス'],['shield','盾'],['diamond','ひし形']];
+const CC2={v:'G',ci:0,b:'card',tight:0,ov:'pt',xs:'log',pz:'none',fl:2,up:'br',gs:'mid',fw:'365',mv:'type',un:'ym3',yk:'R4',pb:'PX',ib:'tick',ie:'s',rl:'G',gl:'tp',t5:'no',rg:'cn',rb:'f',cv:'T',wf:'u',bs:'lcut',sp:'in',adjOn:0,adj:(()=>{ try{ return JSON.parse(localStorage.getItem('lab:cc2Adj')||'{}')||{}; }catch(e){ return {}; } })(),list:[]}, CARD_FIT2={}, CC2_VS=[['G','G 立ち絵＋分析＋グラフ'],['E','E グラフ（5部位を積み上げ）'],['F','F グラフ（全体だけ）'],['A','A 縦の物差し'],['B','B 横の物差し']], CC2_BS=[['card','カード'],['p','平行四辺形'],['g','金の文字'],['e','星の紋章'],['f','箔押し'],['medal','メダル'],['hex','六角形'],['pill','小さな札'],['split','二分割'],['under','下線'],['glass','すりガラス'],['shield','盾'],['diamond','ひし形']];
 function cc2Samples(){ // 見本（実在のプレイヤーのデータではなく、伸び方を決めて作った例）。フリーナはホームの見本と同じ
   const P=(main,lines)=>{ const rolls={}, subs=lines.map(([k,t])=>{ rolls[k]=t; const v=t.reduce((a,x)=>a+ROLL[k][x],0); return {s:k,v:FLAT.has(k)?String(Math.round(v+1e-9)):(Math.round((v+1e-9)*10)/10).toFixed(1)}; }); return {main,subs,rolls}; };
   const sm=HOME_SAMPLE||(HOME_SAMPLE=homeSampleChar()), PS2=(c,set,off,offSet)=>{ for(const k of SLOTS) if(c.pieces[k]) c.pieces[k].set=k===off?offSet:set; return c; }; PS2(sm,'黄金の劇団','goblet','千岩牢固');
@@ -994,7 +994,7 @@ function cc2Proto(){ if($('cc2Proto')) return;
     box.innerHTML=`<div class="cc2-bar${CC2.old?' open':''}"><div class="row"><b>カードのデザインの見直し（試作）</b><span class="note">保存はしません</span><button class="btn" type="button" data-x style="margin-left:auto">閉じる</button></div>
       <div class="row">ランクの段 ${[['5p','★5+ あり'],['no','★5+ なし']].map(([k,t])=>B('t5',k,t,CC2.t5===k)).join('')}</div>
       <div class="row">部位の行 ${[['now','今'],['L1','L1 大'],['L2','L2 特大'],['D','D セル'],['S','S 星'],['R','R しおり'],['G','光の字']].map(([k,t])=>B('rl',k,t,CC2.rl===k)).join('')}</div>
-      <div class="row">光の字 ${[['d2','字と光だまり'],['a','光の刻印']].map(([k,t])=>B('gl',k,t,CC2.gl===k)).join('')}</div>
+      <div class="row">光の字 ${[['tp','テープ（45°）'],['d2','字と光だまり'],['a','光の刻印']].map(([k,t])=>B('gl',k,t,CC2.gl===k)).join('')}</div>
       <div class="row"><select data-ci aria-label="キャラ">${CC2.list.map((x,i)=>`<option value="${i}"${i===CC2.ci?' selected':''}>${esc(x.l)}</option>`).join('')}</select></div>
       <details data-old${CC2.old?' open':''}><summary>過去の調整項目</summary><div style="display:grid;gap:6px;margin-top:6px">
       <div class="row">行のにじみ ${[['off','なし'],['h','右半分'],['w','行全体'],['b1','＋下端'],['b2','＋下端と線'],['c','角から光る＋線'],['cn','角から光る']].map(([k,t])=>B('rg',k,t,CC2.rg===k)).join('')}</div>
@@ -1639,8 +1639,20 @@ rep("  // 下の一文：秘境レベルの定義", "  }\n" + r"""  if(V2){
        d2＝字と光だまり：字はゲージの少し上に立ち、足元（ゲージの高さ）に横長の光だまり。字の塗りは下ほど明るく上は少し沈む（光だまりに照らされる）／a＝光の刻印：字を行の高さの真ん中に、ランクの色の柔らかい光をまとわせ、背景色の縁取りでゲージを字の手前で途切れさせる。
        見込み（+20未満）は字を縁だけに、光を弱く。サブOPは字の下を空けるよう左へ詰める（CWG）。字はゲージのあとに描く（GLS） */
     const GL=(window.CC2_OPT||{}).gl||'d2', GNF=30, GCAP=GNF*.72, GR=GCAP/1.809, GWM=GR*2+2+MW4('5',`800 ${GNF}px ${sans}`), GX1=RE-9;
-    let GLS='', CWG=(RE-SX)/4; if(RL==='G'){ let w4=0; SLOTS.forEach(s=>{ const p=c.pieces[s]; if(!(p&&p.main)) return; const q=SUBS_OF(p)[3]; if(q) w4=Math.max(w4,MW4(SUBN[q.s]||q.s,`400 10.5px ${sans}`)+5+MW4(SUBV(q),`400 11.5px ${mono}`)); }); CWG=Math.min(CWG,(GX1-GWM-10-SX-w4)/3); }
-    const GLY=(Y,y1,d,est)=>{ const t=RNK(d); if(!t) return {s:'',w:0}; const ML=MYTH(d), col=ML?'#cbb8ff':t[2], num=t[1].replace(/^★/,''), f=v=>(+v).toFixed(1), dw=MW4(num,`800 ${GNF}px ${sans}`), GW=GR*2+2+dw, gx0=GX1-GW,
+    let GLS='', CWG=(RE-SX)/4; if(RL==='G'){ let w4=0; SLOTS.forEach(s=>{ const p=c.pieces[s]; if(!(p&&p.main)) return; const q=SUBS_OF(p)[3]; if(q) w4=Math.max(w4,MW4(SUBN[q.s]||q.s,`400 10.5px ${sans}`)+5+MW4(SUBV(q),`400 11.5px ${mono}`)); }); CWG=Math.min(CWG,((GL==='tp'?RE-82:GX1-GWM-10)-SX-w4)/3); } /* テープは行の右下の角に斜めにかかるので、サブOPの行ではもう少し左まで空ける */
+    /* テープ（gl＝tp）：行の右下の角に45°でテープを巻く（行の外は行の縁で切り落とす）。★5（★は図形で数字と同じ高さ、22の字）はテープの向きに45°回して暗い字で。
+       テープの塗りはランクの色（左下が濃く右上へ少し薄く）、上の縁に細い明るい線。見込み（+20未満）はテープを破線の縁だけに、字は縁だけ。年月はテープの左の端（年月の高さで）から10あけて右寄せ */
+    const TAPE=(Y,y1,d,est)=>{ const t=RNK(d); if(!t) return {s:'',w:0}; const ML=MYTH(d), col=ML?'#cbb8ff':t[2], num=t[1].replace(/^★/,''), f=v=>(+v).toFixed(1), th=45, rd=th*Math.PI/180, dx=Math.cos(rd), dy=-Math.sin(rd), nx=Math.sin(rd), ny=Math.cos(rd),
+        yt=Y+4.5, yb=Y+RH+3.5, C=[RE-36,(yt+yb)/2+8], h=15, L=220, id=`c2Tp${Math.round(Y)}`, P=(a,b2)=>f(C[0]+dx*a+nx*b2)+','+f(C[1]+dy*a+ny*b2),
+        fs=22, cap=fs*.72, R=cap/1.809, dw=MW4(num,`800 ${fs}px ${sans}`), W=2*R+2+dw, ox=-W/2, base=cap/2,
+        pts=[...Array(10)].map((_,j)=>{ const a=-Math.PI/2+j*Math.PI/5, rr=j%2?R*.44:R; return f(ox+R+rr*Math.cos(a))+','+f(base-cap+R+rr*Math.sin(a)); }).join(' '),
+        jf=est?`fill="none" stroke="${col}" stroke-width="1.1" stroke-linejoin="round"`:`fill="#0a0c15" fill-opacity=".86"`;
+      let o=`<defs><clipPath id="${id}c"><path d="M${rx},${f(yt)} H${RE} V${f(yb-7)} Q${RE},${f(yb)} ${RE-7},${f(yb)} H${rx} Z"/></clipPath><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="${f(C[0]-dx*60)}" y1="${f(C[1]-dy*60)}" x2="${f(C[0]+dx*60)}" y2="${f(C[1]+dy*60)}"><stop offset="0" stop-color="${col}" stop-opacity="${est?.08:.85}"/><stop offset="1" stop-color="${col}" stop-opacity="${est?.04:.5}"/></linearGradient></defs>`
+        +`<g clip-path="url(#${id}c)"><polygon points="${[P(-L,-h),P(L,-h),P(L,h),P(-L,h)].join(' ')}" fill="url(#${id}g)"${est?` stroke="${col}" stroke-opacity=".6" stroke-width="1" stroke-dasharray="4 2.5"`:''}/>`
+        +(est?'':`<line x1="${f(C[0]-dx*L-nx*h)}" y1="${f(C[1]-dy*L-ny*h)}" x2="${f(C[0]+dx*L-nx*h)}" y2="${f(C[1]+dy*L-ny*h)}" stroke="${mixH(col,'#ffffff',.5)}" stroke-opacity=".55" stroke-width=".8"/>`)+`</g>`
+        +`<g transform="translate(${f(C[0])} ${f(C[1])}) rotate(${-th})"><polygon points="${pts}" ${jf}/><text x="${f(ox+2*R+2)}" y="${f(base)}" font-family='${sans}' font-size="${fs}" font-weight="800" ${jf}>${esc(num)}</text></g>`;
+      const vy=y1-6, tl=C[0]+(C[1]-vy)*dx/(-dy)-h/nx; GLS=o; return {s:'',w:RE-tl}; };
+    const GLY=(Y,y1,d,est)=>{ if(GL==='tp') return TAPE(Y,y1,d,est); const t=RNK(d); if(!t) return {s:'',w:0}; const ML=MYTH(d), col=ML?'#cbb8ff':t[2], num=t[1].replace(/^★/,''), f=v=>(+v).toFixed(1), dw=MW4(num,`800 ${GNF}px ${sans}`), GW=GR*2+2+dw, gx0=GX1-GW,
         gy=y1+(BRH?14:19), base=GL==='a'?Y+4+RH/2+GCAP/2:gy-7, scx=gx0+GR, scy=base-GCAP+GR, k2=est?.4:1, id=`c2Gl${Math.round(Y)}`, lc=mixH(col,'#ffffff',.3),
         pts=[...Array(10)].map((_,j)=>{ const a=-Math.PI/2+j*Math.PI/5, rr=j%2?GR*.44:GR; return f(scx+rr*Math.cos(a))+','+f(scy+rr*Math.sin(a)); }).join(' '),
         G=at=>`<g ${at}><polygon points="${pts}"/><text x="${f(gx0+GR*2+2)}" y="${f(base)}" font-family='${sans}' font-size="${GNF}" font-weight="800">${esc(num)}</text></g>`,
