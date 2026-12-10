@@ -992,14 +992,17 @@ function cc2Proto(){ if($('cc2Proto')) return;
     const svg=v=>{ if(v==='NOW') return cardSVG(cc,st,'SK'); window.CC2_LEFT=v; window.CC2_BADGE=CC2.b; window.CC2_TIGHT=CC2.tight; window.CC2_OPT={ov:CC2.ov,xs:CC2.xs,pz:CC2.pz,fl:CC2.fl,up:CC2.up,gs:CC2.gs,fw:CC2.fw,mv:CC2.mv,un:CC2.un,yk:CC2.yk,pb:CC2.pb,ib:CC2.ib,ie:CC2.ie,rl:CC2.rl,rg:CC2.rg,rb:CC2.rb,cv:CC2.cv,gl:CC2.gl,tw:CC2.tw,tf:CC2.tf,rk:CC2.rk,wf:CC2.wf,bs:CC2.bs,sp:CC2.sp}; window.CC2_ADJ=adj; window.CC2_FIT2=CARD_FIT2[cc.id]||''; window.CC2_WHOLE=CARD_IMG[cc.id]||''; window.CC2_BB=CC2_BB[CARD_IMG[cc.id]]||null;
       /* ★5+ なし（2.10 の試作）：段を★1〜★5の5つに（★5＝1年以上）。この絵を描くあいだだけ TIERS から★5+を外す（ほかの画面は変えない） */ const T0=TIERS; if(CC2.t5==='no') TIERS=T0.filter(t=>t[0]<1095); try{ return constellationCardSVG(cc,st,'v2'); } finally{ TIERS=T0; } };
     box.innerHTML=`<div class="cc2-bar${CC2.old?' open':''}"><div class="row"><b>カードのデザインの見直し（試作）</b><span class="note">保存はしません</span><button class="btn" type="button" data-x style="margin-left:auto">閉じる</button></div>
+      <div class="row"><span class="note">部位の行（★の帯・年月・ゲージ・サブOP）は決まり。次はメインOPなど</span></div>
+      <div class="row"><select data-ci aria-label="キャラ">${CC2.list.map((x,i)=>`<option value="${i}"${i===CC2.ci?' selected':''}>${esc(x.l)}</option>`).join('')}</select></div>
+      <details data-old${CC2.old?' open':''}><summary>過去の調整項目</summary><div style="display:grid;gap:6px;margin-top:6px">
+      <div class="row"><b>決まったもの（部位の行）</b></div>
       <div class="row">ランクの段 ${[['5p','★5+ あり'],['no','★5+ なし']].map(([k,t])=>B('t5',k,t,CC2.t5===k)).join('')}</div>
       <div class="row">部位の行 ${[['now','今'],['L1','L1 大'],['L2','L2 特大'],['D','D セル'],['S','S 星'],['R','R しおり'],['G','光の字']].map(([k,t])=>B('rl',k,t,CC2.rl===k)).join('')}</div>
       <div class="row">光の字 ${[['tp','テープ（45°）'],['d2','字と光だまり'],['a','光の刻印']].map(([k,t])=>B('gl',k,t,CC2.gl===k)).join('')}</div>
       <div class="row">テープの字 ${[['r','角にかかるリボン'],['n','細め（前）'],['f','帯いっぱい'],['k','帯いっぱい・抜き'],['o','字が帯からはみ出す']].map(([k,t])=>B('tw',k,t,CC2.tw===k)).join('')}</div>
       <div class="row">字のなじませ方 ${[['no','今のまま（暗い字）'],['tn','同系色で刷る'],['gr','字に光のグラデ'],['bl','にじみ'],['sh','艶が帯と字を横切る'],['ft','帯の端がほどける']].map(([k,t])=>B('tf',k,t,CC2.tf===k)).join('')} <span style="opacity:.6">（帯いっぱい・細めで効く）</span></div>
       <div class="row">リボンの上辺：右辺 ${[['0','1：5（前）'],['5','1：2'],['7','1：1.6'],['11','1：1'],['14','1.6：1']].map(([k,t])=>B('rk',k,t,CC2.rk===k)).join('')} <span style="opacity:.6">（角にかかるリボンだけ）</span></div>
-      <div class="row"><select data-ci aria-label="キャラ">${CC2.list.map((x,i)=>`<option value="${i}"${i===CC2.ci?' selected':''}>${esc(x.l)}</option>`).join('')}</select></div>
-      <details data-old${CC2.old?' open':''}><summary>過去の調整項目</summary><div style="display:grid;gap:6px;margin-top:6px">
+      <div class="row"><b>それより前の試作</b></div>
       <div class="row">行のにじみ ${[['off','なし'],['h','右半分'],['w','行全体'],['b1','＋下端'],['b2','＋下端と線'],['c','角から光る＋線'],['cn','角から光る']].map(([k,t])=>B('rg',k,t,CC2.rg===k)).join('')}</div>
       <div class="row">右端のバー ${[['none','なし'],['f','光の縁'],['t','細る帯'],['d','菱形']].map(([k,t])=>B('rb',k,t,CC2.rb===k)).join('')}</div>
       <div class="row">★と年月の大きさ ${[['now','★大・年月小'],['A','A 同じくらい'],['B','B 年月を大きく'],['W','透かし'],['K','くり抜き'],['T','光の帯（暗い字）'],['U','光の帯（明るい字）']].map(([k,t])=>B('cv',k,t,CC2.cv===k)).join('')}</div>
