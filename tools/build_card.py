@@ -921,7 +921,7 @@ function revealDemoPanel(){ if($('rvDemo')) return; const box=cardEl('div',{clas
    左＝全体の★が物差しのどこにいるか（百年級・有史以来の上限と、原神のリリースの日からの線つき）
    A 左端に縦の物差し／B 立ち絵の下に横の物差し。全体の★と値は物差しの印の横（2回目。C 外周の弧・D 縦の棒は1回目でやめた） ---- */
 window.CC2_ELEM=/*__ELEM_ICONS__*/{};
-const CC2={v:'G',ci:0,b:'card',tight:0,ov:'pt',xs:'log',pz:'none',fl:2,up:'br',gs:'mid',fw:'365',mv:'type',un:'ym3',yk:'R4',pb:'PX',ib:'tick',ie:'s',rl:'G',gl:'tp',tw:'r',tf:'tn',rk:'7',t5:'no',tb:'27',tz:'30',rgg:'off',ovb:'S',ovg:'1.5',ovy:'b',ovl:'plate',ovc:'in',ovf:'two',ovp:'L1',rg:'cn',rb:'f',cv:'T',wf:'u',bs:'lcut',sp:'in',adjOn:0,adj:(()=>{ try{ return JSON.parse(localStorage.getItem('lab:cc2Adj')||'{}')||{}; }catch(e){ return {}; } })(),list:[]}, CARD_FIT2={}, CC2_VS=[['G','G 立ち絵＋分析＋グラフ'],['E','E グラフ（5部位を積み上げ）'],['F','F グラフ（全体だけ）'],['A','A 縦の物差し'],['B','B 横の物差し']], CC2_BS=[['card','カード'],['p','平行四辺形'],['g','金の文字'],['e','星の紋章'],['f','箔押し'],['medal','メダル'],['hex','六角形'],['pill','小さな札'],['split','二分割'],['under','下線'],['glass','すりガラス'],['shield','盾'],['diamond','ひし形']];
+const CC2={v:'G',ci:0,b:'card',tight:0,ov:'pt',xs:'log',pz:'none',fl:2,up:'br',gs:'mid',fw:'365',mv:'type',un:'ym3',yk:'R4',pb:'PX',ib:'tick',ie:'s',rl:'G',gl:'tp',tw:'r',tf:'tn',rk:'7',t5:'no',tb:'27',tz:'30',rgg:'off',ovb:'S',ovg:'1.5',ovy:'b',ovl:'plate',ovc:'in',ovf:'two',ovp:'R',rg:'cn',rb:'f',cv:'T',wf:'u',bs:'lcut',sp:'in',adjOn:0,adj:(()=>{ try{ return JSON.parse(localStorage.getItem('lab:cc2Adj')||'{}')||{}; }catch(e){ return {}; } })(),list:[]}, CARD_FIT2={}, CC2_VS=[['G','G 立ち絵＋分析＋グラフ'],['E','E グラフ（5部位を積み上げ）'],['F','F グラフ（全体だけ）'],['A','A 縦の物差し'],['B','B 横の物差し']], CC2_BS=[['card','カード'],['p','平行四辺形'],['g','金の文字'],['e','星の紋章'],['f','箔押し'],['medal','メダル'],['hex','六角形'],['pill','小さな札'],['split','二分割'],['under','下線'],['glass','すりガラス'],['shield','盾'],['diamond','ひし形']];
 function cc2Samples(){ // 見本（実在のプレイヤーのデータではなく、伸び方を決めて作った例）。フリーナはホームの見本と同じ
   const P=(main,lines)=>{ const rolls={}, subs=lines.map(([k,t])=>{ rolls[k]=t; const v=t.reduce((a,x)=>a+ROLL[k][x],0); return {s:k,v:FLAT.has(k)?String(Math.round(v+1e-9)):(Math.round((v+1e-9)*10)/10).toFixed(1)}; }); return {main,subs,rolls}; };
   const sm=HOME_SAMPLE||(HOME_SAMPLE=homeSampleChar()), PS2=(c,set,off,offSet)=>{ for(const k of SLOTS) if(c.pieces[k]) c.pieces[k].set=k===off?offSet:set; return c; }; PS2(sm,'黄金の劇団','goblet','千岩牢固');
@@ -994,7 +994,7 @@ function cc2Proto(){ if($('cc2Proto')) return;
     box.innerHTML=`<div class="cc2-bar${CC2.old?' open':''}"><div class="row"><b>カードのデザインの見直し（試作）</b><span class="note">保存はしません</span><button class="btn" type="button" data-x style="margin-left:auto">閉じる</button></div>
       <div class="row"><span class="note">部位の行（★の帯・年月・ゲージ・サブOP）は決まり。リボンは帯27・字30。金属板の外は決まり。いまは板の中の並べ方</span></div>
       <div class="row">全体の欄の形 ${[['plate','金属板（見出しを中に）'],['row','行（前）']].map(([k,t])=>B('ovl',k,t,CC2.ovl===k)).join('')}　見出し ${[['in','板の中の左上'],['up','板の上（今まで）']].map(([k,t])=>B('ovc',k,t,CC2.ovc===k)).join('')}</div>
-      <div class="row">板の中の並べ方 ${[['L1','L1 一列'],['L2','L2 見出しを年月の真上に'],['L3','L3 見出しは左上・下の線をそろえる'],['now','前の形']].map(([k,t])=>B('ovp',k,t,CC2.ovp===k)).join('')}</div>
+      <div class="row">板の中の並べ方 ${[['R','R 表の合計行（年月の列をそろえる）'],['LF','LF 左の列'],['CT','CT 真ん中'],['L2','L2 見出しを年月の真上に'],['L1','L1 一列'],['L3','L3 見出しは左上・下の線をそろえる'],['now','前の形']].map(([k,t])=>B('ovp',k,t,CC2.ovp===k)).join('')}</div>
       <div class="row">板の縁 ${[['two','2か所だけ光る'],['bot','下の縁だけ光る'],['line','淡い線だけ'],['none','なし']].map(([k,t])=>B('ovf',k,t,CC2.ovf===k)).join('')}</div>
       <div class="row">全体の欄 ${[['now','前のバッジ'],['S','部位と同じ（帯27・字30）'],['M','少し大きい（帯31・字36）'],['L','大きい（帯36・字42）']].map(([k,t])=>B('ovb',k,t,CC2.ovb===k)).join('')}　年月 ${[['r','部位と同じ'],['b','大きめ']].map(([k,t])=>B('ovy',k,t,CC2.ovy===k)).join('')}</div>
       <div class="row">全体の光 ${[['1','部位と同じ'],['1.5','1.5倍'],['2','2倍']].map(([k,t])=>B('ovg',k,t,CC2.ovg===k)).join('')}</div>
@@ -2026,13 +2026,20 @@ rep("  // 下の一文：秘境レベルの定義", "  }\n" + r"""  if(V2){
              L2＝見出しを年月の真上に（右寄せの縦の線をそろえる）。年月と有効RV・スコアは同じ字の下の線（基準線）に／
              L3＝見出しは左上のまま、年月と有効RV・スコアを同じ基準線に（前の形を整えたもの）／now＝前の形 */
           const OPP=IN?((window.CC2_OPT||{}).ovp||'L1'):'now', CWD=MW4(RANK_NAME,`700 11px ${sans}`)+[...RANK_NAME].length*1.32+18.5, SMW=MW4('有効RV',`400 11px ${sans}`)+4+MW4(rvT,`700 14px ${mono}`)+14+MW4('スコア',`400 11px ${sans}`)+4+MW4(scT,`700 14px ${mono}`);
-          let fy=(window.CC2_OPT||{}).ovy==='b'?SZ[2]:16.5*1.15; const ym=(yt+yb)/2, yB=OPP==='L1'?ym+fy*.36:OPP==='now'?ym+4+fy*.36:yb-15, tp=tO?TAPE(-1,yB-fy*.36+6,age,es,{yt,yb,W:SZ[0],fs:SZ[1]}):{w:0}, rs=GLS; GLS=''; const xr=RE-(tp.w?tp.w+12:0);
-          { const used=OPP==='L1'?rx+16+SMW+24+CWD+14:OPP==='now'?rx+16+(IN?150:lw+16):rx+16+SMW+24, room=xr-used, w0=age>0?YMW(age,fy):0; if(w0>room) fy=Math.max(20,fy*room/w0); }
+          /* R＝表の合計行：部位の行の年月の列（「か月」の右端）に、年月の右端をぴったりそろえる。高さも部位の行の1段目と同じ深さ（板の上から）。字は少し大きく（26）。見出しは同じ段の左、有効RV・スコアは2段目／
+             LF＝左の列：見出しの下に年月を左寄せで大きく、同じ基準線に有効RV・スコア（右の列は作らない）／CT＝真ん中：見出し・年月・有効RV・スコアを、リボンの手前までの真ん中にそろえる（記念の板） */
+          const XROW=(()=>{ const w0=TAPE(RT,RT+(BRH?25:33),age>0?age:1,false).w; GLS=''; return RE-(w0?w0+10:0); })();
+          let fy=OPP==='R'?((window.CC2_OPT||{}).ovy==='b'?26:16.5*1.15):OPP==='CT'?26:(window.CC2_OPT||{}).ovy==='b'?SZ[2]:16.5*1.15; const ym=(yt+yb)/2, yB=OPP==='L1'?ym+fy*.36:OPP==='now'?ym+4+fy*.36:OPP==='R'?yt+25:OPP==='CT'?yt+48:yb-15, tp=tO?TAPE(-1,yB-fy*.36+6,age,es,{yt,yb,W:SZ[0],fs:SZ[1]}):{w:0}, rs=GLS; GLS=''; const xr=OPP==='R'?XROW:RE-(tp.w?tp.w+12:0);
+          { const used=OPP==='L1'?rx+16+SMW+24+CWD+14:OPP==='now'?rx+16+(IN?150:lw+16):OPP==='R'?rx+12+CWD+16:OPP==='LF'?rx+16+SMW+24:OPP==='CT'?rx+16:rx+16+SMW+24, room=xr-used, w0=age>0?YMW(age,fy):0; if(w0>room) fy=Math.max(20,fy*room/w0); }
           const yw=age>0?YMW(age,fy):0;
-          g+=`<text x="${F(xr)}" y="${F(yB)}" text-anchor="end" font-family='${mono}' font-size="${F(fy)}" font-weight="600" fill="#f3ead6">${age>0?VAL(age,fy):'—'}</text>`+rs;
+          const xT=OPP==='LF'?rx+16:OPP==='CT'?(rx+xr)/2:xr, aT=OPP==='LF'?'start':OPP==='CT'?'middle':'end';
+          g+=`<text x="${F(xT)}" y="${F(yB)}" text-anchor="${aT}" font-family='${mono}' font-size="${F(fy)}" font-weight="600" fill="#f3ead6">${age>0?(OPP==='R'&&fy<20?VAL(age,fy,xr):VAL(age,fy)):'—'}</text>`+rs;
           const SM=(x,y,v)=>`<text x="${F(x)}" y="${F(y)}" font-family='${sans}' font-size="11" fill="#8a93a6">有効RV<tspan dx="4" font-family='${mono}' font-size="${v}" font-weight="700" fill="#cfc8b6">${rvT}</tspan><tspan dx="14">スコア</tspan><tspan dx="4" font-family='${mono}' font-size="${v}" font-weight="700" fill="#cfc8b6">${scT}</tspan></text>`, ML0=MYTH(age);
           if(OPP==='L1'){ const cx0=xr-yw-14-CWD; g+=CHIP(RANK_NAME,cx0,ym+4.1,11)+SM(rx+16,ym+4.8,14)+(ML0?MTX(cx0+2,ym-14,ML0,'start'):''); } /* 小さい字・チップの真ん中を、年月の数字の真ん中（板の真ん中の線）にそろえる */
           else if(OPP==='L2'){ const cy=yB-fy*.72-9; g+=CHIP(RANK_NAME,xr-CWD,cy,11)+SM(rx+16,yB,14)+(ML0?MTX(xr-CWD-10,cy-1,ML0,'end'):''); }
+          else if(OPP==='R'){ g+=CHIP(RANK_NAME,rx+12,yB-fy*.36+4.1,11)+SM(rx+16,yb-16,14)+(ML0?MTX(rx+12+CWD+10,yB-fy*.36+3,ML0,'start'):''); }
+          else if(OPP==='LF'){ g+=CHIP(RANK_NAME,rx+12,yt+22,11)+SM(rx+16+yw+24,yB,14)+(ML0?MTX(rx+12+CWD+10,yt+21,ML0,'start'):''); }
+          else if(OPP==='CT'){ const cx=(rx+xr)/2; g+=CHIP(RANK_NAME,cx-CWD/2,yt+21,11)+`<g transform="translate(${F(cx-SMW/2-rx-16)} 0)">${SM(rx+16,yb-9,13)}</g>`+(ML0?MTX(cx+CWD/2+10,yt+20,ML0,'start'):''); }
           else if(OPP==='L3'){ g+=CHIP(RANK_NAME,rx+12,yt+22,11)+SM(rx+16,yB,14)+(ML0?MTX(rx+12+CWD+10,yt+21,ML0,'start'):''); }
           else { if(IN) g+=CHIP(RANK_NAME,rx+12,yt+22,11)+(ML0?MTX(rx+12+CWD+10,yt+21,ML0,'start'):''); else if(ML0) g+=MTX(rx+86,58,ML0,'start'); g+=IN?SM(rx+16,yb-13,13):SM(rx+16,ym+5,13); } }
         else if(OV==='hdr'&&OVB!=='now'){ /* 全体の欄（A）：箱（行と同じ高さ近く）に右下の角からの光、右上の角にリボン、年月はリボンの左。左に「全体」と有効RV・スコア（部位名とメインOPの位置） */
