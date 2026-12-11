@@ -992,16 +992,17 @@ function cc2Proto(){ if($('cc2Proto')) return;
     const svg=v=>{ if(v==='NOW') return cardSVG(cc,st,'SK'); window.CC2_LEFT=v; window.CC2_BADGE=CC2.b; window.CC2_TIGHT=CC2.tight; window.CC2_OPT={ov:CC2.ov,xs:CC2.xs,pz:CC2.pz,fl:CC2.fl,up:CC2.up,gs:CC2.gs,fw:CC2.fw,mv:CC2.mv,un:CC2.un,yk:CC2.yk,pb:CC2.pb,ib:CC2.ib,ie:CC2.ie,rl:CC2.rl,rg:CC2.rg,rb:CC2.rb,cv:CC2.cv,gl:CC2.gl,tw:CC2.tw,tf:CC2.tf,rk:CC2.rk,tb:CC2.tb,tz:CC2.tz,rgg:CC2.rgg,ovb:CC2.ovb,ovg:CC2.ovg,ovy:CC2.ovy,ovl:CC2.ovl,ovc:CC2.ovc,ovf:CC2.ovf,ovp:CC2.ovp,wf:CC2.wf,bs:CC2.bs,sp:CC2.sp}; window.CC2_ADJ=adj; window.CC2_FIT2=CARD_FIT2[cc.id]||''; window.CC2_WHOLE=CARD_IMG[cc.id]||''; window.CC2_BB=CC2_BB[CARD_IMG[cc.id]]||null;
       /* ★5+ なし（2.10 の試作）：段を★1〜★5の5つに（★5＝1年以上）。この絵を描くあいだだけ TIERS から★5+を外す（ほかの画面は変えない） */ const T0=TIERS; if(CC2.t5==='no') TIERS=T0.filter(t=>t[0]<1095); try{ return constellationCardSVG(cc,st,'v2'); } finally{ TIERS=T0; } };
     box.innerHTML=`<div class="cc2-bar${CC2.old?' open':''}"><div class="row"><b>カードのデザインの見直し（試作）</b><span class="note">保存はしません</span><button class="btn" type="button" data-x style="margin-left:auto">閉じる</button></div>
-      <div class="row"><span class="note">部位の行（★の帯・年月・ゲージ・サブOP）は決まり。リボンは帯27・字30。金属板の外は決まり。いまは板の中の並べ方</span></div>
+      <div class="row"><span class="note">金属板の外は決まり（切り替えは「過去の調整項目」）。いまは板の中の並べ方</span></div>
+      <div class="row">板の中 ${[['R','R 合計行'],['L2','L2 真上'],['LF','LF 左'],['CT','CT 真ん中'],['L1','L1 一列'],['L3','L3 左上'],['now','前']].map(([k,t])=>B('ovp',k,t,CC2.ovp===k)).join('')}</div>
+      <div class="row">板の縁 ${[['two','2か所光る'],['bot','下だけ'],['line','線だけ'],['none','なし']].map(([k,t])=>B('ovf',k,t,CC2.ovf===k)).join('')}</div>
+      <div class="row"><select data-ci aria-label="キャラ">${CC2.list.map((x,i)=>`<option value="${i}"${i===CC2.ci?' selected':''}>${esc(x.l)}</option>`).join('')}</select></div>
+      <details data-old${CC2.old?' open':''}><summary>過去の調整項目</summary><div style="display:grid;gap:6px;margin-top:6px">
+      <div class="row"><b>決まったもの（金属板の外）</b></div>
       <div class="row">全体の欄の形 ${[['plate','金属板（見出しを中に）'],['row','行（前）']].map(([k,t])=>B('ovl',k,t,CC2.ovl===k)).join('')}　見出し ${[['in','板の中の左上'],['up','板の上（今まで）']].map(([k,t])=>B('ovc',k,t,CC2.ovc===k)).join('')}</div>
-      <div class="row">板の中の並べ方 ${[['R','R 表の合計行（年月の列をそろえる）'],['LF','LF 左の列'],['CT','CT 真ん中'],['L2','L2 見出しを年月の真上に'],['L1','L1 一列'],['L3','L3 見出しは左上・下の線をそろえる'],['now','前の形']].map(([k,t])=>B('ovp',k,t,CC2.ovp===k)).join('')}</div>
-      <div class="row">板の縁 ${[['two','2か所だけ光る'],['bot','下の縁だけ光る'],['line','淡い線だけ'],['none','なし']].map(([k,t])=>B('ovf',k,t,CC2.ovf===k)).join('')}</div>
       <div class="row">全体の欄 ${[['now','前のバッジ'],['S','部位と同じ（帯27・字30）'],['M','少し大きい（帯31・字36）'],['L','大きい（帯36・字42）']].map(([k,t])=>B('ovb',k,t,CC2.ovb===k)).join('')}　年月 ${[['r','部位と同じ'],['b','大きめ']].map(([k,t])=>B('ovy',k,t,CC2.ovy===k)).join('')}</div>
       <div class="row">全体の光 ${[['1','部位と同じ'],['1.5','1.5倍'],['2','2倍']].map(([k,t])=>B('ovg',k,t,CC2.ovg===k)).join('')}</div>
       <div class="row">リボンの帯 ${[['24','24'],['27','27（今）'],['31','31（前）']].map(([k,t])=>B('tb',k,t,CC2.tb===k)).join('')}　字 ${[['26','26'],['30','30（今）'],['34','34（前）']].map(([k,t])=>B('tz',k,t,CC2.tz===k)).join('')}</div>
       <div class="row">部位の行の光 ${[['off','なし（今）'],['cn','右下の角から'],['rb','リボンから']].map(([k,t])=>B('rgg',k,t,CC2.rgg===k)).join('')}</div>
-      <div class="row"><select data-ci aria-label="キャラ">${CC2.list.map((x,i)=>`<option value="${i}"${i===CC2.ci?' selected':''}>${esc(x.l)}</option>`).join('')}</select></div>
-      <details data-old${CC2.old?' open':''}><summary>過去の調整項目</summary><div style="display:grid;gap:6px;margin-top:6px">
       <div class="row"><b>決まったもの（部位の行）</b></div>
       <div class="row">ランクの段 ${[['5p','★5+ あり'],['no','★5+ なし']].map(([k,t])=>B('t5',k,t,CC2.t5===k)).join('')}</div>
       <div class="row">部位の行 ${[['now','今'],['L1','L1 大'],['L2','L2 特大'],['D','D セル'],['S','S 星'],['R','R しおり'],['G','光の字']].map(([k,t])=>B('rl',k,t,CC2.rl===k)).join('')}</div>
