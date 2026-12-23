@@ -3,7 +3,7 @@
 #   - セット・メインOPの表（builds.csv）、キャラ名・セット名、アイコンの表は、組み立て済みのカードに入っている1行をそのまま使う（二重に作らない）
 #   - 月ごとの指定元素・開幕キャスト・特別招待は src/theater/season.json（毎月ここだけ直す）
 #   - 型ごとの基準（合格の装備）は tools/types_def.py の式と src/types.csv の「使う」から作る。式は JavaScript に機械的に直して埋め込む（二重に書かない）
-import ast, csv, json, os, re, sys
+import ast, csv, hashlib, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
@@ -28,6 +28,8 @@ def types_js():
     assert len(src) == len(B.D.T)
     use = {(r['キャラ'], r['型']): r['使う'].strip() for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig'))}
     code = dict(cr='CR', cd='CD', atkp='ATK%', hpp='HP%', defp='DEF%', em='EM', er='ER', phys='PHYS', heal='HEAL')
+    # 100%の線（秘境を N 日回った装備）。--no-farm は、その表を作る tools/make_farm.mjs だけが使う
+    farm = {} if '--no-farm' in sys.argv else json.loads(rd(SRC, 'theater', 'farm.json'))
     out = {}
     for t, call in zip(B.D.T, src):
         u = use.get((t['char'], t['name']))
@@ -38,6 +40,11 @@ def types_js():
         c = lambda x: 'DMG_' + elems[t['char']] if x == 'ele' else code[x]
         d = dict(name=t['name'], sup=int(t['role'] == B.D.SUP), use=u, set=t['set'].replace('＋', '+').split('+'), weapon=t['weapon'], base=t['base'], show=t['show'], buff=t['buff'], need=round(B.need_er(t) or 0, 4),
                  ok=[[c(x) for x in t[k]] for k in ('sa', 'go', 'ci')], main=[c(x) for x in m], roll={k: round(x * B.ROLL[k], 5) for k, x in n.items() if x}, st=t['st'])
+        d['key'] = hashlib.sha1((dump({k: x for k, x in d.items() if k != 'use'}) + js).encode()).hexdigest()[:8]
+        if farm:
+            f = farm['types'].get(t['char'] + '｜' + t['name'], {})
+            assert f.get('key') == d['key'], f'src/theater/farm.json が古い：{t["char"]}「{t["name"]}」。node tools/make_farm.mjs で作り直す'
+            d['farm'] = f['pct']
         out.setdefault(t['char'], []).append(dump(d)[:-1] + ',"f":s=>' + js + '}')
     return '{' + ','.join(f'{json.dumps(k, ensure_ascii=False)}:[{",".join(v)}]' for k, v in out.items()) + '}'
 

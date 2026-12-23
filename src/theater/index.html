@@ -163,7 +163,7 @@ const store={get(k,d){ try{ const v=localStorage.getItem('lab:'+k); return v?JSO
 
 /* ---- 端末に残すもの（lab:theater）：今月の元素・特別招待（月が替わったら season.json に戻す）、出さない子、天賦・武器の印 ---- */
 let DEMO=location.hash==='#demo';
-let ST=Object.assign({off:[],tal:{},wpn:{},line:90},DEMO?{}:store.get('theater',{}));
+let ST=Object.assign({off:[],tal:{},wpn:{},days:30},DEMO?{}:store.get('theater',{}));
 if(ST.season!==SEASON.id) Object.assign(ST,{season:SEASON.id,el:SEASON.elements.slice(),sp:SEASON.special.slice()});
 const save=()=>{ if(!DEMO) store.set('theater',ST); };
 
@@ -193,7 +193,7 @@ function solve(n,eq,arts,cost){ const eff=effOf(n), pool={};
       const p=pool[s].find(x=>!R||x.a.set===R); if(!p){ c=Infinity; break; } c+=p.c; v+=p.v; mv.push(p.a); }
     if(c<Infinity&&(!best||c<best.c||(c===best.c&&v>best.v))) best={c,v,mv,opt}; }
   return best; }
-/* ---- 型ごとの基準との比（docs/TYPES_BASE.md）。合格の装備の式の値を100%とする。武器・天賦は基準と同じとみなす ---- */
+/* ---- 型ごとの基準との比（docs/TYPES_BASE.md）。秘境を ST.days 日回った人の装備（src/theater/farm.json の中央値）の式の値を100%とする。武器・天賦は基準と同じとみなす ---- */
 const KEYS=['cr','cd','atkp','hpp','defp','em','er','ele','phys','heal','fatk','fhp','fdef'], K0=Object.fromEntries(KEYS.map(k=>[k,0]));
 const S2K={CR:'cr',CD:'cd','ATK%':'atkp','HP%':'hpp','DEF%':'defp',EM:'em',ER:'er',HEAL:'heal',PHYS:'phys',ATK:'fatk',HP:'fhp',DEF:'fdef'};
 const MAINV={cr:.311,cd:.622,atkp:.466,hpp:.466,defp:.583,em:186.5,er:.518,ele:.466,phys:.583,heal:.359};
@@ -203,9 +203,14 @@ function put(o,a,el){ const k=keyOf(a.p.main,el), g=.15+.85*lvOf(a)/20; if(a.slo
 const typesOf=n=>{ const L=TYPES[n]||[], on=L.filter(t=>t.use==='○'); return on.length?on:L.filter(t=>t.use!=='×'); };
 const erOf=(t,s)=>s.er-(t.buff.er||0);
 const score=(t,s)=>t.f(s)*(t.need?Math.min(1,erOf(t,s)/t.need):1); // チャージが足りない分は、元素爆発を撃てない割合として引く
-function prep(t,el){ if(t.b) return t; t.b={...K0,ba:0,bd:0,bh:0,...t.base}; t.b.cr+=.05; t.b.cd+=.5; t.b.er+=1; for(const o of [t.show,t.buff]) for(const k in o) t.b[k]+=o[k];
-  const full={...t.b}; t.main.forEach(m=>{ const k=keyOf(m,el); full[k]+=MAINV[k]; }); for(const k in t.roll) full[k]+=t.roll[k]; t.full=full; t.ref=score(t,new S(full)); t.b.fatk-=311; t.b.fhp-=4780; // 羽・花が付いていない分
-  t.dim=KEYS.filter(k=>{ const lo={...full}; lo[k]-=k==='em'?20:k[0]==='f'?200:.03; return score(t,new S(lo))<t.ref*(1-1e-9)||k==='er'&&t.need; }); return t; }
+const DAYS=[7,14,30,60,120], DAYJ={14:'2週間',30:'1か月',60:'2か月',120:'4か月'};
+const base=t=>t.ref=t.ref0*(t.farm?(t.farm[DAYS.indexOf(ST.days)]||100)/100*(t.st.includes('cr')?1:.95):1); // 会心を使わない型は、回っても数%しか変わらないので5%の余裕を持たせる
+/* 秘境だけで回ったとき何日ぶんか（表のあいだは日数の対数でつなぐ）。上限があって差が出ない型は出さない */
+function daysTxt(t,pct){ const P=DAYS.map((d,i)=>[d,t.farm&&t.farm[i]]).filter(x=>x[1]), v=pct*t.ref/t.ref0; if(P.length<2||P[P.length-1][1]-P[0][1]<3) return ''; if(v<P[0][1]) return `秘境${P[0][0]}日ぶんに届きません`; if(v>=P[P.length-1][1]) return '秘境4か月ぶん以上';
+  const i=P.findIndex(x=>x[1]>v), [a,x]=P[i-1], [b,y]=P[i], d=Math.round(a*Math.pow(b/a,(v-x)/(y-x))); return `秘境だけなら約${d}日ぶん`; }
+function prep(t,el){ if(t.b){ base(t); return t; } t.b={...K0,ba:0,bd:0,bh:0,...t.base}; t.b.cr+=.05; t.b.cd+=.5; t.b.er+=1; for(const o of [t.show,t.buff]) for(const k in o) t.b[k]+=o[k];
+  const full={...t.b}; t.main.forEach(m=>{ const k=keyOf(m,el); full[k]+=MAINV[k]; }); for(const k in t.roll) full[k]+=t.roll[k]; t.full=full; t.ref0=t.ref=score(t,new S(full)); t.b.fatk-=311; t.b.fhp-=4780; // 羽・花が付いていない分
+  t.dim=KEYS.filter(k=>{ const lo={...full}; lo[k]-=k==='em'?20:k[0]==='f'?200:.03; return score(t,new S(lo))<t.ref0*(1-1e-9)||k==='er'&&t.need; }); base(t); return t; }
 const total=(t,vs)=>{ const o=new S(t.b); for(const v of vs) if(v) for(const k of KEYS) o[k]+=v[k]; return o; };
 const pctOf=(t,vs)=>100*score(t,total(t,vs))/t.ref;
 /* いちばん動かす数が少なく、基準の line% に届く組み合わせ（同じ数なら%が高いもの）。届かなければ、いちばん%が高いものを reach:false で返す */
@@ -213,21 +218,24 @@ function fit(n,t,eq,arts,usable,line){ const el=ELEMENTS[n]; prep(t,el); const v
   const pats=patterns(t.set), sets=t.set.filter(x=>x!=='どれでも'), pool=SLOTS.map((s,i)=>{ const P={}, all=arts.filter(a=>a.slot===s&&a.loc!==n&&lvOf(a)>=LVOK&&(i<2||t.ok[i-2].includes(a.p.main))&&usable(a));
     for(const R of [...sets,null]){ const L=all.filter(a=>!R||a.set===R).map(a=>{ const x={...t.full}, v=V(a); for(const k of KEYS) x[k]+=v[k]; return {a,v,w:score(t,new S(x))}; }).sort((x,y)=>y.w-x.w), keep=[];
       for(const x of L){ if(keep.length>=14) break; if(!keep.some(y=>t.dim.every(k=>y.v[k]>=x.v[k]))) keep.push(x); } P[R]=keep; } return P; });
-  let any=null; for(let k=0;k<=5;k++){ let best=null; for(const pat of pats){ const must=SLOTS.filter((s,i)=>!eq[s]||(pat[i]&&eq[s].set!==pat[i])).length; if(must>k) continue;
+  let any=null; for(let k=0;k<=5;k++){ let best=null; const near=[]; for(const pat of pats){ const must=SLOTS.filter((s,i)=>!eq[s]||(pat[i]&&eq[s].set!==pat[i])).length; if(must>k) continue;
       for(let bit=0;bit<32;bit++){ let c=0,ok=true; for(let i=0;i<5;i++) if(bit>>i&1){ c++; if(!pool[i][pat[i]].length) ok=false; } else if(!eq[SLOTS[i]]||(pat[i]&&eq[SLOTS[i]].set!==pat[i])) ok=false; if(c!==k||!ok) continue;
         const pick=SLOTS.map((s,i)=>bit>>i&1?pool[i][pat[i]][0].a:eq[s]), vs=pick.map(V); let p=pctOf(t,vs);
         for(let go=k>0,round=0;go&&round<4;round++){ go=false; for(let i=0;i<5;i++) if(bit>>i&1) for(const x of pool[i][pat[i]]){ if(x.a===pick[i]) continue; const o=vs[i]; vs[i]=x.v; const q=pctOf(t,vs); if(q>p+1e-9){ p=q; pick[i]=x.a; go=true; } else vs[i]=o; } }
+        if(p<line&&p>line*.92) near.push({p,pick,vs,pat,bit});
         if(!best||p>best.pct) best={pct:p,mv:pick.filter((a,i)=>bit>>i&1),t,opt:t.set}; } }
+    /* あと少しで届かないときだけ、2か所を同時に替えてみる（1か所ずつだと見落とす組み合わせがある） */
+    if(best&&best.pct<line) for(const c of near.sort((a,b)=>b.p-a.p).slice(0,6)){ const on=[0,1,2,3,4].filter(i=>c.bit>>i&1); for(const i of on) for(const j of on) if(i<j) for(const x of pool[i][c.pat[i]]) for(const y of pool[j][c.pat[j]]){ const vs=c.vs.slice(); vs[i]=x.v; vs[j]=y.v; const q=pctOf(t,vs); if(q>best.pct){ const pick=c.pick.slice(); pick[i]=x.a; pick[j]=y.a; best={pct:q,mv:pick.filter((a,k)=>c.bit>>k&1),t,opt:t.set}; } } if(best.pct>=line) break; }
     if(best&&best.pct>=line) return {...best,reach:true}; if(best&&(!any||best.pct>any.pct+1)) any=best; }
   return any&&{...any,reach:false}; }
 const better=(a,b)=>!b||(a&&(a.reach!==b.reach?a.reach:a.reach&&a.mv.length!==b.mv.length?a.mv.length<b.mv.length:a.pct>b.pct))?a||b:b;
 const fitAll=(n,eq,arts,usable,line)=>typesOf(n).reduce((b,t)=>better(fit(n,t,eq,arts,usable,line),b),null);
 /* いま付けているものだけの%。セットが揃っていなければ null */
 function nowOf(n,eq){ if(SLOTS.some(s=>!eq[s])) return null; return fitAll(n,eq,[],()=>false,0); }
-/* 合格の装備の同じ部位に替えたとき、いちばん伸びる部位 */
-function weakOf(n,eq,t){ const el=ELEMENTS[n], vs=SLOTS.map(s=>put({...K0},eq[s],el)), p=pctOf(t,vs); let b=null; SLOTS.forEach((s,i)=>{ const r={...K0}; if(i===0) r.fhp=4780; else if(i===1) r.fatk=311; else { const k=keyOf(t.main[i-2],el); r[k]+=MAINV[k]; } for(const k in t.roll) r[k]+=t.roll[k]/5;
-    const o=vs[i]; vs[i]=r; const q=pctOf(t,vs); vs[i]=o; if(!b||q>b.q) b={q,s}; }); return b.q>p+1?b.s:''; }
-function judge(inv){ const line=ST.line, by=new Map(); for(const a of inv.arts) if(a.loc){ if(!by.has(a.loc)) by.set(a.loc,{}); by.get(a.loc)[a.slot]=a; }
+/* 強化20回の装備の同じ部位に替えたとき、いちばん伸びる（または、いちばん下がらない）部位 */
+function weakOf(n,eq,t){ const el=ELEMENTS[n], vs=SLOTS.map(s=>put({...K0},eq[s],el)); let b=null; SLOTS.forEach((s,i)=>{ const r={...K0}; if(i===0) r.fhp=4780; else if(i===1) r.fatk=311; else { const k=keyOf(t.main[i-2],el); r[k]+=MAINV[k]; } for(const k in t.roll) r[k]+=t.roll[k]/5;
+    const o=vs[i]; vs[i]=r; const q=pctOf(t,vs); vs[i]=o; if(!b||q>b.q) b={q,s}; }); return b.s; }
+function judge(inv){ const line=100, by=new Map(); for(const a of inv.arts) if(a.loc){ if(!by.has(a.loc)) by.set(a.loc,{}); by.get(a.loc)[a.slot]=a; }
   const names=[...new Set([...Object.keys(BUILDS),...by.keys()])].filter(isTarget);
   const R={ready:[],take:[],clash:[],low:[],rest:[]}, todo=[];
   for(const n of names){ const eq=by.get(n)||{}, k=SLOTS.filter(s=>eq[s]).length, sets=(BUILDS[n]||{}).sets||[], ty=typesOf(n).length>0, low=SLOTS.filter(s=>eq[s]&&lvOf(eq[s])<LVOK).length, r={n,eq,k,low};
@@ -288,8 +296,8 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
     <div><h3>指定元素</h3><div class="pick">${Object.keys(ELF).map(e=>pk(ST.el.includes(e),`data-el="${e}"`,elIc(e)+e)).join('')}</div></div>
     <div><h3>特別招待（押すと外れます）</h3><div class="pick">${ST.sp.map(n=>pk(1,`data-sp="${esc(n)}"`,esc(n))).join('')}<select id="addsp" aria-label="特別招待を足す"><option value="">足す…</option>${others.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div></div>
     ${ST.off.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${ST.off.map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
-    <div><h3>どこから「出せる」にするか（基準の装備と比べた火力や効果）</h3><div class="pick">${[70,80,90,100].map(v=>pk(ST.line===v,`data-line="${v}"`,v+'%')).join('')}</div></div>
-    <div class="how"><p><b>出せる</b>：型のセットが揃っていて、基準の${ST.line}%以上。基準（100%）は、メインOPが合っていて、効くサブOPの強化が合計20回の装備。サポートは、必要なチャージ効率と、主なステータスの強化3回。</p>
+    <div><h3>どこから「出せる」にするか（秘境をどれだけ回った装備と同じ強さか）</h3><div class="pick">${[14,30,60,120].map(v=>pk(ST.days===v,`data-days="${v}"`,DAYJ[v])).join('')}</div></div>
+    <div class="how"><p><b>出せる</b>：型のセットが揃っていて、火力や効果が100%以上。100%は、その子のためだけに秘境を${DAYJ[ST.days]}回った人の、真ん中くらいの装備。キャラごとの揃えやすさの差は、ここに入っている。会心を使わないサポートは差が小さいので、5%の余裕を持たせている。</p>
     <p>無凸・Lv90・天賦Lv9と、型ごとに決めた武器の前提で計算した目安。チャージ効率が足りない分は引く。型を決めていない子は「基準なし」で、4セットか2＋2が効いていれば出せる。</p>
     <p><b>持ってくれば出せる</b>：対象外の子の装備か、倉庫の+${LVOK}以上に替えれば届く。同じ1個を2人には渡さない。</p>
     <p><b>取り合い</b>：届かせるには、ほかの対象の子が使う1個が要る。</p>
@@ -313,11 +321,11 @@ function render(){ $('title').textContent=SEASON.title; $('els').innerHTML=ST.el
     ${settings(open)}`;
   $('addsp').onchange=e=>{ if(e.target.value){ ST.sp.push(e.target.value); save(); render(); } }; }
 function detail(n){ const g=['ready','take','clash','low','rest'].find(k=>RES[k].some(r=>r.n===n)); if(!g) return; const r=RES[g].find(x=>x.n===n), mv=Object.fromEntries((r.mv||[]).map(a=>[a.slot,a]));
-  const say=r.ty?(g==='ready'?`基準の${pc(r.pct)}。このまま出せます。`:g==='low'?`基準の${pc(r.pct)}。セットは揃っていますが、手持ちのどれに替えても${ST.line}%に届きません。いちばん弱いのは${SJ[r.weak]}です。`:g==='rest'?(r.first?`${optTxt(r.first.opt)}を揃えても、基準の${pc(r.first.pct)}までです。`:'手持ちだけではセットが揃いません。'):`${r.mv.length}個替えると、${r.now?`基準の${pc(r.now.pct)}から${pc(r.pct)}になります。`:`${r.set}が揃って、基準の${pc(r.pct)}になります。`}${g==='clash'?'ほかの対象の子と取り合いです。':''}`)
+  const say=r.ty?(g==='ready'?`基準の${pc(r.pct)}。このまま出せます。`:g==='low'?`基準の${pc(r.pct)}。セットは揃っていますが、手持ちのどれに替えても100%に届きません。いちばん弱いのは${SJ[r.weak]}です。`:g==='rest'?(r.first?`${optTxt(r.first.opt)}を揃えても、基準の${pc(r.first.pct)}までです。`:'手持ちだけではセットが揃いません。'):`${r.mv.length}個替えると、${r.now?`基準の${pc(r.now.pct)}から${pc(r.pct)}になります。`:`${r.set}が揃って、基準の${pc(r.pct)}になります。`}${g==='clash'?'ほかの対象の子と取り合いです。':''}`)
     :g==='ready'?`${r.set}が揃っています。`:g==='take'?`${r.set}にするには、あと${r.mv.length}個。`:g==='clash'?`${r.set}にするには、あと${r.mv.length}個。ほかの対象の子と取り合いです。`:r.blank?'「使えるセット」の表が空欄です。':'持ってくるだけでは揃いません。';
   const d=$('dlg'), art=PORTRAITS[n], ty=r.ty&&(r.t||r.first&&r.first.t||typesOf(n)[0]);
   d.innerHTML=`<div class="pt">${art?`<img class="art" src="../portraits/${encodeURI(art)}" alt="">`:''}<div class="nm" id="dnm">${elIc(ELEMENTS[n])}${esc(n)}</div><button class="x" data-x aria-label="閉じる"></button></div>
-    <div class="db">${ty?`<p class="ty">${esc(ty.name)}<small>基準の武器：${esc(ty.weapon)}</small></p>`:''}<p class="say">${esc(say)}</p><ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:'<span></span>'}</li>`; }).join('')}</ul>
+    <div class="db">${ty?`<p class="ty">${esc(ty.name)}<small>基準の武器：${esc(ty.weapon)}</small></p>`:''}<p class="say">${esc(say)}</p>${ty&&(r.now||r.pct)&&daysTxt((r.now||r).t,(r.now||r).pct)?`<p class="fresh">${r.now?'いまの装備は、':'替えたあとは、'}${daysTxt((r.now||r).t,(r.now||r).pct)}。</p>`:''}<ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:'<span></span>'}</li>`; }).join('')}</ul>
     <div class="act">${pk(ST.tal[n],'data-m="tal"','天賦OK')}${pk(ST.wpn[n],'data-m="wpn"','武器OK')}<button class="pk off" data-off>${g==='rest'?'持っていない・出さない':'今回は出さない'}</button></div></div>`;
   d.dataset.n=n; if(!d.open) d.showModal(); }
 document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.target===$('dlg')){ $('dlg').close(); return; } if(!t) return; const D=t.dataset, d=$('dlg');
@@ -327,7 +335,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.
   else if('off' in D){ ST.off.push(d.dataset.n); save(); d.close(); render(); }
   else if(D.on){ ST.off=ST.off.filter(x=>x!==D.on); save(); render(); }
   else if(D.sp){ ST.sp=ST.sp.filter(x=>x!==D.sp); save(); render(); }
-  else if(D.line){ ST.line=+D.line; save(); render(); }
+  else if(D.days){ ST.days=+D.days; save(); render(); }
   else if(D.el){ ST.el=ST.el.includes(D.el)?ST.el.filter(x=>x!==D.el):[...ST.el,D.el]; save(); render(); } });
 let RW=0; window.addEventListener('resize',()=>{ clearTimeout(RW); RW=setTimeout(()=>{ const g=document.querySelector('.gauge'); if(g&&RES) g.outerHTML=gauge(RES.ready.length,RES.ready.length+RES.take.length); },120); });
 window.addEventListener('storage',e=>{ if(e.key==='lab:inv') render(); });
