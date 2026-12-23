@@ -92,6 +92,7 @@ h2{margin:0; font-size:18px; font-weight:800; color:var(--cream)}
 .tile .nm{display:block; margin-top:6px; font-size:13px; font-weight:700; line-height:1.3; color:var(--cream)}
 .tile .sub{display:block; font-size:11px; line-height:1.4; color:var(--muted)}
 .pc b{color:var(--gold-hi); font-weight:800; font-size:14px} .dim .pc b{color:var(--ink2)}
+.cmp{display:flex; flex-wrap:wrap; gap:0 18px; margin:8px 0 0; font-size:13px; color:var(--ink2)}
 .tile .rib{width:40px; height:40px; top:auto; bottom:0}
 .dia{display:flex; justify-content:center; gap:7px; height:8px; margin-top:5px}
 .dia u,.lg u{width:6px; height:6px; transform:rotate(45deg); box-shadow:inset 0 0 0 1px rgba(233,211,154,.5); display:inline-block}
@@ -205,9 +206,9 @@ const erOf=(t,s)=>s.er-(t.buff.er||0);
 const score=(t,s)=>t.f(s)*(t.need?Math.min(1,erOf(t,s)/t.need):1); // チャージが足りない分は、元素爆発を撃てない割合として引く
 const DAYS=[7,14,30,60,120], DAYJ={14:'2週間',30:'1か月',60:'2か月',120:'4か月'};
 const base=t=>t.ref=t.ref0*(t.farm?(t.farm[DAYS.indexOf(ST.days)]||100)/100*(t.st.includes('cr')?1:.95):1); // 会心を使わない型は、回っても数%しか変わらないので5%の余裕を持たせる
-/* 秘境だけで回ったとき何日ぶんか（表のあいだは日数の対数でつなぐ）。上限があって差が出ない型は出さない */
-function daysTxt(t,pct){ const P=DAYS.map((d,i)=>[d,t.farm&&t.farm[i]]).filter(x=>x[1]), v=pct*t.ref/t.ref0; if(P.length<2||P[P.length-1][1]-P[0][1]<3) return ''; if(v<P[0][1]) return `秘境${P[0][0]}日ぶんに届きません`; if(v>=P[P.length-1][1]) return '秘境4か月ぶん以上';
-  const i=P.findIndex(x=>x[1]>v), [a,x]=P[i-1], [b,y]=P[i], d=Math.round(a*Math.pow(b/a,(v-x)/(y-x))); return `秘境だけなら約${d}日ぶん`; }
+/* 秘境だけで回ったとき何日ぶんか（表のあいだは日数の対数でつなぐ）。会心を使わない型は、回っても数%しか変わらず日数にならないので出さない */
+function daysTxt(t,pct){ const P=DAYS.map((d,i)=>[d,t.farm&&t.farm[i]]).filter(x=>x[1]), v=pct*t.ref/t.ref0; if(!t.st.includes('cr')||P.length<2) return ''; if(v<P[0][1]-1e-6) return `${P[0][0]}日未満`; if(v>=P[P.length-1][1]-1e-6) return '4か月以上';
+  const i=P.findIndex(x=>x[1]>v+1e-6), [a,x]=P[i-1], [b,y]=P[i], d=a*Math.pow(b/a,(v-x)/(y-x)); return d<29.5?`${Math.round(d)}日ぶん`:`${(d/30).toFixed(1).replace('.0','')}か月ぶん`; }
 function prep(t,el){ if(t.b){ base(t); return t; } t.b={...K0,ba:0,bd:0,bh:0,...t.base}; t.b.cr+=.05; t.b.cd+=.5; t.b.er+=1; for(const o of [t.show,t.buff]) for(const k in o) t.b[k]+=o[k];
   const full={...t.b}; t.main.forEach(m=>{ const k=keyOf(m,el); full[k]+=MAINV[k]; }); for(const k in t.roll) full[k]+=t.roll[k]; t.full=full; t.ref0=t.ref=score(t,new S(full)); t.b.fatk-=311; t.b.fhp-=4780; // 羽・花が付いていない分
   t.dim=KEYS.filter(k=>{ const lo={...full}; lo[k]-=k==='em'?20:k[0]==='f'?200:.03; return score(t,new S(lo))<t.ref0*(1-1e-9)||k==='er'&&t.need; }); base(t); return t; }
@@ -283,12 +284,12 @@ function sayTxt(a,b){ const M=SEASON.modes, nx=M.find(m=>m[1]>a); if(!nx) return
 const from=a=>a.loc?face(a.loc)+`<span class="who">${esc(a.loc)}</span>`:'<span class="who bag">倉庫</span>';
 const bySlot=mv=>mv.slice().sort((x,y)=>SLOTS.indexOf(x.slot)-SLOTS.indexOf(y.slot));
 function rowHtml(r){ const vs=r.vs&&[...r.vs.reduce((m,[a,w])=>m.set(w,(m.get(w)||'')+SJ[a.slot]),new Map())];
-  return `<article class="row"><button class="rh" data-n="${esc(r.n)}">${face(r.n)}<span><span class="nm">${esc(r.n)}${elIc(ELEMENTS[r.n])}</span><span class="st">${esc(r.set)}</span>${r.ty?`<span class="st pc">${r.now?`いま${pc(r.now.pct)} → `:'基準の'}<b class="num">${pc(r.pct)}</b></span>`:''}</span>${ribbon('blue','あと'+r.mv.length,110,68,1,!!vs)}</button>
-    <ul class="take">${bySlot(r.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>
+  return `<article class="row"><button class="rh" data-n="${esc(r.n)}">${face(r.n)}<span><span class="nm">${esc(r.n)}${elIc(ELEMENTS[r.n])}</span><span class="st">${esc(r.set)}</span></span>${ribbon('blue','あと'+r.mv.length,110,68,1,!!vs)}</button>
+    ${r.ty?`<p class="cmp pc">${r.now?`<span>いま　${both(r.now.t,r.now.pct)}</span>`:''}<span>替えると　<b class="num">${both(r.t,r.pct)}</b></span></p>`:''}<ul class="take">${bySlot(r.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>
     ${vs?`<p class="clash">${vs.map(([w,s])=>s.length>=4?`${esc(w)}と一式を使い回し`:`${s}は${esc(w)}も使う`).join('、')}</p>`:''}</article>`; }
-const pc=x=>Math.min(999,Math.floor(x+1e-6))+'%';
+const pc=x=>Math.min(999,Math.floor(x+1e-6))+'%', both=(t,x)=>[daysTxt(t,x),pc(x)].filter(Boolean).join('・');
 function tileHtml(r,ok){ const n=r.n, mk=ok?`<span class="dia"><u class="${ST.tal[n]?'on':''}"></u><u class="${ST.wpn[n]?'on':''}"></u></span>`:`<span class="sub">${r.weak?`弱いのは${SJ[r.weak]}`:r.k?`${r.k}部位`:'装備なし'}</span>`;
-  return `<button class="tile" data-n="${esc(n)}" aria-label="${esc(n)}${r.pct?`：基準の${pc(r.pct)}`:''}${ok?`：出せる。天賦${ST.tal[n]?'確認済み':'未確認'}、武器${ST.wpn[n]?'確認済み':'未確認'}`:''}">${face(n)}<span class="nm">${esc(n)}</span>${r.pct?`<span class="sub pc"><b class="num">${pc(r.pct)}</b></span>`:ok?'<span class="sub">基準なし</span>':''}${ok&&r.low?`<span class="sub">強化途中 ${r.low}</span>`:''}${mk}${ok?ribbon('gold','ok',44,44,.52):''}</button>`; }
+  return `<button class="tile" data-n="${esc(n)}" aria-label="${esc(n)}${r.pct?`：${both(r.t,r.pct)}`:''}${ok?`：出せる。天賦${ST.tal[n]?'確認済み':'未確認'}、武器${ST.wpn[n]?'確認済み':'未確認'}`:''}">${face(n)}<span class="nm">${esc(n)}</span>${r.pct?`<span class="sub pc">${daysTxt(r.t,r.pct)?`<b class="num">${daysTxt(r.t,r.pct)}</b><br>`:''}<b class="num">${pc(r.pct)}</b></span>`:ok?'<span class="sub">基準なし</span>':''}${ok&&r.low?`<span class="sub">強化途中 ${r.low}</span>`:''}${mk}${ok?ribbon('gold','ok',44,44,.52):''}</button>`; }
 const sec=(t,list,note,body,cls)=>list.length?`<section class="${cls||''}"><div class="sh"><h2>${t}</h2><span class="num">${list.length}人</span>${note?`<p>${note}</p>`:''}</div>${body}</section>`:'';
 const pk=(on,at,txt)=>`<button class="pk" aria-pressed="${!!on}" ${at}>${txt}</button>`;
 function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.includes(n)&&!ST.el.includes(ELEMENTS[n])&&ELEMENTS[n]!=='*').sort((a,b)=>a.localeCompare(b,'ja'));
@@ -298,6 +299,7 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
     ${ST.off.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${ST.off.map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
     <div><h3>どこから「出せる」にするか（秘境をどれだけ回った装備と同じ強さか）</h3><div class="pick">${[14,30,60,120].map(v=>pk(ST.days===v,`data-days="${v}"`,DAYJ[v])).join('')}</div></div>
     <div class="how"><p><b>出せる</b>：型のセットが揃っていて、火力や効果が100%以上。100%は、その子のためだけに秘境を${DAYJ[ST.days]}回った人の、真ん中くらいの装備。キャラごとの揃えやすさの差は、ここに入っている。会心を使わないサポートは差が小さいので、5%の余裕を持たせている。</p>
+    <p><b>16日ぶん・91%</b>：%は火力や効果の計算、日数は「秘境だけなら何日回った装備と同じか」。長く回っても火力は伸びにくくなるので、日数は2倍でも火力は1割ほどしか違わない。会心を使わないサポートは%だけ出す。</p>
     <p>無凸・Lv90・天賦Lv9と、型ごとに決めた武器の前提で計算した目安。チャージ効率が足りない分は引く。型を決めていない子は「基準なし」で、4セットか2＋2が効いていれば出せる。</p>
     <p><b>持ってくれば出せる</b>：対象外の子の装備か、倉庫の+${LVOK}以上に替えれば届く。同じ1個を2人には渡さない。</p>
     <p><b>取り合い</b>：届かせるには、ほかの対象の子が使う1個が要る。</p>
@@ -321,11 +323,11 @@ function render(){ $('title').textContent=SEASON.title; $('els').innerHTML=ST.el
     ${settings(open)}`;
   $('addsp').onchange=e=>{ if(e.target.value){ ST.sp.push(e.target.value); save(); render(); } }; }
 function detail(n){ const g=['ready','take','clash','low','rest'].find(k=>RES[k].some(r=>r.n===n)); if(!g) return; const r=RES[g].find(x=>x.n===n), mv=Object.fromEntries((r.mv||[]).map(a=>[a.slot,a]));
-  const say=r.ty?(g==='ready'?`基準の${pc(r.pct)}。このまま出せます。`:g==='low'?`基準の${pc(r.pct)}。セットは揃っていますが、手持ちのどれに替えても100%に届きません。いちばん弱いのは${SJ[r.weak]}です。`:g==='rest'?(r.first?`${optTxt(r.first.opt)}を揃えても、基準の${pc(r.first.pct)}までです。`:'手持ちだけではセットが揃いません。'):`${r.mv.length}個替えると、${r.now?`基準の${pc(r.now.pct)}から${pc(r.pct)}になります。`:`${r.set}が揃って、基準の${pc(r.pct)}になります。`}${g==='clash'?'ほかの対象の子と取り合いです。':''}`)
+  const say=r.ty?(g==='ready'?`${both(r.t,r.pct)}。このまま出せます。`:g==='low'?`${both(r.t,r.pct)}。セットは揃っていますが、手持ちのどれに替えても100%に届きません。いちばん弱いのは${SJ[r.weak]}です。`:g==='rest'?(r.first?`${optTxt(r.first.opt)}を揃えても、${both(r.first.t,r.first.pct)}までです。`:'手持ちだけではセットが揃いません。'):`${r.mv.length}個替えると、${r.now?`${both(r.now.t,r.now.pct)}から、${both(r.t,r.pct)}になります。`:`${r.set}が揃って、${both(r.t,r.pct)}になります。`}${g==='clash'?'ほかの対象の子と取り合いです。':''}`)
     :g==='ready'?`${r.set}が揃っています。`:g==='take'?`${r.set}にするには、あと${r.mv.length}個。`:g==='clash'?`${r.set}にするには、あと${r.mv.length}個。ほかの対象の子と取り合いです。`:r.blank?'「使えるセット」の表が空欄です。':'持ってくるだけでは揃いません。';
   const d=$('dlg'), art=PORTRAITS[n], ty=r.ty&&(r.t||r.first&&r.first.t||typesOf(n)[0]);
   d.innerHTML=`<div class="pt">${art?`<img class="art" src="../portraits/${encodeURI(art)}" alt="">`:''}<div class="nm" id="dnm">${elIc(ELEMENTS[n])}${esc(n)}</div><button class="x" data-x aria-label="閉じる"></button></div>
-    <div class="db">${ty?`<p class="ty">${esc(ty.name)}<small>基準の武器：${esc(ty.weapon)}</small></p>`:''}<p class="say">${esc(say)}</p>${ty&&(r.now||r.pct)&&daysTxt((r.now||r).t,(r.now||r).pct)?`<p class="fresh">${r.now?'いまの装備は、':'替えたあとは、'}${daysTxt((r.now||r).t,(r.now||r).pct)}。</p>`:''}<ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:'<span></span>'}</li>`; }).join('')}</ul>
+    <div class="db">${ty?`<p class="ty">${esc(ty.name)}<small>基準の武器：${esc(ty.weapon)}</small></p>`:''}<p class="say">${esc(say)}</p><ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:'<span></span>'}</li>`; }).join('')}</ul>
     <div class="act">${pk(ST.tal[n],'data-m="tal"','天賦OK')}${pk(ST.wpn[n],'data-m="wpn"','武器OK')}<button class="pk off" data-off>${g==='rest'?'持っていない・出さない':'今回は出さない'}</button></div></div>`;
   d.dataset.n=n; if(!d.open) d.showModal(); }
 document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.target===$('dlg')){ $('dlg').close(); return; } if(!t) return; const D=t.dataset, d=$('dlg');
