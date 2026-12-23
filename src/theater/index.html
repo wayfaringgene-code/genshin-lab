@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05060d">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../apple-touch-icon.png">
+<title>幻想シアターの支度</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Murecho:wght@400;700;800&display=swap">
+<style>
+/* 見た目は命ノ星座カード（src/lab.html の constellationCardSVG と #card2）にそろえる。
+   夜空・星・金の細い二重枠、行は細い罫、状態は行の角にかかる45°のリボン（破線＝まだ確かでない）、数はゲージで。 */
+:root{
+  color-scheme:dark;
+  --cream:#f3ead6; --ink:#e6dfcf; --ink2:#9aa6bb; --muted:#8a93a6;
+  --gold:#e9d39a; --gold-hi:#f6e2a8; --gold-2:#d9c48e;
+  --hair:rgba(201,185,143,.14); --edge:rgba(233,211,154,.38);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0; color:var(--ink); font:400 14px/1.6 Murecho,"M PLUS 1p","Hiragino Sans","Yu Gothic",system-ui,sans-serif; background:#05060d; min-height:100vh; -webkit-text-size-adjust:100%}
+#sky{position:fixed; inset:0; z-index:-1; background:radial-gradient(120% 80% at 30% 12%,#191a40 0%,#0b0e22 50%,#04050b 100%)}
+#sky svg{width:100%; height:100%; display:block}
+button,select{font:inherit; color:inherit}
+button{cursor:pointer; background:none; border:0; padding:0; text-align:inherit}
+:focus-visible{outline:2px solid var(--gold-hi); outline-offset:2px; border-radius:4px}
+a{color:var(--gold-hi); text-underline-offset:3px}
+.wrap{max-width:880px; margin:0 auto; padding:max(22px,env(safe-area-inset-top)) 16px 72px}
+
+header{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:16px}
+h1{margin:0; font-size:32px; line-height:1.2; font-weight:800; color:var(--cream)}
+h1 small{display:block; font-size:12px; font-weight:400; color:var(--ink2); margin-bottom:2px}
+.els{display:flex; gap:6px}
+.els img{width:30px; height:30px; display:block}
+
+.chip{display:inline-block; font-size:11px; font-weight:700; line-height:1; letter-spacing:.12em; color:#cfd4e6; padding:5px 8px 5px 10px; border-radius:4px; background:rgba(233,211,154,.05); box-shadow:inset 0 0 0 .8px var(--edge)}
+.num{font-variant-numeric:tabular-nums}
+
+/* カードの二重枠と四隅の菱形 */
+.frame{position:relative; border:1px solid rgba(233,211,154,.42); padding:20px 18px 16px; background:linear-gradient(115deg,rgba(25,26,64,.35),rgba(5,6,13,.25))}
+.frame::before{content:""; position:absolute; inset:4px; border:1px solid rgba(233,211,154,.14); pointer-events:none}
+.frame i{position:absolute; width:7px; height:7px; background:var(--gold); transform:rotate(45deg)}
+.frame i:nth-of-type(1){left:-4px; top:-4px}.frame i:nth-of-type(2){right:-4px; top:-4px}
+.frame i:nth-of-type(3){left:-4px; bottom:-4px}.frame i:nth-of-type(4){right:-4px; bottom:-4px}
+.sum{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.sum b{font-size:52px; line-height:1; font-weight:800; color:var(--gold-hi)}
+.sum b span,.plus span{font-size:.42em; font-weight:700; margin-left:2px}
+.sum .l{display:flex; align-items:baseline; gap:10px; color:var(--ink2)}
+.plus{color:#b6c6e2; font-size:26px; font-weight:700; line-height:1}
+.sum .r{display:flex; align-items:baseline; gap:8px; color:var(--ink2)}
+.gauge{display:block; width:100%; height:auto; margin-top:12px; overflow:visible}
+.say{margin:8px 0 0; color:var(--ink); text-wrap:pretty}
+.fresh{margin:10px 2px 0; font-size:12px; color:var(--muted)}
+
+section{margin-top:34px}
+.sh{display:flex; align-items:baseline; gap:10px; margin:0 0 4px}
+h2{margin:0; font-size:18px; font-weight:800; color:var(--cream)}
+.sh .num{color:var(--ink2); font-size:14px}
+.sh p{margin:0 0 0 auto; font-size:12px; color:var(--muted); text-align:right}
+
+.face{flex:none; border-radius:50%; background:#1c2140 center/cover; display:inline-grid; place-items:center; color:var(--ink2); box-shadow:inset 0 0 0 1px rgba(233,211,154,.2)}
+
+/* 持ってくれば出せる：カードの部位の行の形 */
+.rows{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); gap:0 28px}
+.row{border-bottom:1px solid var(--hair); padding-bottom:12px}
+.rh{position:relative; display:flex; align-items:center; gap:12px; width:100%; height:72px; padding-right:104px}
+.rh .face{width:50px; height:50px}
+.rh .nm{display:flex; align-items:center; gap:6px; font-size:18px; font-weight:800; line-height:1.25; color:var(--cream)}
+.rh .nm img{width:18px; height:18px}
+.rh .st{display:block; font-size:12px; line-height:1.35; color:var(--ink2)}
+.rib{position:absolute; right:0; top:4px; width:110px; height:68px; pointer-events:none}
+.take{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:6px 10px}
+.take li{display:flex; align-items:center; gap:6px; min-width:0; line-height:1.25}
+.take .rel{width:34px; height:34px; flex:none; object-fit:contain}
+.take .face{width:24px; height:24px; font-size:11px}
+.take .sl{font-size:11px; color:var(--ink2); flex:none; width:1.1em}
+.take .who{color:var(--ink); font-weight:700; font-size:13px; min-width:0; overflow-wrap:anywhere}
+.take .who.bag{color:var(--gold-2)}
+.clash{margin:8px 0 0; font-size:12px; line-height:1.5; color:var(--gold-2)}
+
+/* 出せる・それ以外：顔を並べて一目で */
+.tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:8px}
+.tile{position:relative; display:block; width:100%; height:100%; padding:12px 6px 10px; text-align:center; border-radius:0 0 7px 0; background:linear-gradient(140deg,rgba(255,255,255,.015),rgba(233,211,154,.05)); box-shadow:inset 0 0 0 1px var(--hair)}
+.tile .face{width:56px; height:56px}
+.tile .nm{display:block; margin-top:6px; font-size:13px; font-weight:700; line-height:1.3; color:var(--cream)}
+.tile .sub{display:block; font-size:11px; line-height:1.4; color:var(--muted)}
+.tile .rib{width:40px; height:40px; top:auto; bottom:0}
+.dia{display:flex; justify-content:center; gap:7px; height:8px; margin-top:5px}
+.dia u,.lg u{width:6px; height:6px; transform:rotate(45deg); box-shadow:inset 0 0 0 1px rgba(233,211,154,.5); display:inline-block}
+.dia u.on,.lg u{background:var(--gold); box-shadow:none}
+.lg u{margin:0 5px 1px 2px}
+.dim .tile{background:none} .dim .face{filter:saturate(.35) brightness(.72)} .dim .nm{color:var(--ink2); font-weight:400}
+
+details{margin-top:34px; border-top:1px solid var(--hair); border-bottom:1px solid var(--hair)}
+summary{cursor:pointer; padding:14px 2px; font-weight:700; color:var(--gold-2)}
+.set{padding:0 2px 18px; display:grid; gap:18px}
+.set h3{margin:0 0 6px; font-size:12px; font-weight:400; color:var(--ink2)}
+.pick{display:flex; flex-wrap:wrap; gap:8px}
+.pk{display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:4px 12px; border-radius:4px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); color:var(--ink2)}
+.pk img{width:22px; height:22px; opacity:.45}
+.pk[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--edge); background:rgba(233,211,154,.07); color:var(--gold-hi); font-weight:700} .pk[aria-pressed=true] img{opacity:1}
+select{min-height:40px; padding:4px 10px; border-radius:4px; border:1px solid rgba(255,255,255,.14); background:#0b0e22; color:var(--ink2); font-size:16px}
+.how{color:var(--ink2); font-size:13px} .how p{margin:0 0 8px} .how b{color:var(--ink)}
+
+dialog{width:min(100vw,560px); max-width:none; max-height:92dvh; margin:auto auto 0; padding:0; color:inherit; border:1px solid rgba(233,211,154,.42); border-bottom:0; background:linear-gradient(180deg,#14163a,#080a18 60%); overflow:auto}
+dialog::backdrop{background:rgba(3,4,10,.72)}
+@media (min-width:640px){ dialog{margin:auto; border-bottom:1px solid rgba(233,211,154,.42)} }
+.pt{position:relative; height:190px; overflow:hidden}
+.pt img.art{position:absolute; left:50%; top:0; height:250px; transform:translateX(-50%); -webkit-mask:linear-gradient(#000 45%,transparent 76%); mask:linear-gradient(#000 45%,transparent 76%)}
+.pt .nm{position:absolute; left:20px; bottom:6px; display:flex; align-items:center; gap:8px; font-size:28px; font-weight:800; line-height:1.2; color:var(--cream); text-shadow:0 0 6px #05060d,0 0 3px #05060d}
+.pt .nm img{width:28px; height:28px}
+.x{position:absolute; right:8px; top:8px; width:44px; height:44px; display:grid; place-items:center}
+.x::before,.x::after{content:""; grid-area:1/1; width:18px; height:1.5px; background:var(--cream); transform:rotate(45deg)} .x::after{transform:rotate(-45deg)}
+.db{padding:4px 20px max(24px,env(safe-area-inset-bottom))}
+.db .say{margin:0 0 6px}
+.eq{list-style:none; margin:0 0 18px; padding:0}
+.eq li{display:grid; grid-template-columns:40px 1fr auto; gap:0 10px; align-items:center; min-height:54px; padding:6px 0; border-bottom:1px solid var(--hair)}
+.eq .rel{width:38px; height:38px; object-fit:contain}
+.eq small{display:block; font-size:11px; line-height:1.4; color:var(--ink2)}
+.eq b{font-weight:700; color:var(--ink); line-height:1.35}
+.eq .fr{display:flex; align-items:center; gap:6px; font-size:12px; color:#b6c6e2; max-width:9.5em}
+.eq .fr .face{width:26px; height:26px; font-size:11px}
+.act{display:flex; flex-wrap:wrap; gap:8px} .act .pk{min-height:44px}
+.act .off{margin-left:auto}
+.empty{margin-top:8px} .empty h2{margin-bottom:8px} .empty p{margin:0 0 12px; max-width:36em}
+.btn{display:inline-block; padding:10px 18px; border-radius:4px; font-weight:700; text-decoration:none; color:var(--gold-hi); background:rgba(233,211,154,.09); box-shadow:inset 0 0 0 1px var(--edge); margin:0 8px 8px 0}
+footer{margin-top:28px; font-size:12px; color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<div class="wrap">
+  <header><h1><small>幻想シアターの支度</small><span id="title"></span></h1><div class="els" id="els"></div></header>
+  <main id="main"></main>
+  <footer>非公式のファンツールです（HoYoverse とは関係ありません）<br><a href="../">命ノ星座カードへ</a></footer>
+</div>
+<dialog id="dlg" aria-labelledby="dnm"></dialog>
+<script>
+'use strict';
+/*__TABLES__*/
+const SEASON=/*__SEASON__*/{}, ELEMENTS=/*__ELEMENTS__*/{}, PORTRAITS=/*__PORTRAITS__*/{};
+const SLOTS=['flower','plume','sands','goblet','circlet'], SJ={flower:'花',plume:'羽',sands:'砂',goblet:'杯',circlet:'冠'};
+const MAINJ={HP:'HP',ATK:'攻撃力','HP%':'HP%','ATK%':'攻撃力%','DEF%':'防御力%',ER:'元素チャージ効率',EM:'元素熟知',CR:'会心率',CD:'会心ダメージ',HEAL:'治癒効果',PHYS:'物理ダメージ'};
+const mainJ=m=>MAINJ[m]||String(m||'').replace(/^DMG_(.)$/,'$1元素');
+const PART={goblet:1,plume:2,circlet:3,flower:4,sands:5}, ELF={炎:'pyro',水:'hydro',風:'anemo',雷:'electro',草:'dendro',氷:'cryo',岩:'geo'};
+const RVMAX={HP:298.75,ATK:19.45,DEF:23.15,'HP%':5.83,'ATK%':5.83,'DEF%':7.29,EM:23.31,ER:6.48,CR:3.89,CD:7.77};
+const LVOK=16; // 倉庫やほかの子から持ってくるのは +16 以上だけ（付ければそのまま使えるもの。育てる必要があるものは、次の段階で「手持ちで足りる」に出す）
+const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){ try{ const v=localStorage.getItem('lab:'+k); return v?JSON.parse(v):d; }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem('lab:'+k,JSON.stringify(v)); }catch(e){} }};
+
+/* ---- 端末に残すもの（lab:theater）：今月の元素・特別招待（月が替わったら season.json に戻す）、出さない子、天賦・武器の印 ---- */
+let DEMO=location.hash==='#demo';
+let ST=Object.assign({off:[],tal:{},wpn:{}},DEMO?{}:store.get('theater',{}));
+if(ST.season!==SEASON.id) Object.assign(ST,{season:SEASON.id,el:SEASON.elements.slice(),sp:SEASON.special.slice()});
+const save=()=>{ if(!DEMO) store.set('theater',ST); };
+
+/* ================= 判定 ================= */
+const isTarget=n=>!ST.off.includes(n)&&inCast(n);
+const inCast=n=>ST.sp.includes(n)||ST.el.includes(ELEMENTS[n])||(ELEMENTS[n]==='*'&&ST.el.length>0);
+const lvOf=a=>a.p.lv==null?20:a.p.lv;
+const effOf=n=>((BUILDS[n]||{}).eff)||[];
+function rv(a,eff){ let t=0; for(const s of a.p.subs||[]) if(s.s&&!s.off&&eff.includes(s.s)) t+=(parseFloat(s.v)||0)/(RVMAX[s.s]||1); return t; }
+function mainOk(n,a){ const m=((BUILDS[n]||{}).main||{})[a.slot]; return !m||!m.length||m.includes(a.p.main); }
+/* 使えるセット1つ → 部位ごとの条件の組（null＝どのセットでもよい）。4セットは自由枠を1か所ずつ動かす */
+function patterns(opt){ const out=[], pair=(A,B)=>{ for(let i=0;i<5;i++) for(let j=i+1;j<5;j++){ const r=Array(5).fill(null); r[i]=r[j]=A;
+      if(!B){ out.push(r); continue; } const rest=[0,1,2,3,4].filter(k=>k!==i&&k!==j); for(let x=0;x<3;x++) for(let y=x+1;y<3;y++){ const q=r.slice(); q[rest[x]]=q[rest[y]]=B; out.push(q); } } };
+  const named=opt.filter(x=>x!=='どれでも');
+  if(opt.length===1&&named.length) for(let f=0;f<5;f++) out.push(SLOTS.map((_,i)=>i===f?null:named[0]));
+  else if(named.length===2) pair(named[0],named[1]); else if(named.length===1) pair(named[0],null); else out.push(Array(5).fill(null));
+  return out; }
+const optTxt=o=>o.length===1?`${o[0]} 4セット`:o.map(x=>x==='どれでも'?'自由':x).join('＋');
+function setBonusOn(eq){ const c={}; for(const s of SLOTS) if(eq[s]) c[eq[s].set]=(c[eq[s].set]||0)+1; const v=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+  if(v[0]&&v[0][1]>=4) return `${v[0][0]} 4セット`; const t=v.filter(x=>x[1]>=2); return t.length>=2?t.map(x=>x[0]).join('＋'):''; }
+/* いちばん動かす数が少なく、有効OPの伸びが多い組み合わせ。cost(a)＝その1個を使うときの重み（null＝使えない） */
+function solve(n,eq,arts,cost){ const eff=effOf(n), pool={};
+  for(const s of SLOTS) pool[s]=[]; for(const a of arts){ if(a.loc===n||lvOf(a)<LVOK||!mainOk(n,a)) continue; const c=cost(a); if(c!=null) pool[a.slot].push({a,c,v:rv(a,eff)}); }
+  for(const s of SLOTS) pool[s].sort((x,y)=>x.c-y.c||y.v-x.v);
+  let best=null; for(const opt of BUILDS[n].sets) for(const pat of patterns(opt)){ let c=0,v=0; const mv=[];
+    for(let i=0;i<5;i++){ const s=SLOTS[i], R=pat[i], cur=eq[s]; if(cur&&(!R||cur.set===R)){ v+=rv(cur,eff); continue; }
+      const p=pool[s].find(x=>!R||x.a.set===R); if(!p){ c=Infinity; break; } c+=p.c; v+=p.v; mv.push(p.a); }
+    if(c<Infinity&&(!best||c<best.c||(c===best.c&&v>best.v))) best={c,v,mv,opt}; }
+  return best; }
+function judge(inv){ const by=new Map(); for(const a of inv.arts) if(a.loc){ if(!by.has(a.loc)) by.set(a.loc,{}); by.get(a.loc)[a.slot]=a; }
+  const names=[...new Set([...Object.keys(BUILDS),...by.keys()])].filter(isTarget);
+  const R={ready:[],take:[],clash:[],rest:[]}, todo=[];
+  for(const n of names){ const eq=by.get(n)||{}, k=SLOTS.filter(s=>eq[s]).length, sets=(BUILDS[n]||{}).sets||[], low=SLOTS.filter(s=>eq[s]&&lvOf(eq[s])<LVOK).length, r={n,eq,k,low};
+    if(!sets.length){ const b=k===5&&setBonusOn(eq); r.blank=true; if(b){ r.set=b; R.ready.push(r); } else R.rest.push(r); continue; } // 使えるセットが空欄：いま付けているものを使う（docs/BUILDS.md と同じ約束）
+    const free=a=>!a.loc||!isTarget(a.loc)?1:null, s0=solve(n,eq,inv.arts,free);
+    if(s0&&!s0.mv.length){ r.set=optTxt(s0.opt); R.ready.push(r); continue; }
+    r.first=s0; todo.push(r); }
+  /* 対象外の子と倉庫から、動かす数の少ない子から順に割り当てる。同じ1個は2人に渡さない */
+  const used=new Map(), byMove=(x,y)=>(x.first?x.first.mv.length:9)-(y.first?y.first.mv.length:9); todo.sort(byMove);
+  for(const r of todo){ const s=r.first&&solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?null:1);
+    if(s){ s.mv.forEach(a=>used.set(a,r.n)); r.mv=s.mv; r.set=optTxt(s.opt); R.take.push(r); } else r.left=true; }
+  /* 残り：ほかの対象の子が使う1個まで含めれば揃うなら「取り合い」（どちらを優先するかは決めない） */
+  for(const r of todo.filter(x=>x.left)){ const s=solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?10:1);
+    if(s&&s.mv.length){ r.mv=s.mv; r.set=optTxt(s.opt); r.vs=s.mv.filter(a=>used.has(a)||(a.loc&&isTarget(a.loc))).map(a=>[a,used.get(a)||a.loc]); R.clash.push(r); } else R.rest.push(r); }
+  R.rest.sort((a,b)=>b.k-a.k); return R; }
+
+/* ================= 描画 ================= */
+const face=n=>ICONS[n]?`<span class="face" style="background-image:url(../icons/${encodeURI(ICONS[n])})"></span>`:`<span class="face">${esc(String(n).slice(0,1))}</span>`;
+const elIc=e=>ELF[e]?`<img src="../icons/element/${ELF[e]}.webp" alt="${e}">`:'';
+const relIc=a=>RELICS[a.set]?`<img class="rel" src="../icons/relic/${RELICS[a.set]}_${PART[a.slot]}.webp" alt="" loading="lazy">`:'<span class="rel"></span>';
+/* 角にかかるリボン（カードの TAPE と同じ寸法の比：帯27・45°、角の三角は空ける。字はリボンを暗くした同系色） */
+const RB={gold:['#f2c64a','#5c4b1c','#f9e3a5'],blue:['#6d8cc4','#1c2740','#b6c6e2']}; let RID=0;
+function ribbon(kind,txt,w,h,k,dash){ const [c,ink,li]=RB[kind], id='rb'+(++RID), q=w+h-63.5*k, b=19.1*k, P=t=>`${t-h},${h} ${t},0`, tx=w-34*k, ty=h-29.5*k, cx=q/2;
+  const m=/^(\D*)(\d+)$/.exec(txt||''), T=txt==='ok'?`<path d="M${-8*k},${0} l${5.5*k},${6*k} L${8*k},${-7*k}" fill="none" stroke="${ink}" stroke-width="${3.6*k}"/>`
+    :`<text text-anchor="middle" y="${8.4*k}" font-weight="800" ${dash?`fill="${li}"`:`fill="${ink}"`}><tspan font-size="${14*k}">${m[1]}</tspan><tspan font-size="${25*k}" dx="1">${m[2]}</tspan></text>`;
+  return `<svg class="rib" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><clipPath id="${id}c"><path d="M0,0H${w}V${h-7}Q${w},${h} ${w-7},${h}H0Z"/></clipPath><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="${tx-42*k}" y1="${ty+42*k}" x2="${tx+42*k}" y2="${ty-42*k}"><stop stop-color="${c}" stop-opacity="${dash?.08:.9}"/><stop offset="1" stop-color="${c}" stop-opacity="${dash?.04:.55}"/></linearGradient><radialGradient id="${id}r" gradientUnits="userSpaceOnUse" cx="${w}" cy="${h}" r="${w*.95}"><stop stop-color="${c}" stop-opacity="${dash?.12:.3}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>
+    <g clip-path="url(#${id}c)"><rect width="${w}" height="${h}" fill="url(#${id}r)"/><polygon points="${P(q-b)} ${q+b},0 ${q+b-h},${h}" fill="url(#${id}g)"${dash?` stroke="${c}" stroke-opacity=".75" stroke-dasharray="4 2.5"`:''}/>${dash?'':`<line x1="${q-b-h}" y1="${h}" x2="${q-b}" y2="0" stroke="${li}" stroke-opacity=".55" stroke-width=".8"/>`}</g><g transform="translate(${tx} ${ty}) rotate(${txt==='ok'?0:-45})">${T}</g></svg>`; }
+/* 人数のゲージ（カードの部位の行の棒と同じ：区切り＝難易度、白い点＝いま、青い点＝持ってきたあと） */
+function gauge(a,b){ const W=Math.max(260,Math.min(880,document.documentElement.clientWidth-32)-38), M=SEASON.modes, top=Math.max(M[M.length-1][1]+4,b), X=v=>+(5+(W-10)*Math.min(v,top)/top).toFixed(1), y=10;
+  return `<svg class="gauge" viewBox="0 0 ${W} 46" role="img" aria-label="出せる ${a}人、持ってくれば ${b}人。必要な人数は${M.map(m=>m[0]+m[1]+'人').join('、')}">
+    <line x1="${X(0)}" x2="${X(top)}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".13" stroke-width="3" stroke-linecap="round"/>
+    ${b>a?`<line x1="${X(a)}" x2="${X(b)}" y1="${y}" y2="${y}" stroke="#6d8cc4" stroke-width="3" stroke-linecap="round"/>`:''}
+    ${a?`<line x1="${X(0)}" x2="${X(a)}" y1="${y}" y2="${y}" stroke="#e6dfcf" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>`:''}
+    ${M.map(m=>`<line x1="${X(m[1])}" x2="${X(m[1])}" y1="${y-3}" y2="${y+3}" stroke="#05060d" stroke-width="2"/>`).join('')}
+    ${b>a?`<circle cx="${X(b)}" cy="${y}" r="3.6" fill="#b6c6e2"/>`:''}<circle cx="${X(a)}" cy="${y}" r="4" fill="#fff"/>
+    ${M.map((m,i)=>{ const on=a>=m[1], up=!on&&b>=m[1], c=on?'#f6e2a8':up?'#b6c6e2':'#8a93a6'; return `<text x="${X(m[1])}" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="${c}">${m[1]}</text><text x="${X(m[1])}" y="41" text-anchor="middle" font-size="11" fill="${c}">${i<M.length-1&&X(M[i+1][1])-X(m[1])<52?'':m[0]}</text>`; }).join('')}</svg>`; }
+function sayTxt(a,b){ const M=SEASON.modes, nx=M.find(m=>m[1]>a); if(!nx) return `${M[M.length-1][0]}まで足りています。`; const L=[...M].reverse().find(m=>m[1]<=a), got=[...M].reverse().find(m=>m[1]<=b);
+  return `${nx[0]}まで、あと${nx[1]-a}人。`+(got&&got[1]>a?(got===nx?'持ってくれば届きます。':`持ってくれば${got[0]}に届きます。`):b>a?`持ってきても、あと${nx[1]-b}人足りません。`:''); }
+const from=a=>a.loc?face(a.loc)+`<span class="who">${esc(a.loc)}</span>`:'<span class="who bag">倉庫</span>';
+const bySlot=mv=>mv.slice().sort((x,y)=>SLOTS.indexOf(x.slot)-SLOTS.indexOf(y.slot));
+function rowHtml(r){ const vs=r.vs&&[...r.vs.reduce((m,[a,w])=>m.set(w,(m.get(w)||'')+SJ[a.slot]),new Map())];
+  return `<article class="row"><button class="rh" data-n="${esc(r.n)}">${face(r.n)}<span><span class="nm">${esc(r.n)}${elIc(ELEMENTS[r.n])}</span><span class="st">${esc(r.set)}</span></span>${ribbon('blue','あと'+r.mv.length,110,68,1,!!vs)}</button>
+    <ul class="take">${bySlot(r.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>
+    ${vs?`<p class="clash">${vs.map(([w,s])=>s.length>=4?`${esc(w)}と一式を使い回し`:`${s}は${esc(w)}も使う`).join('、')}</p>`:''}</article>`; }
+function tileHtml(r,ok){ const n=r.n, mk=ok?`<span class="dia"><u class="${ST.tal[n]?'on':''}"></u><u class="${ST.wpn[n]?'on':''}"></u></span>`:`<span class="sub">${r.k?`${r.k}部位`:'装備なし'}</span>`;
+  return `<button class="tile" data-n="${esc(n)}" aria-label="${esc(n)}${ok?`：出せる。天賦${ST.tal[n]?'確認済み':'未確認'}、武器${ST.wpn[n]?'確認済み':'未確認'}`:''}">${face(n)}<span class="nm">${esc(n)}</span>${ok&&r.low?`<span class="sub">強化途中 ${r.low}</span>`:''}${mk}${ok?ribbon('gold','ok',44,44,.52):''}</button>`; }
+const sec=(t,list,note,body,cls)=>list.length?`<section class="${cls||''}"><div class="sh"><h2>${t}</h2><span class="num">${list.length}人</span>${note?`<p>${note}</p>`:''}</div>${body}</section>`:'';
+const pk=(on,at,txt)=>`<button class="pk" aria-pressed="${!!on}" ${at}>${txt}</button>`;
+function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.includes(n)&&!ST.el.includes(ELEMENTS[n])&&ELEMENTS[n]!=='*').sort((a,b)=>a.localeCompare(b,'ja'));
+  return `<details id="cfg"${open?' open':''}><summary>対象キャラを変える・判定のしかた</summary><div class="set">
+    <div><h3>指定元素</h3><div class="pick">${Object.keys(ELF).map(e=>pk(ST.el.includes(e),`data-el="${e}"`,elIc(e)+e)).join('')}</div></div>
+    <div><h3>特別招待（押すと外れます）</h3><div class="pick">${ST.sp.map(n=>pk(1,`data-sp="${esc(n)}"`,esc(n))).join('')}<select id="addsp" aria-label="特別招待を足す"><option value="">足す…</option>${others.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div></div>
+    ${ST.off.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${ST.off.map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
+    <div class="how"><p><b>出せる</b>：5部位とも★5が付いていて、「使えるセット」の表のどれかが揃っている。表が空欄の子は、いまの装備で4セットか2＋2が効いていれば出せる。</p>
+    <p><b>持ってくれば出せる</b>：対象外の子の装備か、倉庫の+${LVOK}以上の1個を足せば揃う。同じ1個を2人には渡さない。</p>
+    <p><b>取り合い</b>：揃えるには、ほかの対象の子が使う1個が要る。</p>
+    <p>★4の聖遺物は数えない。キャラのLv・天賦・武器は分からないので、キャラを押して自分で印を付ける。</p>
+    <p>元素・特別招待・人数は<a href="${esc(SEASON.source)}">Game8</a>（${esc(SEASON.checked)}に確認）。開幕キャスト（${SEASON.opening.map(esc).join('・')}）はお試しでも人数に入る。</p></div></div></details>`; }
+
+let RES=null, INV=null;
+function render(){ $('title').textContent=SEASON.title; $('els').innerHTML=ST.el.map(elIc).join('');
+  INV=DEMO?demoInv():store.get('inv',null); const cfg=$('cfg'), open=!!(cfg&&cfg.open);
+  if(!INV||!Array.isArray(INV.arts)||!INV.arts.length){ $('main').innerHTML=`<div class="frame empty"><i></i><i></i><i></i><i></i><h2>まだ手持ちの聖遺物がありません</h2><p>命ノ星座カードの「取り込む」で、聖遺物の一覧を映した動画かGOOD形式のファイルを読み込むと、同じ端末のこのページで全員まとめて確認できます。</p><a class="btn" href="../">取り込みに行く</a><button class="btn" id="demo">見本で見る</button></div>`;
+    $('demo').onclick=()=>{ DEMO=true; ST=Object.assign(ST,{off:[]}); render(); }; return; }
+  RES=judge(INV); const a=RES.ready.length, b=a+RES.take.length, [,mo,da]=String(INV.at||'').split('-').map(Number);
+  $('main').innerHTML=`<div class="frame"><i></i><i></i><i></i><i></i><div class="sum"><div class="l"><span class="chip">出せる</span><b class="num">${a}<span>人</span></b></div>${b>a?`<div class="r">持ってくれば<span class="plus num">+${b-a}<span>人</span></span></div>`:''}</div>${gauge(a,b)}<p class="say">${sayTxt(a,b)}</p></div>
+    <p class="fresh">${DEMO?'見本の手持ちです。実際の装備ではありません。':`${mo&&da?`${mo}月${da}日に`:''}取り込んだ手持ちで判定。装備を動かしたら<a href="../">取り込み直す</a>`}</p>
+    ${sec('持ってくれば出せる',RES.take,'',`<div class="rows">${RES.take.map(rowHtml).join('')}</div>`)}
+    ${sec('取り合い',RES.clash,'どちらに付けるか決める',`<div class="rows">${RES.clash.map(rowHtml).join('')}</div>`)}
+    ${sec('出せる',RES.ready,'<span class="lg">左<u></u>天賦　右<u></u>武器</span>',`<div class="tiles">${RES.ready.map(r=>tileHtml(r,1)).join('')}</div>`)}
+    ${sec('それ以外',RES.rest,'持っていない子は、押して外せます',`<div class="tiles">${RES.rest.map(r=>tileHtml(r,0)).join('')}</div>`,'dim')}
+    ${settings(open)}`;
+  $('addsp').onchange=e=>{ if(e.target.value){ ST.sp.push(e.target.value); save(); render(); } }; }
+function detail(n){ const g=['ready','take','clash','rest'].find(k=>RES[k].some(r=>r.n===n)); if(!g) return; const r=RES[g].find(x=>x.n===n), mv=Object.fromEntries((r.mv||[]).map(a=>[a.slot,a]));
+  const say=g==='ready'?`${r.set}が揃っています。`:g==='take'?`${r.set}にするには、あと${r.mv.length}個。`:g==='clash'?`${r.set}にするには、あと${r.mv.length}個。ほかの対象の子と取り合いです。`:r.blank?'「使えるセット」の表が空欄です。':'持ってくるだけでは揃いません。';
+  const d=$('dlg'), art=PORTRAITS[n];
+  d.innerHTML=`<div class="pt">${art?`<img class="art" src="../portraits/${encodeURI(art)}" alt="">`:''}<div class="nm" id="dnm">${elIc(ELEMENTS[n])}${esc(n)}</div><button class="x" data-x aria-label="閉じる"></button></div>
+    <div class="db"><p class="say">${esc(say)}</p><ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:'<span></span>'}</li>`; }).join('')}</ul>
+    <div class="act">${pk(ST.tal[n],'data-m="tal"','天賦OK')}${pk(ST.wpn[n],'data-m="wpn"','武器OK')}<button class="pk off" data-off>${g==='rest'?'持っていない・出さない':'今回は出さない'}</button></div></div>`;
+  d.dataset.n=n; if(!d.open) d.showModal(); }
+document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.target===$('dlg')){ $('dlg').close(); return; } if(!t) return; const D=t.dataset, d=$('dlg');
+  if(D.n) detail(D.n);
+  else if('x' in D) d.close();
+  else if(D.m){ const n=d.dataset.n, o=ST[D.m]; if(o[n]) delete o[n]; else o[n]=1; save(); t.setAttribute('aria-pressed',String(!!o[n])); render(); }
+  else if('off' in D){ ST.off.push(d.dataset.n); save(); d.close(); render(); }
+  else if(D.on){ ST.off=ST.off.filter(x=>x!==D.on); save(); render(); }
+  else if(D.sp){ ST.sp=ST.sp.filter(x=>x!==D.sp); save(); render(); }
+  else if(D.el){ ST.el=ST.el.includes(D.el)?ST.el.filter(x=>x!==D.el):[...ST.el,D.el]; save(); render(); } });
+let RW=0; window.addEventListener('resize',()=>{ clearTimeout(RW); RW=setTimeout(()=>{ const g=document.querySelector('.gauge'); if(g&&RES) g.outerHTML=gauge(RES.ready.length,RES.ready.length+RES.take.length); },120); });
+window.addEventListener('storage',e=>{ if(e.key==='lab:inv') render(); });
+
+/* ---- 見本（実在の誰かの手持ちではなく、乱数で作ったもの） ---- */
+let DEMO_INV=null;
+function demoInv(){ if(DEMO_INV) return DEMO_INV; let s=11; const rnd=()=>{ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }, pickR=a=>a[Math.floor(rnd()*a.length)], arts=[], subsAll=Object.keys(RVMAX);
+  const mk=(set,slot,loc,n,lv)=>{ const b=BUILDS[n]||{}, m=slot==='flower'?'HP':slot==='plume'?'ATK':pickR(((b.main||{})[slot]||[]).concat((b.main||{})[slot]&&b.main[slot].length?[]:['ATK%'])), eff=b.eff||[], subs=[];
+    while(subs.length<4){ const k=rnd()<.6&&eff.length?pickR(eff):pickR(subsAll); if(k!==m&&!subs.some(x=>x.s===k)) subs.push({s:k,v:String(+(RVMAX[k]*(1+rnd()*2)).toFixed(1))}); } arts.push({set,slot,lk:true,loc,p:Object.assign({main:m,subs},lv<20?{lv}:{})}); };
+  Object.keys(BUILDS).filter(n=>BUILDS[n].sets.length&&ICONS[n]).forEach((n,i)=>{ const o=pickR(BUILDS[n].sets), tg=inCast(n), hole=tg?[0,0,0,1,0,2,0,3,0,5][i%10]:0; let left=hole;
+    SLOTS.forEach((sl,j)=>{ const set=o.length===1?o[0]:(j<2?o[0]:j<4?(o[1]==='どれでも'?'剣闘士のフィナーレ':o[1]):'剣闘士のフィナーレ'); if(left>0&&(5-j<=left||rnd()<.5)){ left--; if(rnd()<.35) mk(set,sl,'',n,20); return; } mk(set,sl,n,n,rnd()<.06?12:20); }); });
+  return DEMO_INV={at:'2026-12-23',src:'demo',arts}; }
+
+/* ---- 夜空の星 ---- */
+(()=>{ let s=7, r=()=>{ s=(s*16807)%2147483647; return s/2147483647; }, o=''; for(let i=0;i<90;i++) o+=`<circle cx="${(r()*100).toFixed(1)}%" cy="${(r()*100).toFixed(1)}%" r="${(.4+r()*.9).toFixed(1)}" fill="#fff" opacity="${(.12+r()*.45).toFixed(2)}"/>`; $('sky').innerHTML=`<svg>${o}</svg>`; })();
+render();
+</script>
+</body>
+</html>

@@ -15,6 +15,7 @@
 | **GitHub リポジトリ** | https://github.com/wayfaringgene-code/genshin-lab | すべての元（ラボのコード・組み立てスクリプト・中継のコード・このメモ）。**正はここ** | Google で続行 |
 | **命ノ星座カード（トップ）** | https://wayfaringgene-code.github.io/genshin-lab/ | 公開ページの入口。ホーム（UID → 演出 → ショーケースのカードが並ぶ）・キャラ一覧（動画・スクショ・手入力のキャラ。「カードを作成」）・カード（作成した1枚）・取り込む・設定 | 不要 |
 | **聖遺物ラボ：キャラ** | https://wayfaringgene-code.github.io/genshin-lab/lab/ | くわしい分析（年表・山の全景など）。トップからリンク | 不要 |
+| **幻想シアターの支度**（試作） | https://wayfaringgene-code.github.io/genshin-lab/theater/ | 今月の対象キャラを、「出せる／持ってくれば出せる／取り合い」に分けて一覧する。カードで取り込んだ手持ち（`lab:inv`）を読むだけ。どこからもリンクしていない | 不要 |
 | （以前の /card/） | https://wayfaringgene-code.github.io/genshin-lab/card/ | トップへ転送するだけ（古いブックマーク・共有済みのリンクのため） | — |
 | **Enka 中継（Cloudflare Workers）** | https://enka-proxy.wayfaringgene.workers.dev/uid/{UID} | カードの「UIDで取得」が Enka.Network に問い合わせるための窓口 | Cloudflare（Google で続行） |
 | **GitHub Actions** | リポジトリの Actions タブ | push のたびにページを組み立てて公開する係 | — |
@@ -90,6 +91,12 @@ flowchart LR
 - トップのURLの末尾に `#card2` で、作り手の確認用の操作盤が開く（案・バッジ・グラフの見た目などの切り替え、見本のキャラ、同梱の立ち絵の全員、立ち絵の位置合わせ）。保存はしない。切り替えの選択肢は比べるために残してある（使わないものを消すときは、`CARD_V2_OPT` と `#card2` の初期値を見比べて）
 - 立ち絵の位置合わせ：`#card2` の「立ち絵の位置合わせ」で合わせて「値をまとめてコピー」→ Claude に渡すと、`src/portraits/portraits.json` の各キャラに `c2: {x, y, s}` として登録する。同じファイルの `bb` は立ち絵の描かれている範囲（組み立てのとき Pillow があれば、まだないものだけ測る。なければブラウザで測る）
 - 見た目を変えたら `src/og.png` も作り直す（下の「OGP」）
+
+### 幻想シアターのページを直す（試作）
+- **毎月**：`src/theater/season.json` の `id`・`title`・`elements`（指定元素）・`opening`（開幕）・`special`（特別招待）・`checked` を直す。キャラ名は `src/builds.csv` と同じ書き方（違うと組み立てが止まる）。`id` を変えると、遊ぶ人が画面で変えた元素・特別招待は新しい月の初期値に戻る
+- 新キャラが出たら：元素の表 `src/theater/elements.json` を `python3 tools/build_elements.py <API-docs の store/gi>` で作り直す
+- 画面と判定は `src/theater/index.html`、組み立ては `tools/build_theater.py`。使えるセット・メインOPは `src/builds.csv`（カードと共通）
+- 見本は URL の末尾に `#demo`（端末には何も保存しない）。端末に残すもの（保存名 `lab:theater`）：今月の元素・特別招待、出さない子、天賦・武器の印
 
 ### 取り込んだあとの演出を確かめる・直す
 - 演出のコードは `tools/build_card.py` の「カードの登場の演出（v2.1）」の部分（`revealPlay` から始まる）。考え方と経緯は `docs/ROADMAP.md` の2

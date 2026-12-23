@@ -15,6 +15,7 @@
 #   og.png               X などにURLを貼ったときの画像（src/og.png があれば）
 #   lab/index.html       聖遺物ラボ：キャラ（LAB_MODE='chars'）
 #   card/index.html      以前の /card/ からトップへの転送
+#   theater/index.html   幻想シアターの支度（build_theater.py。試作。どこからもリンクしていない）
 import os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -80,6 +81,9 @@ if os.path.exists(os.path.join(SRC, 'og.png')):
 chars = pages_head(lab_built, '聖遺物ラボ：キャラ', '聖遺物ラボ', '../apple-touch-icon.png', "<script>window.LAB_MODE='chars';</script>\n")
 assert chars.count(ARTIFACT_CARD_URL) == 1
 write(os.path.join(OUT, 'lab', 'index.html'), chars.replace(ARTIFACT_CARD_URL, '../').replace(' target="_blank" rel="noopener" style="text-decoration:none">命ノ星座カードを開く', ' style="text-decoration:none">命ノ星座カードを開く'))
+
+# 幻想シアターの支度（/theater/、試作）。表はトップのカードに埋め込んだものを使う
+subprocess.run([sys.executable, os.path.join(TOOLS, 'build_theater.py'), os.path.join(OUT, 'index.html'), os.path.join(OUT, 'theater', 'index.html')], check=True)
 
 # 以前の /card/ は、トップへ転送する（ブックマーク・共有済みのリンクのため）
 write(os.path.join(OUT, 'card', 'index.html'), '<!doctype html>\n<html lang="ja"><head><meta charset="utf-8"><title>命ノ星座カード</title>\n'
