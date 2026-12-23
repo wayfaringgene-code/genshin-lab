@@ -91,6 +91,7 @@ h2{margin:0; font-size:18px; font-weight:800; color:var(--cream)}
 .tile .face{width:56px; height:56px}
 .tile .nm{display:block; margin-top:6px; font-size:13px; font-weight:700; line-height:1.3; color:var(--cream)}
 .tile .sub{display:block; font-size:11px; line-height:1.4; color:var(--muted)}
+.pc b{color:var(--gold-hi); font-weight:800; font-size:14px} .dim .pc b{color:var(--ink2)}
 .tile .rib{width:40px; height:40px; top:auto; bottom:0}
 .dia{display:flex; justify-content:center; gap:7px; height:8px; margin-top:5px}
 .dia u,.lg u{width:6px; height:6px; transform:rotate(45deg); box-shadow:inset 0 0 0 1px rgba(233,211,154,.5); display:inline-block}
@@ -119,6 +120,7 @@ dialog::backdrop{background:rgba(3,4,10,.72)}
 .x{position:absolute; right:8px; top:8px; width:44px; height:44px; display:grid; place-items:center}
 .x::before,.x::after{content:""; grid-area:1/1; width:18px; height:1.5px; background:var(--cream); transform:rotate(45deg)} .x::after{transform:rotate(-45deg)}
 .db{padding:4px 20px max(24px,env(safe-area-inset-bottom))}
+.ty{margin:0; font-weight:700; color:var(--gold-2)} .ty small{display:block; font-size:12px; font-weight:400; color:var(--ink2)}
 .db .say{margin:0 0 6px}
 .eq{list-style:none; margin:0 0 18px; padding:0}
 .eq li{display:grid; grid-template-columns:40px 1fr auto; gap:0 10px; align-items:center; min-height:54px; padding:6px 0; border-bottom:1px solid var(--hair)}
@@ -146,6 +148,10 @@ footer{margin-top:28px; font-size:12px; color:var(--muted)}
 'use strict';
 /*__TABLES__*/
 const SEASON=/*__SEASON__*/{}, ELEMENTS=/*__ELEMENTS__*/{}, PORTRAITS=/*__PORTRAITS__*/{};
+/* 型の式で使う関数（tools/types_def.py と同じもの。式そのものは組み立てのときに埋め込む） */
+class S{ constructor(o){ Object.assign(this,o); } atk(){ return this.ba*(1+this.atkp)+311+this.fatk; } defe(){ return this.bd*(1+this.defp)+this.fdef; } hp(){ return this.bh*(1+this.hpp)+4780+this.fhp; } crit(){ return 1+Math.min(1,Math.max(0,this.cr))*this.cd; } dmg(x=0){ return 1+this.ele+x; } }
+const AGG=1.15*1446.85, LV=1446.85, amp=(em,r=0)=>1+2.78*em/(1400+em)+r, agg=(em,r=0)=>AGG*(1+5*em/(1200+em)+r), star=(em,r=0)=>1+6*em/(2000+em)+r, base7=a=>1+Math.min(a/100*.007,.14);
+const TYPES=/*__TYPES__*/{};
 const SLOTS=['flower','plume','sands','goblet','circlet'], SJ={flower:'花',plume:'羽',sands:'砂',goblet:'杯',circlet:'冠'};
 const MAINJ={HP:'HP',ATK:'攻撃力','HP%':'HP%','ATK%':'攻撃力%','DEF%':'防御力%',ER:'元素チャージ効率',EM:'元素熟知',CR:'会心率',CD:'会心ダメージ',HEAL:'治癒効果',PHYS:'物理ダメージ'};
 const mainJ=m=>MAINJ[m]||String(m||'').replace(/^DMG_(.)$/,'$1元素');
@@ -157,7 +163,7 @@ const store={get(k,d){ try{ const v=localStorage.getItem('lab:'+k); return v?JSO
 
 /* ---- 端末に残すもの（lab:theater）：今月の元素・特別招待（月が替わったら season.json に戻す）、出さない子、天賦・武器の印 ---- */
 let DEMO=location.hash==='#demo';
-let ST=Object.assign({off:[],tal:{},wpn:{}},DEMO?{}:store.get('theater',{}));
+let ST=Object.assign({off:[],tal:{},wpn:{},line:90},DEMO?{}:store.get('theater',{}));
 if(ST.season!==SEASON.id) Object.assign(ST,{season:SEASON.id,el:SEASON.elements.slice(),sp:SEASON.special.slice()});
 const save=()=>{ if(!DEMO) store.set('theater',ST); };
 
@@ -187,22 +193,62 @@ function solve(n,eq,arts,cost){ const eff=effOf(n), pool={};
       const p=pool[s].find(x=>!R||x.a.set===R); if(!p){ c=Infinity; break; } c+=p.c; v+=p.v; mv.push(p.a); }
     if(c<Infinity&&(!best||c<best.c||(c===best.c&&v>best.v))) best={c,v,mv,opt}; }
   return best; }
-function judge(inv){ const by=new Map(); for(const a of inv.arts) if(a.loc){ if(!by.has(a.loc)) by.set(a.loc,{}); by.get(a.loc)[a.slot]=a; }
+/* ---- 型ごとの基準との比（docs/TYPES_BASE.md）。合格の装備の式の値を100%とする。武器・天賦は基準と同じとみなす ---- */
+const KEYS=['cr','cd','atkp','hpp','defp','em','er','ele','phys','heal','fatk','fhp','fdef'], K0=Object.fromEntries(KEYS.map(k=>[k,0]));
+const S2K={CR:'cr',CD:'cd','ATK%':'atkp','HP%':'hpp','DEF%':'defp',EM:'em',ER:'er',HEAL:'heal',PHYS:'phys',ATK:'fatk',HP:'fhp',DEF:'fdef'};
+const MAINV={cr:.311,cd:.622,atkp:.466,hpp:.466,defp:.583,em:186.5,er:.518,ele:.466,phys:.583,heal:.359};
+const keyOf=(m,el)=>m==='DMG_'+el?'ele':S2K[m];
+function put(o,a,el){ const k=keyOf(a.p.main,el), g=.15+.85*lvOf(a)/20; if(a.slot==='flower') o.fhp+=4780*g; else if(a.slot==='plume') o.fatk+=311*g; else if(k) o[k]+=MAINV[k]*g;
+  for(const s of a.p.subs||[]){ const q=S2K[s.s]; if(q&&!s.off) o[q]+=(parseFloat(s.v)||0)*(q==='em'||q[0]==='f'?1:.01); } return o; }
+const typesOf=n=>{ const L=TYPES[n]||[], on=L.filter(t=>t.use==='○'); return on.length?on:L.filter(t=>t.use!=='×'); };
+const erOf=(t,s)=>s.er-(t.buff.er||0);
+const score=(t,s)=>t.f(s)*(t.need?Math.min(1,erOf(t,s)/t.need):1); // チャージが足りない分は、元素爆発を撃てない割合として引く
+function prep(t,el){ if(t.b) return t; t.b={...K0,ba:0,bd:0,bh:0,...t.base}; t.b.cr+=.05; t.b.cd+=.5; t.b.er+=1; for(const o of [t.show,t.buff]) for(const k in o) t.b[k]+=o[k];
+  const full={...t.b}; t.main.forEach(m=>{ const k=keyOf(m,el); full[k]+=MAINV[k]; }); for(const k in t.roll) full[k]+=t.roll[k]; t.full=full; t.ref=score(t,new S(full)); t.b.fatk-=311; t.b.fhp-=4780; // 羽・花が付いていない分
+  t.dim=KEYS.filter(k=>{ const lo={...full}; lo[k]-=k==='em'?20:k[0]==='f'?200:.03; return score(t,new S(lo))<t.ref*(1-1e-9)||k==='er'&&t.need; }); return t; }
+const total=(t,vs)=>{ const o=new S(t.b); for(const v of vs) if(v) for(const k of KEYS) o[k]+=v[k]; return o; };
+const pctOf=(t,vs)=>100*score(t,total(t,vs))/t.ref;
+/* いちばん動かす数が少なく、基準の line% に届く組み合わせ（同じ数なら%が高いもの）。届かなければ、いちばん%が高いものを reach:false で返す */
+function fit(n,t,eq,arts,usable,line){ const el=ELEMENTS[n]; prep(t,el); const vec=new Map(), V=a=>{ let v=vec.get(a); if(!v) vec.set(a,v=put({...K0},a,el)); return v; };
+  const pats=patterns(t.set), sets=t.set.filter(x=>x!=='どれでも'), pool=SLOTS.map((s,i)=>{ const P={}, all=arts.filter(a=>a.slot===s&&a.loc!==n&&lvOf(a)>=LVOK&&(i<2||t.ok[i-2].includes(a.p.main))&&usable(a));
+    for(const R of [...sets,null]){ const L=all.filter(a=>!R||a.set===R).map(a=>{ const x={...t.full}, v=V(a); for(const k of KEYS) x[k]+=v[k]; return {a,v,w:score(t,new S(x))}; }).sort((x,y)=>y.w-x.w), keep=[];
+      for(const x of L){ if(keep.length>=14) break; if(!keep.some(y=>t.dim.every(k=>y.v[k]>=x.v[k]))) keep.push(x); } P[R]=keep; } return P; });
+  let any=null; for(let k=0;k<=5;k++){ let best=null; for(const pat of pats){ const must=SLOTS.filter((s,i)=>!eq[s]||(pat[i]&&eq[s].set!==pat[i])).length; if(must>k) continue;
+      for(let bit=0;bit<32;bit++){ let c=0,ok=true; for(let i=0;i<5;i++) if(bit>>i&1){ c++; if(!pool[i][pat[i]].length) ok=false; } else if(!eq[SLOTS[i]]||(pat[i]&&eq[SLOTS[i]].set!==pat[i])) ok=false; if(c!==k||!ok) continue;
+        const pick=SLOTS.map((s,i)=>bit>>i&1?pool[i][pat[i]][0].a:eq[s]), vs=pick.map(V); let p=pctOf(t,vs);
+        for(let go=k>0,round=0;go&&round<4;round++){ go=false; for(let i=0;i<5;i++) if(bit>>i&1) for(const x of pool[i][pat[i]]){ if(x.a===pick[i]) continue; const o=vs[i]; vs[i]=x.v; const q=pctOf(t,vs); if(q>p+1e-9){ p=q; pick[i]=x.a; go=true; } else vs[i]=o; } }
+        if(!best||p>best.pct) best={pct:p,mv:pick.filter((a,i)=>bit>>i&1),t,opt:t.set}; } }
+    if(best&&best.pct>=line) return {...best,reach:true}; if(best&&(!any||best.pct>any.pct+1)) any=best; }
+  return any&&{...any,reach:false}; }
+const better=(a,b)=>!b||(a&&(a.reach!==b.reach?a.reach:a.reach&&a.mv.length!==b.mv.length?a.mv.length<b.mv.length:a.pct>b.pct))?a||b:b;
+const fitAll=(n,eq,arts,usable,line)=>typesOf(n).reduce((b,t)=>better(fit(n,t,eq,arts,usable,line),b),null);
+/* いま付けているものだけの%。セットが揃っていなければ null */
+function nowOf(n,eq){ if(SLOTS.some(s=>!eq[s])) return null; return fitAll(n,eq,[],()=>false,0); }
+/* 合格の装備の同じ部位に替えたとき、いちばん伸びる部位 */
+function weakOf(n,eq,t){ const el=ELEMENTS[n], vs=SLOTS.map(s=>put({...K0},eq[s],el)), p=pctOf(t,vs); let b=null; SLOTS.forEach((s,i)=>{ const r={...K0}; if(i===0) r.fhp=4780; else if(i===1) r.fatk=311; else { const k=keyOf(t.main[i-2],el); r[k]+=MAINV[k]; } for(const k in t.roll) r[k]+=t.roll[k]/5;
+    const o=vs[i]; vs[i]=r; const q=pctOf(t,vs); vs[i]=o; if(!b||q>b.q) b={q,s}; }); return b.q>p+1?b.s:''; }
+function judge(inv){ const line=ST.line, by=new Map(); for(const a of inv.arts) if(a.loc){ if(!by.has(a.loc)) by.set(a.loc,{}); by.get(a.loc)[a.slot]=a; }
   const names=[...new Set([...Object.keys(BUILDS),...by.keys()])].filter(isTarget);
-  const R={ready:[],take:[],clash:[],rest:[]}, todo=[];
-  for(const n of names){ const eq=by.get(n)||{}, k=SLOTS.filter(s=>eq[s]).length, sets=(BUILDS[n]||{}).sets||[], low=SLOTS.filter(s=>eq[s]&&lvOf(eq[s])<LVOK).length, r={n,eq,k,low};
+  const R={ready:[],take:[],clash:[],low:[],rest:[]}, todo=[];
+  for(const n of names){ const eq=by.get(n)||{}, k=SLOTS.filter(s=>eq[s]).length, sets=(BUILDS[n]||{}).sets||[], ty=typesOf(n).length>0, low=SLOTS.filter(s=>eq[s]&&lvOf(eq[s])<LVOK).length, r={n,eq,k,low};
+    if(ty){ const now=nowOf(n,eq); r.ty=true; r.now=now; if(now&&now.pct>=line){ r.set=optTxt(now.opt); r.pct=now.pct; r.t=now.t; R.ready.push(r); continue; }
+      r.first=fitAll(n,eq,inv.arts,a=>!a.loc||!isTarget(a.loc),line); todo.push(r); continue; }
     if(!sets.length){ const b=k===5&&setBonusOn(eq); r.blank=true; if(b){ r.set=b; R.ready.push(r); } else R.rest.push(r); continue; } // 使えるセットが空欄：いま付けているものを使う（docs/BUILDS.md と同じ約束）
     const free=a=>!a.loc||!isTarget(a.loc)?1:null, s0=solve(n,eq,inv.arts,free);
     if(s0&&!s0.mv.length){ r.set=optTxt(s0.opt); R.ready.push(r); continue; }
     r.first=s0; todo.push(r); }
   /* 対象外の子と倉庫から、動かす数の少ない子から順に割り当てる。同じ1個は2人に渡さない */
-  const used=new Map(), byMove=(x,y)=>(x.first?x.first.mv.length:9)-(y.first?y.first.mv.length:9); todo.sort(byMove);
-  for(const r of todo){ const s=r.first&&solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?null:1);
+  const used=new Map(), byMove=(x,y)=>(x.first?x.first.mv.length:9)-(y.first?y.first.mv.length:9); todo.sort((x,y)=>(y.first&&y.first.reach!==false)-(x.first&&x.first.reach!==false)||byMove(x,y));
+  const take=(r,s,L)=>{ r.mv=s.mv; r.set=optTxt(s.opt); r.pct=s.pct; r.t=s.t; L.push(r); };
+  for(const r of todo){ if(r.ty){ const s=r.first&&r.first.reach&&fitAll(r.n,r.eq,inv.arts,a=>!used.has(a)&&(!a.loc||!isTarget(a.loc)),line); if(s&&s.reach){ s.mv.forEach(a=>used.set(a,r.n)); take(r,s,R.take); } else r.left=true; continue; }
+    const s=r.first&&solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?null:1);
     if(s){ s.mv.forEach(a=>used.set(a,r.n)); r.mv=s.mv; r.set=optTxt(s.opt); R.take.push(r); } else r.left=true; }
   /* 残り：ほかの対象の子が使う1個まで含めれば揃うなら「取り合い」（どちらを優先するかは決めない） */
-  for(const r of todo.filter(x=>x.left)){ const s=solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?10:1);
+  for(const r of todo.filter(x=>x.left)){ if(r.ty){ if(r.now){ Object.assign(r,{mv:[],set:optTxt(r.now.opt),pct:r.now.pct,t:r.now.t,weak:weakOf(r.n,r.eq,r.now.t)}); R.low.push(r); continue; } // セットは揃っているが、基準に届かない
+      const s=fitAll(r.n,r.eq,inv.arts,a=>true,line), busy=a=>used.has(a)||(a.loc&&isTarget(a.loc)); if(s&&s.reach&&s.mv.some(busy)){ take(r,s,R.clash); r.vs=s.mv.filter(busy).map(a=>[a,used.get(a)||a.loc]); } else R.rest.push(r); continue; }
+    const s=solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?10:1);
     if(s&&s.mv.length){ r.mv=s.mv; r.set=optTxt(s.opt); r.vs=s.mv.filter(a=>used.has(a)||(a.loc&&isTarget(a.loc))).map(a=>[a,used.get(a)||a.loc]); R.clash.push(r); } else R.rest.push(r); }
-  R.rest.sort((a,b)=>b.k-a.k); return R; }
+  R.low.sort((a,b)=>b.pct-a.pct); R.rest.sort((a,b)=>b.k-a.k); return R; }
 
 /* ================= 描画 ================= */
 const face=n=>ICONS[n]?`<span class="face" style="background-image:url(../icons/${encodeURI(ICONS[n])})"></span>`:`<span class="face">${esc(String(n).slice(0,1))}</span>`;
@@ -229,11 +275,12 @@ function sayTxt(a,b){ const M=SEASON.modes, nx=M.find(m=>m[1]>a); if(!nx) return
 const from=a=>a.loc?face(a.loc)+`<span class="who">${esc(a.loc)}</span>`:'<span class="who bag">倉庫</span>';
 const bySlot=mv=>mv.slice().sort((x,y)=>SLOTS.indexOf(x.slot)-SLOTS.indexOf(y.slot));
 function rowHtml(r){ const vs=r.vs&&[...r.vs.reduce((m,[a,w])=>m.set(w,(m.get(w)||'')+SJ[a.slot]),new Map())];
-  return `<article class="row"><button class="rh" data-n="${esc(r.n)}">${face(r.n)}<span><span class="nm">${esc(r.n)}${elIc(ELEMENTS[r.n])}</span><span class="st">${esc(r.set)}</span></span>${ribbon('blue','あと'+r.mv.length,110,68,1,!!vs)}</button>
+  return `<article class="row"><button class="rh" data-n="${esc(r.n)}">${face(r.n)}<span><span class="nm">${esc(r.n)}${elIc(ELEMENTS[r.n])}</span><span class="st">${esc(r.set)}</span>${r.ty?`<span class="st pc">${r.now?`いま${pc(r.now.pct)} → `:'基準の'}<b class="num">${pc(r.pct)}</b></span>`:''}</span>${ribbon('blue','あと'+r.mv.length,110,68,1,!!vs)}</button>
     <ul class="take">${bySlot(r.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>
     ${vs?`<p class="clash">${vs.map(([w,s])=>s.length>=4?`${esc(w)}と一式を使い回し`:`${s}は${esc(w)}も使う`).join('、')}</p>`:''}</article>`; }
-function tileHtml(r,ok){ const n=r.n, mk=ok?`<span class="dia"><u class="${ST.tal[n]?'on':''}"></u><u class="${ST.wpn[n]?'on':''}"></u></span>`:`<span class="sub">${r.k?`${r.k}部位`:'装備なし'}</span>`;
-  return `<button class="tile" data-n="${esc(n)}" aria-label="${esc(n)}${ok?`：出せる。天賦${ST.tal[n]?'確認済み':'未確認'}、武器${ST.wpn[n]?'確認済み':'未確認'}`:''}">${face(n)}<span class="nm">${esc(n)}</span>${ok&&r.low?`<span class="sub">強化途中 ${r.low}</span>`:''}${mk}${ok?ribbon('gold','ok',44,44,.52):''}</button>`; }
+const pc=x=>Math.min(999,Math.floor(x+1e-6))+'%';
+function tileHtml(r,ok){ const n=r.n, mk=ok?`<span class="dia"><u class="${ST.tal[n]?'on':''}"></u><u class="${ST.wpn[n]?'on':''}"></u></span>`:`<span class="sub">${r.weak?`弱いのは${SJ[r.weak]}`:r.k?`${r.k}部位`:'装備なし'}</span>`;
+  return `<button class="tile" data-n="${esc(n)}" aria-label="${esc(n)}${r.pct?`：基準の${pc(r.pct)}`:''}${ok?`：出せる。天賦${ST.tal[n]?'確認済み':'未確認'}、武器${ST.wpn[n]?'確認済み':'未確認'}`:''}">${face(n)}<span class="nm">${esc(n)}</span>${r.pct?`<span class="sub pc"><b class="num">${pc(r.pct)}</b></span>`:ok?'<span class="sub">基準なし</span>':''}${ok&&r.low?`<span class="sub">強化途中 ${r.low}</span>`:''}${mk}${ok?ribbon('gold','ok',44,44,.52):''}</button>`; }
 const sec=(t,list,note,body,cls)=>list.length?`<section class="${cls||''}"><div class="sh"><h2>${t}</h2><span class="num">${list.length}人</span>${note?`<p>${note}</p>`:''}</div>${body}</section>`:'';
 const pk=(on,at,txt)=>`<button class="pk" aria-pressed="${!!on}" ${at}>${txt}</button>`;
 function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.includes(n)&&!ST.el.includes(ELEMENTS[n])&&ELEMENTS[n]!=='*').sort((a,b)=>a.localeCompare(b,'ja'));
@@ -241,9 +288,12 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
     <div><h3>指定元素</h3><div class="pick">${Object.keys(ELF).map(e=>pk(ST.el.includes(e),`data-el="${e}"`,elIc(e)+e)).join('')}</div></div>
     <div><h3>特別招待（押すと外れます）</h3><div class="pick">${ST.sp.map(n=>pk(1,`data-sp="${esc(n)}"`,esc(n))).join('')}<select id="addsp" aria-label="特別招待を足す"><option value="">足す…</option>${others.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div></div>
     ${ST.off.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${ST.off.map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
-    <div class="how"><p><b>出せる</b>：5部位とも★5が付いていて、「使えるセット」の表のどれかが揃っている。表が空欄の子は、いまの装備で4セットか2＋2が効いていれば出せる。</p>
-    <p><b>持ってくれば出せる</b>：対象外の子の装備か、倉庫の+${LVOK}以上の1個を足せば揃う。同じ1個を2人には渡さない。</p>
-    <p><b>取り合い</b>：揃えるには、ほかの対象の子が使う1個が要る。</p>
+    <div><h3>どこから「出せる」にするか（基準の装備と比べた火力や効果）</h3><div class="pick">${[70,80,90,100].map(v=>pk(ST.line===v,`data-line="${v}"`,v+'%')).join('')}</div></div>
+    <div class="how"><p><b>出せる</b>：型のセットが揃っていて、基準の${ST.line}%以上。基準（100%）は、メインOPが合っていて、効くサブOPの強化が合計20回の装備。サポートは、必要なチャージ効率と、主なステータスの強化3回。</p>
+    <p>無凸・Lv90・天賦Lv9と、型ごとに決めた武器の前提で計算した目安。チャージ効率が足りない分は引く。型を決めていない子は「基準なし」で、4セットか2＋2が効いていれば出せる。</p>
+    <p><b>持ってくれば出せる</b>：対象外の子の装備か、倉庫の+${LVOK}以上に替えれば届く。同じ1個を2人には渡さない。</p>
+    <p><b>取り合い</b>：届かせるには、ほかの対象の子が使う1個が要る。</p>
+    <p><b>基準に届かない</b>：セットは揃っているが、手持ちのどれに替えても届かない。「弱い」は、基準の装備と差がいちばん大きい部位。</p>
     <p>★4の聖遺物は数えない。キャラのLv・天賦・武器は分からないので、キャラを押して自分で印を付ける。</p>
     <p>元素・特別招待・人数は<a href="${esc(SEASON.source)}">Game8</a>（${esc(SEASON.checked)}に確認）。開幕キャスト（${SEASON.opening.map(esc).join('・')}）はお試しでも人数に入る。</p></div></div></details>`; }
 
@@ -258,14 +308,16 @@ function render(){ $('title').textContent=SEASON.title; $('els').innerHTML=ST.el
     ${sec('持ってくれば出せる',RES.take,'',`<div class="rows">${RES.take.map(rowHtml).join('')}</div>`)}
     ${sec('取り合い',RES.clash,'どちらに付けるか決める',`<div class="rows">${RES.clash.map(rowHtml).join('')}</div>`)}
     ${sec('出せる',RES.ready,'<span class="lg">左<u></u>天賦　右<u></u>武器</span>',`<div class="tiles">${RES.ready.map(r=>tileHtml(r,1)).join('')}</div>`)}
+    ${sec('基準に届かない',RES.low,'セットは揃っている',`<div class="tiles">${RES.low.map(r=>tileHtml(r,0)).join('')}</div>`)}
     ${sec('それ以外',RES.rest,'持っていない子は、押して外せます',`<div class="tiles">${RES.rest.map(r=>tileHtml(r,0)).join('')}</div>`,'dim')}
     ${settings(open)}`;
   $('addsp').onchange=e=>{ if(e.target.value){ ST.sp.push(e.target.value); save(); render(); } }; }
-function detail(n){ const g=['ready','take','clash','rest'].find(k=>RES[k].some(r=>r.n===n)); if(!g) return; const r=RES[g].find(x=>x.n===n), mv=Object.fromEntries((r.mv||[]).map(a=>[a.slot,a]));
-  const say=g==='ready'?`${r.set}が揃っています。`:g==='take'?`${r.set}にするには、あと${r.mv.length}個。`:g==='clash'?`${r.set}にするには、あと${r.mv.length}個。ほかの対象の子と取り合いです。`:r.blank?'「使えるセット」の表が空欄です。':'持ってくるだけでは揃いません。';
-  const d=$('dlg'), art=PORTRAITS[n];
+function detail(n){ const g=['ready','take','clash','low','rest'].find(k=>RES[k].some(r=>r.n===n)); if(!g) return; const r=RES[g].find(x=>x.n===n), mv=Object.fromEntries((r.mv||[]).map(a=>[a.slot,a]));
+  const say=r.ty?(g==='ready'?`基準の${pc(r.pct)}。このまま出せます。`:g==='low'?`基準の${pc(r.pct)}。セットは揃っていますが、手持ちのどれに替えても${ST.line}%に届きません。いちばん弱いのは${SJ[r.weak]}です。`:g==='rest'?(r.first?`${optTxt(r.first.opt)}を揃えても、基準の${pc(r.first.pct)}までです。`:'手持ちだけではセットが揃いません。'):`${r.mv.length}個替えると、${r.now?`基準の${pc(r.now.pct)}から${pc(r.pct)}になります。`:`${r.set}が揃って、基準の${pc(r.pct)}になります。`}${g==='clash'?'ほかの対象の子と取り合いです。':''}`)
+    :g==='ready'?`${r.set}が揃っています。`:g==='take'?`${r.set}にするには、あと${r.mv.length}個。`:g==='clash'?`${r.set}にするには、あと${r.mv.length}個。ほかの対象の子と取り合いです。`:r.blank?'「使えるセット」の表が空欄です。':'持ってくるだけでは揃いません。';
+  const d=$('dlg'), art=PORTRAITS[n], ty=r.ty&&(r.t||r.first&&r.first.t||typesOf(n)[0]);
   d.innerHTML=`<div class="pt">${art?`<img class="art" src="../portraits/${encodeURI(art)}" alt="">`:''}<div class="nm" id="dnm">${elIc(ELEMENTS[n])}${esc(n)}</div><button class="x" data-x aria-label="閉じる"></button></div>
-    <div class="db"><p class="say">${esc(say)}</p><ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:'<span></span>'}</li>`; }).join('')}</ul>
+    <div class="db">${ty?`<p class="ty">${esc(ty.name)}<small>基準の武器：${esc(ty.weapon)}</small></p>`:''}<p class="say">${esc(say)}</p><ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:'<span></span>'}</li>`; }).join('')}</ul>
     <div class="act">${pk(ST.tal[n],'data-m="tal"','天賦OK')}${pk(ST.wpn[n],'data-m="wpn"','武器OK')}<button class="pk off" data-off>${g==='rest'?'持っていない・出さない':'今回は出さない'}</button></div></div>`;
   d.dataset.n=n; if(!d.open) d.showModal(); }
 document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.target===$('dlg')){ $('dlg').close(); return; } if(!t) return; const D=t.dataset, d=$('dlg');
@@ -275,6 +327,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.
   else if('off' in D){ ST.off.push(d.dataset.n); save(); d.close(); render(); }
   else if(D.on){ ST.off=ST.off.filter(x=>x!==D.on); save(); render(); }
   else if(D.sp){ ST.sp=ST.sp.filter(x=>x!==D.sp); save(); render(); }
+  else if(D.line){ ST.line=+D.line; save(); render(); }
   else if(D.el){ ST.el=ST.el.includes(D.el)?ST.el.filter(x=>x!==D.el):[...ST.el,D.el]; save(); render(); } });
 let RW=0; window.addEventListener('resize',()=>{ clearTimeout(RW); RW=setTimeout(()=>{ const g=document.querySelector('.gauge'); if(g&&RES) g.outerHTML=gauge(RES.ready.length,RES.ready.length+RES.take.length); },120); });
 window.addEventListener('storage',e=>{ if(e.key==='lab:inv') render(); });

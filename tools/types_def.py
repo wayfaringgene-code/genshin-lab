@@ -3,7 +3,7 @@
 #   ba/bd/bh … 基礎攻撃力（キャラ＋武器）・基礎防御力・基礎HP
 #   show    … キャラ画面に出る分（突破・武器のメイン・常に効く武器効果・2セット効果）。会心率5%・会心ダメ50%・チャージ100%は自動で足す
 #   buff    … 戦闘中だけ効く分（自分の天賦・武器・4セット）。キャラ画面には出ない
-#   f       … 比べる値（ダメージや回復量に比例する数）。S のメソッドで書く
+#   f       … 比べる値（ダメージや回復量に比例する数）。S のメソッドで書く。幻想シアターのページ用に JavaScript へ機械的に直すので、四則・min・max・下の関数だけで書く
 #   st      … 効くサブOP。er=(コスト, 固定で戻る分, 粒子, 元素爆発CT, 元素スキルCT, 西風) … 必要なチャージ効率を出す元。None は考えない
 #   cap     … (ステータス名, 上限値) そこで効果が頭打ちになる値（表の注記用）
 #   memo    … 仮置き・注意
@@ -15,8 +15,8 @@ LV = 1446.85
 class S(dict):
   def __getattr__(s, k): return s.get(k, 0)
   def atk(s): return s.ba * (1 + s.atkp) + 311 + s.fatk
-  def defe(s): return s.bd * (1 + s.defp)
-  def hp(s): return s.bh * (1 + s.hpp) + 4780
+  def defe(s): return s.bd * (1 + s.defp) + s.fdef
+  def hp(s): return s.bh * (1 + s.hpp) + 4780 + s.fhp
   def crit(s): return 1 + min(1, max(0, s.cr)) * s.cd
   def dmg(s, x=0): return 1 + s.ele + x
 def amp(em, r=0): return 1 + 2.78 * em / (1400 + em) + r          # 蒸発・溶解（×1.5・×2 は比べると消える）
@@ -50,7 +50,7 @@ t('刻晴', '超激化', A, '剣闘士のフィナーレ', '霧切の廻光', 35
   lambda s: (s.atk() * 1.1 + agg(s.em) / 3) * s.dmg(.28 + .35) * s.crit(), C + ['atkp', 'em'], ['atkp', 'em'], AE, C, dict(cd=.384 + .441, atkp=.18, ele=.12), dict(cr=.15),
   er=(40, 0, 2.5, 12, 7.5, 0), ba=322.9 + 674.3, memo='3回に1回が超激化とみなす')
 t('雷電将軍', '元素爆発（夢想の一太刀）', A, '絶縁の旗印', '草薙の稲光', 395522,
-  lambda s: (s.ba * (1 + s.atkp + min(.8, .28 * (s.er - 1))) + 311) * s.dmg(.4 * (s.er - 1) + min(.75, .25 * s.er) + .27) * s.crit(),
+  lambda s: (s.ba * (1 + s.atkp + min(.8, .28 * (s.er - 1))) + 311 + s.fatk) * s.dmg(.4 * (s.er - 1) + min(.75, .25 * s.er) + .27) * s.crit(),
   C + ['atkp', 'er'], ['er', 'atkp'], AE, C, dict(er=.32 + .551 + .20), dict(er=.30), er=(90, 0, 4, 18, 10, 0), ba=337.2 + 608.1)
 t('九条裟羅', '攻撃力バフ＋元素爆発', SUP, '絶縁の旗印', '終焉を嘆く詩', 395525,
   lambda s: s.atk() * s.dmg(min(.75, .25 * s.er)) * s.crit(), C + ['atkp', 'er'], ['er', 'atkp'], AE, C, dict(er=.551 + .20, atkp=.24, em=60),
@@ -70,7 +70,7 @@ t('セトス', '貫影の矢（重撃）', A, '大地を流浪する楽団', '�
   lambda s: (s.atk() * 2.24 + s.em * (2.15 + 7 + 1.6)) * s.dmg(.35) * s.crit(), C + ['em', 'atkp'], ['em', 'atkp'], ['atkp', 'ele', 'em'], C,
   dict(cr=.441, em=96 + 80, ele=.12), ba=227.3 + 541.8, memo='元素爆発で通常攻撃を強める型は未計算')
 t('イアンサ', '攻撃力バフ', SUP, '灰燼の都に立つ英雄の絵巻', '香りのシンフォニスト', 464293,
-  lambda s: s.atk(), ['atkp'], ['er'], ['atkp'], ['atkp'], dict(atkp=.24 + .12),
+  lambda s: min(s.atk(), 2407), ['atkp'], ['er'], ['atkp'], ['atkp'], dict(atkp=.24 + .12),
   dict(atkp=.20 + .12), er=(70, 0, 4, 18, 16, 0), cap=('攻撃力（戦闘中）', 2407), ba=257.0 + 608.1, memo='バフは攻撃力の27%で、上限650（攻撃力2407で頭打ち。天賦Lv10の値）')
 t('ヴァレサ', '落下攻撃', A, '黒曜の秘典', 'ヴィヴィッド・ハート', 669311,
   lambda s: s.atk() * s.dmg(.15) * s.crit(), C + ['atkp'], ['atkp'], AE, C, dict(cr=.192, cd=.441, atkp=.28), dict(cr=.40, cd=.68, atkp=.35), ba=356.4 + 674.3)
@@ -142,7 +142,7 @@ t('ヴェスナ', '星拡散（飛翔の剣）', A, '紅血の証', '蝶の羽�
   dict(cr=.16, cd=.56, atkp=.12, em=25), cap=('攻撃力（戦闘中）', 2000), ba=354 + 674.3, memo='シミュレータに未収録で、天賦の説明文から式を組んだ。チャージは未計算')
 # ───── 特別招待
 t('シロネン', '耐性ダウン・回復', SUP, '灰燼の都に立つ英雄の絵巻', '岩峰を巡る歌', 624941,
-  lambda s: s.defe(), ['defp'], ['defp', 'er'], ['defp', 'er'], ['defp', 'heal'], dict(defp=.36 + .827), dict(defp=.16 + .20), er=(60, 0, 4, 15, 7, 0),
+  lambda s: min(s.defe(), 3200), ['defp'], ['defp', 'er'], ['defp', 'er'], ['defp', 'heal'], dict(defp=.36 + .827), dict(defp=.16 + .20), er=(60, 0, 4, 15, 7, 0),
   cap=('防御力（戦闘中）', 3200), bd=930)
 t('アイノ', '元素爆発・熟知バフ', SUP, '月を紡ぐ夜の歌', '知恵の溶炎', 707114,
   lambda s: (.323 * s.atk() + .5 * s.em) * s.dmg() * s.crit(), C + ['em', 'atkp'], ['er'], ['em'], C + ['em'], dict(em=96 + 165.4, er=.20), dict(em=60 + 120),

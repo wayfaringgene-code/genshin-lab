@@ -96,7 +96,7 @@ flowchart LR
 - **毎月**：`src/theater/season.json` の `id`・`title`・`elements`（指定元素）・`opening`（開幕）・`special`（特別招待）・`checked` を直す。キャラ名は `src/builds.csv` と同じ書き方（違うと組み立てが止まる）。`id` を変えると、遊ぶ人が画面で変えた元素・特別招待は新しい月の初期値に戻る
 - 新キャラが出たら：元素の表 `src/theater/elements.json` を `python3 tools/build_elements.py <API-docs の store/gi>` で作り直す
 - 画面と判定は `src/theater/index.html`、組み立ては `tools/build_theater.py`。使えるセット・メインOPは `src/builds.csv`（カードと共通）
-- 型ごとの基準の装備は `src/types.csv`（まだページには使っていない）。持ち主が書くのは「使う」の列だけで、残りは `python3 tools/build_types.py` が作る。見方は **[docs/TYPES_BASE.md](docs/TYPES_BASE.md)**
+- 「出せる」の判定に使う型ごとの基準の装備は `src/types.csv`。持ち主が書くのは「使う」の列だけで、残りは `python3 tools/build_types.py` が作る。見方は **[docs/TYPES_BASE.md](docs/TYPES_BASE.md)**
 - 見本は URL の末尾に `#demo`（端末には何も保存しない）。端末に残すもの（保存名 `lab:theater`）：今月の元素・特別招待、出さない子、天賦・武器の印
 
 ### 取り込んだあとの演出を確かめる・直す
