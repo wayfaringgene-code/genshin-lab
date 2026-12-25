@@ -97,6 +97,7 @@ flowchart LR
 - 新キャラが出たら：元素の表 `src/theater/elements.json` を `python3 tools/build_elements.py <API-docs の store/gi>` で作り直す
 - 画面と判定は `src/theater/index.html`、組み立ては `tools/build_theater.py`。使えるセット・メインOPは `src/builds.csv`（カードと共通）
 - 「出せる」の判定に使う型ごとの基準の装備は `src/types.csv`。持ち主が書くのは「使う」の列だけで、残りは `python3 tools/build_types.py` が作る。型の式を変えたら `node tools/make_farm.mjs` で100%の線（`src/theater/farm.json`）も作り直す。見方は **[docs/TYPES_BASE.md](docs/TYPES_BASE.md)**
+- 火力の%の検算（試作、いまは神里綾華だけ）：`/theater/check/`。値は `src/terms.csv`（1行に1項。条件・説明・出どころ付き）だけを直し、ページは `src/theater/check.html` を `tools/build_check.py` が組み立てる。`tools/types_def.py` の式と食い違うと組み立てが止まる
 - 見本は URL の末尾に `#demo`（端末には何も保存しない）。端末に残すもの（保存名 `lab:theater`）：今月の元素・特別招待、出さない子、天賦・武器の印
 
 ### 取り込んだあとの演出を確かめる・直す

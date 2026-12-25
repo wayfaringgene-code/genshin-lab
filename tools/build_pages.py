@@ -14,6 +14,7 @@
 #   icons/               キャラのアイコン（src/icons があれば。tools/build_icons.py）。icons/relic/ は聖遺物のアイコン（tools/build_relic_icons.py）
 #   og.png               X などにURLを貼ったときの画像（src/og.png があれば）
 #   lab/index.html       聖遺物ラボ：キャラ（LAB_MODE='chars'）
+#   theater/check/       火力の%の検算（build_check.py。試作で神里綾華だけ）
 #   card/index.html      以前の /card/ からトップへの転送
 #   theater/index.html   幻想シアターの支度（build_theater.py。試作。どこからもリンクしていない）
 import os, re, shutil, subprocess, sys, tempfile
@@ -84,6 +85,8 @@ write(os.path.join(OUT, 'lab', 'index.html'), chars.replace(ARTIFACT_CARD_URL, '
 
 # 幻想シアターの支度（/theater/、試作）。表はトップのカードに埋め込んだものを使う
 subprocess.run([sys.executable, os.path.join(TOOLS, 'build_theater.py'), os.path.join(OUT, 'index.html'), os.path.join(OUT, 'theater', 'index.html')], check=True)
+# 検算のページ（/theater/check/、試作。いまは神里綾華だけ）。値は src/terms.csv
+subprocess.run([sys.executable, os.path.join(TOOLS, 'build_check.py'), os.path.join(OUT, 'theater', 'check', 'index.html')], check=True)
 
 # 以前の /card/ は、トップへ転送する（ブックマーク・共有済みのリンクのため）
 write(os.path.join(OUT, 'card', 'index.html'), '<!doctype html>\n<html lang="ja"><head><meta charset="utf-8"><title>命ノ星座カード</title>\n'
