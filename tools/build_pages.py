@@ -85,7 +85,7 @@ write(os.path.join(OUT, 'lab', 'index.html'), chars.replace(ARTIFACT_CARD_URL, '
 
 # 幻想シアターの支度（/theater/、試作）。表はトップのカードに埋め込んだものを使う
 subprocess.run([sys.executable, os.path.join(TOOLS, 'build_theater.py'), os.path.join(OUT, 'index.html'), os.path.join(OUT, 'theater', 'index.html')], check=True)
-# 検算のページ（/theater/check/、試作。いまは神里綾華だけ）。値は src/terms.csv
+# 検算のページ（/theater/check/、試作。いまは神里綾華だけ）。値は src/check/ の3つの表
 subprocess.run([sys.executable, os.path.join(TOOLS, 'build_check.py'), os.path.join(OUT, 'theater', 'check', 'index.html')], check=True)
 
 # 以前の /card/ は、トップへ転送する（ブックマーク・共有済みのリンクのため）
