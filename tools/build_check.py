@@ -15,13 +15,15 @@ SOURCES = {
   'KQM標準': 'https://compendium.keqingmains.com/',
   'KQM資料集・綾華': 'https://library.keqingmains.com/characters/cryo/kamisato-ayaka',
   'KQMガイド・綾華': 'https://keqingmains.com/q/ayaka-quickguide/',
+  'KQM資料集・一斗': 'https://library.keqingmains.com/characters/geo/arataki-itto',
+  'KQMガイド・一斗': 'https://keqingmains.com/q/itto-quickguide/',
   'KQM資料集・スカーク': 'https://library.keqingmains.com/characters/cryo/skirk',
   'KQMガイド・スカーク': 'https://keqingmains.com/q/skirk-quickguide/',
   'genshin-db': 'https://www.npmjs.com/package/genshin-db',
 }
 load = lambda n: list(csv.DictReader(rd('src', 'check', n).splitlines()))
 chars, rows, prem, scope = load('chars.csv'), load('terms.csv'), load('premises.csv'), load('scope.csv')
-KOU = {'基礎攻撃力', '攻撃力%', 'ダメージバフ', '会心率', '会心ダメージ', 'チャージ'}
+KOU = {'基礎防御力', '防御力%', '防御力→攻撃力', '防御力→ダメージ', '基礎攻撃力', '攻撃力%', 'ダメージバフ', '会心率', '会心ダメージ', 'チャージ'}
 for r in rows + prem:
   assert not r['出どころ'] or r['出どころ'] in SOURCES, f'出どころが分からない：{r}'
   r['値'] = float(r['値']) if r['値'] else None
@@ -43,6 +45,7 @@ for CHAR in (c['キャラ'] for c in chars):
     for w in axes['武器']:
       assert any(r['区分'] == s['区分'] and all(k != '武器' or w['選択肢'] in v for k, v in cond(r['条件'])) for r in aya), f'書き忘れ：{CHAR}・{w["選択肢"]}・{s["区分"]}'
   add = lambda kou, on: sum(r['値'] for r in aya if r['項'] == kou and r['扱い'] != '外す' and hit(r, on))
+  if not any(t['char'] == CHAR for t in D.T): print(f'{CHAR}：types_def.py に型がないので、式どうしの照合はしていない')
   for t in (t for t in D.T if t['char'] == CHAR):
     on = {k: next(r['選択肢'] for r in o if r['既定']) for k, o in axes.items()} | {'武器': t['weapon']}
     for o in axes['敵・編成']:   # 型の名前に「凍結」のような選択肢の名前があれば、その前提にそろえる
