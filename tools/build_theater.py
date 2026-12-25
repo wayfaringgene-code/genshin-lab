@@ -49,7 +49,7 @@ def types_js():
     return '{' + ','.join(f'{json.dumps(k, ensure_ascii=False)}:[{",".join(v)}]' for k, v in out.items()) + '}'
 
 s = rd(SRC, 'theater', 'index.html')
-for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js())):
+for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
     assert s.count(key) == 1, key
     s = s.replace(key, val)
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)

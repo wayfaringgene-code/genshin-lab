@@ -111,7 +111,7 @@ t('シトラリ', 'シールド・耐性ダウン', SUP, '灰燼の都に立つ�
 t('エスコフィエ', '元素スキル・耐性ダウン', SUB, '黄金の劇団', '香りのシンフォニスト', 678671,
   lambda s: s.atk() * s.dmg(.70) * s.crit(), C + ['atkp'], ['atkp', 'er'], AE, C, dict(cr=.192, cd=.662, atkp=.12), dict(atkp=.44), er=(60, 0, 4, 15, 15, 0), ba=346.8 + 608.1)
 t('スカーク', '七相一閃の通常攻撃', A, '深廊の終曲', '蒼耀', 366282,
-  lambda s: s.atk() * s.dmg(.20 + .60) * s.crit(), C + ['atkp'], ['atkp'], AE, C, dict(cd=.384, cr=.221, ele=.15), dict(atkp=.48, cd=.40), ba=358.8 + 674.3)
+  lambda s: s.atk() * s.dmg(.19 + .60) * s.crit(), C + ['atkp'], ['atkp'], AE, C, dict(cd=.384, cr=.221, ele=.15), dict(atkp=.48, cd=.40), ba=358.8 + 674.3)
 t('サンドローネ', '星電導（重撃・元素爆発）', A, '影に沈む幻', '超越の鍵', 466956,
   lambda s: s.atk() * base7(s.atk()) * star(s.em + min(160, .08 * s.atk()), .40 + .48) * s.crit(), C + ['atkp', 'em'], ['atkp', 'em'], ['atkp', 'em'], C,
   dict(cr=.192, cd=.441, atkp=.28 + .18), dict(cr=.16), cap=('攻撃力', 2000), ba=342 + 674.3, memo='星拡散の型は未計算')
