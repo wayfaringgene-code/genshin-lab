@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#05060d">
-<title>火力の検算</title>
+<title>火力の%</title>
 <meta name="claude:search" content="原神のキャラ（神里綾華・スカーク・荒瀧一斗）について、火力の%がどう出たかを1項ずつ確かめるページ。会心率などを入れると、KQM標準のお手本の装備と並べて比べられ、敵の状態や必要チャージの前提も切り替えられる。夜空に金の細枠の暗い見た目。ダメージ計算機、検算シート。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,34 +44,35 @@ table{width:100%; border-collapse:collapse; margin:4px 0 6px} th,td{padding:7px 
 td+td,th+th{text-align:right; padding-left:12px; white-space:nowrap; width:5.6em} td small{display:block; font-size:13px; line-height:1.45; color:var(--ink2)} td sup{font-size:11px; margin-left:3px} td sup a{text-decoration:none}
 tr.t td{font-weight:700; color:var(--cream); border-bottom-color:var(--edge)} tr.off td{color:#7e889b} tr.c td:first-child::before{content:"条件"; float:left; margin:3px 7px 0 0; padding:1px 5px; font-size:11px; line-height:1.4; border-radius:3px; color:var(--blue); box-shadow:inset 0 0 0 1px rgba(182,198,226,.5)}
 .grid td+td.on{color:var(--gold-hi); font-weight:800}
-.ty{margin:-6px 0 18px} .ty b{display:block; font-size:17px; line-height:1.5; font-weight:800; color:var(--gold-hi)} .ty span{display:inline-block} .ty small{font-size:13px; color:var(--ink2)}
+.ty{margin:0} .ty b{display:block; font-size:17px; line-height:1.5; font-weight:800; color:var(--gold-hi)} .ty span{display:inline-block} .ty small{font-size:13px; color:var(--ink2)}
 .ax{margin-bottom:16px} .ax .pick{margin-bottom:4px} .ax p{margin:0}
 #decl td+td{width:10.5em; white-space:normal} #decl td[colspan]{width:auto} #weap th+th,#weap td+td{width:8em; white-space:normal} #decl h3{margin-top:18px; font-size:16px; font-weight:700; color:var(--gold)}
 [hidden]{display:none!important}
 #tabs{margin-bottom:16px} #grow b{font-size:22px; color:var(--gold-hi)} #totu td+td{width:5.2em}
+/* 畳んでおくもの */
+summary{cursor:pointer; min-height:52px; padding:13px 26px 13px 2px; position:relative; list-style:none; font-size:16px; font-weight:700; color:var(--gold)} summary::-webkit-details-marker{display:none}
+summary small{display:block; font-size:13px; font-weight:400; color:var(--ink2)} summary::after{content:""; position:absolute; right:6px; top:21px; width:8px; height:8px; border:solid var(--gold); border-width:0 1.5px 1.5px 0; transform:rotate(45deg)} details[open]>summary::after{transform:translateY(4px) rotate(225deg)}
+.more{margin-top:38px; border-bottom:1px solid var(--hair)} .more details{border-top:1px solid var(--hair)} .more details[open]{padding-bottom:26px} .more section{margin-top:30px} .more summary+section{margin-top:10px}
+.pre{margin-top:14px; border-bottom:1px solid var(--hair)} .pre summary{font-size:14px; color:var(--cream)} .pre summary span span{display:inline-block} .pre summary small{display:inline; margin-right:10px}
 ol{padding-left:1.4em; margin:0} li{margin-bottom:4px; overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div class="wrap">
 <nav class="pick" id="tabs" aria-label="キャラ"></nav>
-<header><img id="face" alt=""><h1><small id="tech"></small><span id="who"></span>の検算</h1></header>
-<p class="ty"><b id="name"></b><small>型の名前。左から、技／反応／4セット／武器／敵・編成／必要チャージ。凸があれば最後に付く</small></p>
+<header><img id="face" alt=""><h1><small id="tech"></small><span id="who"></span>の火力</h1></header>
 <main>
 <div class="frame"><i></i><i></i><i></i><i></i>
   <div class="lead"><span class="big num" id="pct"></span><span id="msg"></span></div>
   <div class="mul" id="mul"></div>
   <p id="grow" style="margin:14px 0 0" hidden></p>
-  <p class="n" style="margin:12px 0 0">上の項を全部掛けると、いちばん上の%になる。金の線がお手本（100%）。お手本は、自分と同じ武器・同じ凸の装備。どちらも全段ヒットの合計で比べる。</p>
+  <p class="n" style="margin:12px 0 0">100%（金の線）は、同じ武器・同じ凸で、KQM標準の聖遺物を付けたとき。棒の数を全部掛けると、上の%になる。</p>
 </div>
-
-<section id="scope"><h2>計算に入れるもの・入れないもの</h2><p class="n">お手本と自分の両方に、同じように当てはめる。</p><div id="decl"></div></section>
-
-<section><h2>何発ぶんで比べるか</h2><p class="n">全部当たった場合の合計。発数はお手本と自分で同じなので、当たる数が減っても上の%はほとんど変わらない。凸の「×」は、この合計で決まる。</p><table id="hits"></table></section>
+<details class="pre" id="d-pre"><summary><small>前提</small><span id="presum"></span></summary>
+  <p class="n">お手本と自分の両方に、同じ前提をかける。</p><div id="axes"></div></details>
 
 <section><h2>自分の値</h2><p class="n" id="eg"></p>
   <h3>武器</h3><div class="ax" data-k="武器"></div>
-  <h3>凸</h3><div class="ax" data-k="凸"></div>
   <div class="form">
     <label for="i-cr">会心率（%）<input id="i-cr" inputmode="decimal"></label><label for="i-cd">会心ダメージ（%）<input id="i-cd" inputmode="decimal"></label>
     <label for="i-atk">攻撃力<input id="i-atk" inputmode="decimal"></label><label for="i-def" id="l-def">防御力<input id="i-def" inputmode="decimal"></label><label for="i-er" id="l-er">元素チャージ効率（%）<input id="i-er" inputmode="decimal"></label><label for="i-ele"><span id="l-ele"></span><input id="i-ele" inputmode="decimal"></label>
@@ -79,21 +80,27 @@ ol{padding-left:1.4em; margin:0} li{margin-bottom:4px; overflow-wrap:anywhere}
   <p class="n">先に武器を選び、キャラ画面の「詳細情報」の値を入れる。後から武器を変えると、聖遺物はそのままで持ち替えた値に直す。<span id="setn"></span></p>
   <button class="pk" id="inv" hidden>取り込んだ手持ちから入れる</button></section>
 
-<section><h2>前提を変える</h2><p class="n">お手本と自分の両方に、同じ前提をかける。</p>
-  <div id="axes"></div>
-  <h3>前提ごとの、自分の%</h3><table class="grid" id="grid"></table></section>
-
-<section><h2>凸を進めると</h2><p class="n">%は、いつも同じ凸のお手本と比べる。「基準のダメージ」は、お手本の全段ヒットの合計が、無凸の何倍になるか。前の凸の効果も全部含む。</p><table class="grid" id="totu"></table></section>
-
-<section><h2>1項ずつ</h2><div id="terms"></div></section>
-
+<div class="more">
+<details id="d-more"><summary>くわしく<small>お手本の装備、前提ごとの%</small></summary>
 <section><h2>お手本の装備</h2><p id="model"></p><h3>武器を変えると、お手本の配り方も変わる</h3><table id="weap"></table><p class="n" id="weapn"></p><h3 style="margin-top:22px">配り方をわざと寄せた場合</h3><table id="alloc"></table><p class="n" id="flat"></p></section>
+<section><h2>前提ごとの、自分の%</h2><table class="grid" id="grid"></table></section>
+</details>
 
+<details id="d-basis"><summary>計算の根拠<small>入れるもの・入れないもの、発数、1項ずつの表、出どころ</small></summary>
+<section><h2>型の名前</h2><p class="ty"><b id="name"></b><small>左から、技／反応／4セット／武器／敵・編成／必要チャージ。凸があれば最後に付く</small></p></section>
+<section id="scope"><h2>計算に入れるもの・入れないもの</h2><p class="n">お手本と自分の両方に、同じように当てはめる。</p><div id="decl"></div></section>
+<section><h2>何発ぶんで比べるか</h2><p class="n">全部当たった場合の合計。発数はお手本と自分で同じなので、当たる数が減っても上の%はほとんど変わらない。凸の「×」は、この合計で決まる。</p><table id="hits"></table></section>
+<section><h2>1項ずつ</h2><div id="terms"></div></section>
 <section><h2>ゲームの中で確かめる</h2><p class="n">味方のバフなしで、上の「条件を満たしている前提で」の条件をそろえて撃ち、敵に出た数字と比べる。ここだけは1発分の数字。合わなければ、上のどれかの項が間違っている。</p>
   <div class="form"><label for="i-tal">天賦Lv（凸の分も含む）<select id="i-tal"></select></label><label for="i-foe">敵のLv<input id="i-foe" inputmode="numeric" value="100"></label></div>
   <table id="real"></table><p class="n"><span id="realn"></span>元素耐性10%の敵、キャラLv90の場合。天賦の倍率と敵の守りはお手本にも自分にも同じだけ掛かるので、%には影響しない。</p></section>
-
 <section><h2>出どころ</h2><ol id="src"></ol><p class="n" style="margin-top:10px">KQM標準は版3.0.0（2026年11月6日更新）、genshin-dbは5.2.17、KQMガイドは綾華がVer.5.8（必要チャージの計算はVer.5.6）、スカークがVer.7.1、一斗がVer.5.6、gcsimは2026年12月24日の版を見た。</p></section>
+</details>
+
+<details id="d-totu"><summary>凸<small id="totusum"></small></summary>
+<section><p class="n">凸の計算は試作のまま止めている。%は、いつも同じ凸のお手本と比べる。「基準のダメージ」は、お手本の全段ヒットの合計が、無凸の何倍になるか。前の凸の効果も全部含む。</p><div class="ax" data-k="凸"></div><table class="grid" id="totu"></table></section>
+</details>
+</div>
 <!--site--><p style="margin-top:30px"><a href="../">幻想シアターの支度へ</a></p><!--/site-->
 </main></div>
 <script>
@@ -149,8 +156,8 @@ function decl(p){ const T=AY.filter(r=>r.扱い&&shown(r,p)), row=(a,b,c,x='')=>
   const wide=h=>h.replace(/<td><\/td>/g,'').replace(/<td>/g,'<td colspan="2">');
   return sec('入れる（いつも効く）',wide(always))+sec('入れる（条件を満たしている前提で）',cond)+sec('入れない',wide(out)); }
 function render(){ const p=S.p, m=model(p).best, g=mine(p), a=calc(g,p), b=m.r, pct=100*a.v/b.v, N=[D()?'攻撃力＋防御力':'攻撃力','ダメージバフ','会心','チャージ'], q=a.f.map((x,i)=>x/b.f[i]);
-  $('name').innerHTML=nameOf(p).split('／').map((x,i)=>`<span>${i?'／':''}${esc(x)}</span>`).join(''); $('decl').innerHTML=decl(p); for(const el of document.querySelectorAll('#axes>div')) el.hidden=!okc(OPT(el.dataset.x)[0].出す条件,p);
-  $('pct').innerHTML=`${Math.floor(pct+1e-6)}<span>%</span>`; const w=q.indexOf(Math.min(...q)); $('msg').textContent=(S.v?S.auto?'取り込んだ手持ちでの結果。':'':'例の値での結果。')+(q[w]<.995?`いちばん負けているのは「${N[w]}」`:'どの項もお手本以上');
+  $('presum').innerHTML=AX.filter(k=>!['武器','凸'].includes(k)&&OPT(k).length>1&&okc(OPT(k)[0].出す条件,p)).map((k,i)=>`<span>${i?'／':''}${esc(k)}：${esc(p[k])}</span>`).join(''); $('totusum').textContent=`いまは${p.凸}で計算`; $('name').innerHTML=nameOf(p).split('／').map((x,i)=>`<span>${i?'／':''}${esc(x)}</span>`).join(''); $('decl').innerHTML=decl(p); for(const el of document.querySelectorAll('#axes>div')) el.hidden=!okc(OPT(el.dataset.x)[0].出す条件,p);
+  $('pct').innerHTML=`${Math.floor(pct+1e-6)}<span>%</span>`; const w=q.indexOf(Math.min(...q)); $('msg').textContent=(S.v?S.auto?'取り込んだ手持ちでの結果。':'':'例の値での結果。')+(q[w]<.995?`いちばん足りないのは「${N[w]}」`:'どの項もお手本以上');
   const top=Math.max(1.25,...q); $('mul').innerHTML=q.map((x,i)=>`<span>${N[i]}</span><span class="bar"><u class="${x<.995?'bad':''}" style="width:${100*x/top}%"></u><s style="left:${100/top}%"></s></span><b class="num ${x<.995?'bad':''}">×${x.toFixed(2)}</b>`).join('');
   $('grow').hidden=!totu(p); $('grow').innerHTML=`${esc(p.凸)}で、基準のダメージ（全段ヒットの合計）は無凸の <b class="num">×${grow(p).toFixed(2)}</b>`;
   $('totu').innerHTML=`<thead><tr><th>凸</th><th>基準のダメージ</th><th>自分の%</th></tr></thead><tbody>${OPT('凸').map((o,i)=>{ const z={...p,凸:o.選択肢}, r=AY.filter(r=>r.区分==='凸の効果'&&r.条件.split(';')[0]==='凸>='+i)[0]; return `<tr class="${r&&r.扱い==='外す'?'off':''}"><td>${esc(r?r.内訳:'無凸')}${r?`<small>${r.扱い==='外す'?'計算に入れない：':''}${esc(r.説明)}</small>`:''}</td><td class="${o.選択肢===p.凸?'on':''}">×${grow(z).toFixed(2)}</td><td class="${o.選択肢===p.凸?'on':''}">${Math.floor(100*calc(mine(z),z).v/model(z).best.r.v+1e-6)}%</td></tr>`; }).join('')}</tbody>`;
@@ -179,7 +186,7 @@ function real(a0){ const a={...a0,atk:a0.atk+ba(S.p)*(raw('攻撃力%',S.p)-atkp
   $('real').innerHTML=`<tbody><tr><td>${esc(hn)}（会心なし）<small>${D()?`｛攻撃力${f0(a.atk+a.def*k1)}×天賦${f1(mv*100)}%＋防御力${f0(a.def)}×${f0(k2*100)}%｝`:`攻撃力${f0(a.atk)}×天賦${f1(mv*100)}%`}×ダメージバフ${(bu/100).toFixed(3)}×敵の守り${d.toFixed(3)}</small></td><td>${f0(x)}</td></tr><tr><td>${esc(hn)}（会心）<small>さらに×（1＋会心ダメージ${f1(a.cd)}%）</small></td><td>${f0(x*(1+a.cd/100))}</td></tr></tbody>`; }
 const fill=()=>{ const v=val(S.p); F.forEach(k=>{ $('i-'+k).value=Math.round(v[k]*10)/10; }); };
 F.forEach(k=>$('i-'+k).addEventListener('input',()=>{ const v={}; for(const x of F){ if(x==='def'&&!D()){ v.def=0; continue; } v[x]=parseFloat($('i-'+x).value.replace(/[^\d.]/g,'')); if(!isFinite(v[x])) return; } S.v=v; S.auto=false; save(); render(); }));
-document.addEventListener('click',e=>{ const c=e.target.closest('#tabs .pk'); if(c){ start(CHARS[c.dataset.i]); scrollTo(0,0); try{ history.replaceState(null,'','#'+C.slug); }catch(x){} return; }
+document.addEventListener('click',e=>{ if(e.target.closest('a[href^="#s-"]')) $('d-basis').open=true; const c=e.target.closest('#tabs .pk'); if(c){ start(CHARS[c.dataset.i]); scrollTo(0,0); try{ history.replaceState(null,'','#'+C.slug); }catch(x){} return; }
   const t=e.target.closest('.ax .pk'); if(!t) return; const k=t.closest('.ax').dataset.k, i=t.dataset.i, q={...S.p,[k]:OPT(k)[i].選択肢}; if(k==='武器'&&S.v) S.v=swap(S.v,S.p,q); S.p=q; save(); fill(); render(); const n=document.querySelector(`[data-k="${k}"] [data-i="${i}"]`); n&&n.focus({preventScroll:true}); });
 $('i-tal').addEventListener('change',()=>{ S.tal=$('i-tal').value; save(); real(calc(mine(S.p),S.p)); }); $('i-foe').addEventListener('input',()=>real(calc(mine(S.p),S.p)));
 /* 同じ端末に取り込んだ手持ち（lab:inv）から、キャラ画面の値を組み立てる */
@@ -193,7 +200,7 @@ function start(c){ C=c; CH=c.キャラ; memo={}; AY=TERMS.filter(r=>r.キャラ=
   EG={cr:+c.例の会心率,cd:+c.例の会心ダメージ,atk:+c.例の攻撃力,def:+c.例の防御力,er:+c.例のチャージ,ele:+c.例の元素ダメージ}; KEYS=Object.keys(SRC).filter(k=>[...AY,...HT,...PRE,...COM].some(r=>r.出どころ===k)); P=INV.filter(a=>a.loc===CH);
   S={p:{...DEF},v:null}; try{ const G=k=>JSON.parse(localStorage.getItem(k)||'null'); let o=G('lab:check:'+c.slug); if(!o&&c.slug==='ayaka'){ o=G('lab:check2')||G('lab:check'); if(o&&o.p&&o.p.敵) o.p['敵・編成']=o.p.敵; } // 前の版の保存
     if(o){ S.v=o.v||null; S.tal=o.tal; S.auto=!!o.auto; for(const k of AX) if(OPT(k).some(r=>r.選択肢===(o.p||{})[k])) S.p[k]=o.p[k]; } }catch(e){}
-  $('tabs').innerHTML=CHARS.map((x,i)=>`<button class="pk" data-i="${i}" aria-pressed="${x===c}">${esc(x.キャラ)}</button>`).join(''); $('who').textContent=CH; $('tech').textContent=S.p.技+'の火力（試作）'; $('face').src=c.face;
+  $('tabs').innerHTML=CHARS.map((x,i)=>`<button class="pk" data-i="${i}" aria-pressed="${x===c}">${esc(x.キャラ)}</button>`).join(''); $('who').textContent=CH; $('tech').textContent=S.p.技+'の、全段ヒットの合計（試作）'; $('face').src=c.face;
   $('l-ele').textContent=c.元素+'元素ダメージ（%）'; $('l-er').hidden=!need(S.p); $('l-def').hidden=!D(); $('setn').textContent='4セットは'+S.p['4セット']+'の前提。';
   $('axes').innerHTML=AX.filter(k=>k!=='武器'&&k!=='凸'&&OPT(k).length>1).map(k=>`<div data-x="${esc(k)}"><h3>${k==='必要チャージ'?'元素爆発を毎回撃つのに必要なチャージ':esc(k)}</h3><div class="ax" data-k="${esc(k)}"></div></div>`).join('');
   const mul=of('倍率'); $('i-tal').innerHTML=mul.map(r=>`<option>${r.内訳.split(' Lv')[1]}</option>`).join(''); $('i-tal').value=S.tal||'9'; $('realn').textContent=mul[0].説明+'。';
