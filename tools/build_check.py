@@ -21,6 +21,7 @@ SOURCES = {
   'KQM資料集・スカーク': 'https://library.keqingmains.com/characters/cryo/skirk',
   'KQMガイド・スカーク': 'https://keqingmains.com/q/skirk-quickguide/',
   'genshin-db': 'https://www.npmjs.com/package/genshin-db',
+  'gcsim': 'https://github.com/genshinsim/gcsim',
 }
 load = lambda n: list(csv.DictReader(rd('src', 'check', n).splitlines()))
 chars, rows, prem, scope, hits = load('chars.csv'), load('terms.csv'), load('premises.csv'), load('scope.csv'), load('hits.csv')
@@ -47,7 +48,7 @@ for CHAR in (c['キャラ'] for c in chars):
   for r in aya:
     if r['区分'] == '倍率': continue
     assert r['区分'] in {s['区分'] for s in scope} and r['扱い'] in ('いつも', '条件', '外す'), f'知らない区分・扱い：{r}'
-    assert not r['効く当たり'] or (r['項'] == 'ダメージバフ' and any(r['効く当たり'] in h['種類'].split(';') for h in HT)), f'効く当たりが hits.csv にない：{r}'
+    assert not r['効く当たり'] or (r['項'] in ('ダメージバフ', '攻撃力%', '敵の防御ダウン') and any(r['効く当たり'] in h['種類'].split(';') for h in HT)), f'効く当たりが hits.csv にない：{r}'
     if r['項'] == '当たり' and r['区分'] == '凸の効果':
       n = r['条件'].split('>=')[1]; assert any(f'凸>={n}' in h['条件'].split(';') or h['上がる凸'] == int(n) for h in HT), f'hits.csv に {n}凸の行がない：{r}'
     assert r['項'] == '当たり' or (r['項'] in KOU and r['値'] is not None) if r['扱い'] != '外す' else r['説明'], f'項か値か理由がない：{r}'

@@ -4,7 +4,7 @@
 最終更新：2026-11-16（命ノ星座カード v2.9）
 
 > Claude に頼むときは「`wayfaringgene-code/genshin-lab` の `MAINTENANCE.md` を読んでから」と伝えると早い。
-> 次のスレッドの本題は、火力の検算ページの続き（値の検算・UIの見直し・グラフ・カードへの生かし方）。**[docs/HANDOFF_CHECK.md](docs/HANDOFF_CHECK.md)** から読む（2026-12-25 更新）。カードの表現の統一は `docs/ROADMAP.md` の 2.10。
+> 次のスレッドの本題は、火力の検算ページの続き（値の検算・UIの見直し・グラフ・カードへの生かし方）。**[docs/HANDOFF_CHECK.md](docs/HANDOFF_CHECK.md)** から読む（2026-12-26 更新。凸の扱いは凍結中）。カードの表現の統一は `docs/ROADMAP.md` の 2.10。
 
 ---
 

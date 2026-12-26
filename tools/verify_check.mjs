@@ -1,6 +1,6 @@
 // 検算のページ（/theater/check/）の計算を、別に書いた計算と突き合わせる。ページや src/check/ の表は読まず、数字をここに直接書いて総当たりで解く。
 //   使い方：python3 tools/build_pages.py のあとに node tools/verify_check.mjs （playwright が要る。1分ほど）
-//   数字は genshin-db 5.2.17 と KQM（出どころのURLは tools/build_check.py の SOURCES）から。表を直したら、ここも同じ意味になるように別に直す
+//   数字は genshin-db 5.2.17 と KQM と gcsim（出どころのURLは tools/build_check.py の SOURCES）から。表を直したら、ここも同じ意味になるように別に直す
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module'; import { fileURLToPath } from 'url';
 const { chromium } = createRequire(import.meta.url)('playwright'), SITE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '_site');
 /* 当たりの組 [倍率の合計, その組だけに効くダメージバフ]。o＝前提（w 武器・c 凸・need 必要チャージ・x キャラごとの前提） */
@@ -12,11 +12,12 @@ const crit = (cr, cd) => 1 + Math.min(1, cr) * cd;
 /* 戦闘の外の値（キャラ画面）s＝{atk,def,cr,cd,er,ele} → 全段ヒットの合計 */
 const total = {
   ayaka(o, s) { const w = AY[o.w], foe = { 凍結: .4, 氷付着: .2, 氷なし: 0 }[o.x.foe], pat = o.w === '霧切の廻光' ? { 3: .28, 1: .08 }[o.x.pat] : 0, L = o.c >= 3 ? [2.246, 3.369] : [1.9091, 2.86365];
-    return s.atk * (1 + s.ele + .18 + pat) * crit(s.cr + foe, s.cd) * (19 * L[0] + L[1]) * (o.c >= 2 ? 1.4 : 1) * (o.c >= 4 ? 390 / 330 : 1) * Math.min(1, s.er / o.need); },
-  skirk(o, s) { const w = SK[o.w], B = 358.77 + w[0], q = o.x.q, t = o.c >= 5 ? 1 : 0, atk = s.atk + B * (w[3] + (o.c >= 2 && q ? .7 : 0) + (o.c >= 4 ? .4 : 0)), all = o.w === '霧切の廻光' ? w[5] : 0, na = .60 + (o.w === '波乱月白経津' ? w[5] : 0);
+    return s.atk * (1 + s.ele + .18 + pat) * crit(s.cr + foe, s.cd) * (L[0] + (18 * L[0] + L[1]) * (o.c >= 4 ? 390 / 330 : 1)) * (o.c >= 2 ? 1.4 : 1) * Math.min(1, s.er / o.need); },
+  skirk(o, s) { const w = SK[o.w], B = 358.77 + w[0], q = o.x.q, t = o.c >= 5 ? 1 : 0, atk = s.atk + B * (w[3] + (o.c >= 4 ? .4 : 0)), up = o.c >= 2 && q ? .7 * B : 0, all = o.w === '霧切の廻光' ? w[5] : 0, na = .60 + (o.w === '波乱月白経津' ? w[5] : 0);
     const str = N5.reduce((a, r) => a + r[t], 0), n = 1.7 * (4 * str + N5[0][t] + N5[1][t]), first10 = 1.7 * (str + N5[0][t] + N5[1][t] + N5[2][t] / 2), r = q ? 5 : 2; // 5段×4回＋2段。特殊な元素爆発のバフは10発分
-    let v = n * (1 + s.ele + all + na) + (q ? first10 * (o.c >= 3 ? .22 : .19) : 0); if (o.c >= 1) v += 5 * r * (1 + s.ele + all); if (o.c >= 6) v += 5.4 * r * (1 + s.ele + all + na);
-    return atk * v * crit(s.cr, s.cd + w[2] * (o.w === '蒼耀')); },
+    let v = n * (1 + s.ele + all + na) + (q ? first10 * (o.c >= 3 ? .22 : .19) : 0); if (o.c >= 1) v += 5 * r * (1 + s.ele + all); if (o.c >= 6) v += 1.7 * 5.4 * r * (1 + s.ele + all + na);
+    const pre = 1.7 * (N5[0][t] + N5[1][t]) * (1 + s.ele + all + na) + 15 * (1 + s.ele + all); // 2凸の攻撃力が効かない分：爆発の前の2発と、爆発で出る晶刃3発
+    return (atk * v + up * (v - pre)) * crit(s.cr, s.cd + w[2] * (o.w === '蒼耀')); },
   itto(o, s) { const w = IT[o.w], B = 227.22 + w.b, st = .06 * o.x.st, d = s.def + 959.16 * (st + (w.d2 || 0)), a = s.atk + B * (w.a2 || 0) + d * (o.c >= 5 ? 1.152 : .9792), n = o.c >= 6 ? 17 : o.c >= 1 ? 10 : 8;
     let v = 0; for (let i = 0; i < n + 3; i++) v += a * (i < n ? 1.6748 : 3.5076) + d * (.35 + (w.add || 0));
     return v * (1 + s.ele + st + (w.x || 0)) * crit(s.cr, s.cd + (o.c >= 6 ? .7 : 0)) * Math.min(1, s.er / (o.need * (o.c >= 2 ? 1 - 12 / 70 : 1))); } };
