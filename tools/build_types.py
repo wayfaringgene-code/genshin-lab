@@ -15,12 +15,16 @@ CSV, BUILDS = ROOT / 'src' / 'types.csv', ROOT / 'src' / 'builds.csv'
 ROLL = dict(cr=.0331, cd=.0662, atkp=.0496, hpp=.0496, defp=.0620, em=19.82, er=.0551, fatk=16.54, fdef=19.68, fhp=253.94)
 MAIN = dict(cr=.311, cd=.622, atkp=.466, hpp=.466, defp=.583, em=186.5, er=.518, ele=.466, phys=.583, heal=.359)
 NAME = dict(cr='会心率', cd='会心ダメージ', atkp='攻撃力%', hpp='HP%', defp='防御力%', em='元素熟知', er='元素チャージ効率', phys='物理ダメージ', heal='治癒効果')
-COLS = ['キャラ', '型', '使う', '役割', '使えるセット', '武器', '砂', '杯', '冠', '必要チャージ', 'お手本', '同じ基準でよい型', '頭打ち', '注意', '出典']
+COLS = ['キャラ', '型', '使う', '役割', '判定', '使えるセット', '武器', '砂', '杯', '冠', '必要チャージ', 'お手本', '同じ基準でよい型', '頭打ち', '注意', '出典']
 NEED = {r['キャラ']: r['必要チャージ'] for r in csv.DictReader((ROOT / 'src' / 'er_kqm.csv').open(encoding='utf-8'))}
 
 def need_er(t):
   v = NEED.get(t['char'], 'なし')
   return None if v == 'なし' else int(v) / 100
+
+def judge(t):
+  """何で判定するか。アタッカーは火力だけ、サポートは仕事に必要な項目（いちばん低いもので決める）"""
+  return '火力' if t['eff'] is None else '・'.join(['チャージ'] * bool(need_er(t)) + [t['eff']] * bool(t['eff']))
 
 def state(t, mains, n, buff=True):
   s = D.S(cr=.05, cd=.50, er=1.0, **t['base'])
@@ -86,11 +90,12 @@ def table():
   with ProcessPoolExecutor() as ex: res = {i: x for i, *x in ex.map(run, range(len(D.T)))}
   rows = []
   for i, t in enumerate(D.T):
+    if not judge(t): sys.exit(f'{t["char"]} は判定に使う項目がありません（必要チャージも eff も空）')
     if t['char'] not in names: sys.exit(f'{t["char"]} が builds.csv にありません')
     r, alt, near = res[i]; nm = lambda x: el[t['char']] + '元素ダメージ' if x == 'ele' else NAME[x]
     if not r: sys.exit(f'{t["char"]}：{t["name"]} は必要なチャージ効率に届く組み合わせがありません')
     nd = need_er(t)
-    rows.append({'キャラ': t['char'], '型': t['name'], '使う': old.get((t['char'], t['name']), ''), '役割': t['role'], '使えるセット': t['set'], '武器': t['weapon'],
+    rows.append({'キャラ': t['char'], '型': t['name'], '使う': old.get((t['char'], t['name']), ''), '役割': t['role'], '判定': judge(t), '使えるセット': t['set'], '武器': t['weapon'],
       **{k: '・'.join(nm(x) for x in near[k]) for k in ('砂', '杯', '冠')}, '必要チャージ': f'{nd*100:.0f}' if nd else '',
       'お手本': screen(t, r[1], r[2]), '同じ基準でよい型': '・'.join(k for k, v in alt.items() if v >= .97),
       '頭打ち': (f'{t["cap"][0]}{t["cap"][1]*100:.0f}%' if t['cap'][1] < 10 else f'{t["cap"][0]}{t["cap"][1]}') if t['cap'] else '', '注意': t['memo'],
