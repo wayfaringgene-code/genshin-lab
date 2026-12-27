@@ -59,7 +59,6 @@ for CHAR in (c['キャラ'] for c in chars):
   for i in range(1, 7): assert any(r['区分'] == '凸の効果' and r['条件'].split(';')[0] == f'凸>={i}' for r in aya), f'書き忘れ：{CHAR}・{i}凸'
   add = lambda kou, on: sum(r['値'] for r in aya if r['項'] == kou and r['扱い'] != '外す' and hit(r, on))
   if not any(t['char'] == CHAR for t in D.T): print(f'{CHAR}：types_def.py に型がないので、式どうしの照合はしていない')
-  lv = {'スカーク': -1}.get(CHAR, 0)   # シアターの式は天賦Lv9、このページはKQM標準のLv10。ダメージバフの差（スカークの特殊な元素爆発 19%と20%）をそろえて比べる
   for t in (t for t in D.T if t['char'] == CHAR):
     on = {k: next(r['選択肢'] for r in o if r['既定']) for k, o in axes.items()} | {'武器': t['weapon']}
     for o in axes['敵・編成']:   # 型の名前に「凍結」のような選択肢の名前があれば、その前提にそろえる
@@ -68,7 +67,7 @@ for CHAR in (c['キャラ'] for c in chars):
     for cr, cd, atk, er in itertools.product((0, 3, 9), (0, 6), (0, 5), (0, 4)):
       n = dict(cr=cr, cd=cd, atkp=atk, er=er)
       a = t['f'](B.state(t, ('atkp', 'ele', 'cr'), n))
-      b = ((add('基礎攻撃力', on)) * (1.466 + add('攻撃力%', on) / 100 + atk * B.ROLL['atkp']) + 311) * (1 + (add('ダメージバフ', on) + lv) / 100 + .466) * (1 + min(1, add('会心率', on) / 100 + .311 + cr * B.ROLL['cr']) * (add('会心ダメージ', on) / 100 + cd * B.ROLL['cd']))
+      b = ((add('基礎攻撃力', on)) * (1.466 + add('攻撃力%', on) / 100 + atk * B.ROLL['atkp']) + 311) * (1 + add('ダメージバフ', on) / 100 + .466) * (1 + min(1, add('会心率', on) / 100 + .311 + cr * B.ROLL['cr']) * (add('会心ダメージ', on) / 100 + cd * B.ROLL['cd']))
       assert abs(a / b - 1) < 1e-3, f'terms.csv と types_def.py が食い違う：{CHAR}・{t["name"]} {n} {a:.1f} {b:.1f}'
 s = rd('src', 'check', 'check.html')
 single = '--single' in sys.argv

@@ -28,7 +28,7 @@ def types_js():
     assert len(src) == len(B.D.T)
     use = {(r['キャラ'], r['型']): r['使う'].strip() for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig'))}
     code = dict(cr='CR', cd='CD', atkp='ATK%', hpp='HP%', defp='DEF%', em='EM', er='ER', phys='PHYS', heal='HEAL')
-    # 100%の線（秘境を N 日回った装備）。--no-farm は、その表を作る tools/make_farm.mjs だけが使う
+    # 「秘境〇日ぶん」の表（N 日回った装備がKQM標準の何%か）。--no-farm は、その表を作る tools/make_farm.mjs だけが使う
     farm = {} if '--no-farm' in sys.argv else json.loads(rd(SRC, 'theater', 'farm.json'))
     out = {}
     for t, call in zip(B.D.T, src):
@@ -36,10 +36,10 @@ def types_js():
         assert u in ('', '○', '×'), f'src/types.csv：{t["char"]}「{t["name"]}」の「使う」は ○・×・空欄のどれか（行がないときは tools/build_types.py で作り直す）'
         js = re.sub(r'\b(min|max)\(', r'Math.\1(', ast.unparse(next(a for a in call.args if isinstance(a, ast.Lambda)).body))
         assert ' if ' not in js and '**' not in js and '//' not in js, js
-        v, m, n = B.solve(t, B.TIER['合格'])
+        v, m, n = B.solve(t)
         c = lambda x: 'DMG_' + elems[t['char']] if x == 'ele' else code[x]
-        d = dict(name=t['name'], sup=int(t['role'] == B.D.SUP), use=u, set=t['set'].replace('＋', '+').split('+'), weapon=t['weapon'], base=t['base'], show=t['show'], buff=t['buff'], need=round(B.need_er(t) or 0, 4),
-                 ok=[[c(x) for x in t[k]] for k in ('sa', 'go', 'ci')], main=[c(x) for x in m], roll={k: round(x * B.ROLL[k], 5) for k, x in n.items() if x}, st=t['st'])
+        d = dict(name=t['name'], sup=int(t['role'] == B.D.SUP), use=u, set=t['set'].replace('＋', '+').split('+'), weapon=t['weapon'], base=t['base'], show=t['show'], buff=t['buff'], need=B.need_er(t) or 0,
+                 ok=[[c(x) for x in t[k]] for k in ('sa', 'go', 'ci')], main=[c(x) for x in m], roll={k: round(x * B.ROLL[k], 5) for k, x in n.items()}, st=t['st'])
         d['key'] = hashlib.sha1((dump({k: x for k, x in d.items() if k != 'use'}) + js).encode()).hexdigest()[:8]
         if farm:
             f = farm['types'].get(t['char'] + '｜' + t['name'], {})
