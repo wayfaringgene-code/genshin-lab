@@ -2,7 +2,7 @@
 # 使い方: python3 tools/build_theater.py <組み立て済みのカードの index.html> <出力の index.html>
 #   - セット・メインOPの表（builds.csv）、キャラ名・セット名、アイコンの表は、組み立て済みのカードに入っている1行をそのまま使う（二重に作らない）
 #   - 月ごとの指定元素・開幕キャスト・特別招待は src/theater/season.json（毎月ここだけ直す）
-#   - 型ごとの基準（合格の装備）は tools/types_def.py の式と src/types.csv の「使う」から作る。式は JavaScript に機械的に直して埋め込む（二重に書かない）
+#   - 型ごとの基準（KQM標準のお手本）は tools/types_def.py の式と src/types.csv の「使う」から作る。式は JavaScript に機械的に直して埋め込む（二重に書かない）
 import ast, csv, hashlib, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
