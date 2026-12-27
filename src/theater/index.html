@@ -299,7 +299,9 @@ function rowHtml(r){ const vs=r.vs&&[...r.vs.reduce((m,[a,w])=>m.set(w,(m.get(w)
     ${r.ty?`<p class="cmp pc">${r.now?`<span>いま　${both(r.now)}</span>`:''}<span>替えると　<b class="num">${both(r)}</b></span>${erLow(r)?`<span>${erTxt(r)}（目安${Math.round(r.t.need*100)}%）</span>`:''}${r.it?`<span>${itTxt(r)}</span>`:''}${crLow(r)?`<span>${crTxt(r)}（西風用）</span>`:''}</p>`:''}<ul class="take">${bySlot(r.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>
     ${vs?`<p class="clash">${vs.map(([w,s])=>s.length>=4?`${esc(w)}と一式を使い回し`:`${s}は${esc(w)}も使う`).join('、')}</p>`:''}</article>`; }
 const erLow=r=>r.t&&!r.t.sup&&r.t.need&&r.er<r.t.need-5e-4, erTxt=r=>`チャージ ${Math.floor(r.er*100+.05)}%`; // アタッカー：KQMのガイドの目安に届いていないときだけ知らせる
-const FAV=20, crLow=r=>r.t&&r.t.sup&&r.t.weapon.startsWith('西風')&&r.cr*100<FAV-.05, crTxt=r=>`会心率 ${Math.floor(r.cr*100+.05)}%`; // 西風を発動させる会心率。根拠の数字が少ないので、お知らせだけで合格には入れない
+/* 西風武器の会心率。t.fav＝[出場中に当てる回数, 弱点で必ず会心にできるか, 中身]。1周に1回以上発動する見込みを、精錬5（会心で必ず発動）と精錬1（60%）で出す。お知らせだけで、合格には入れない */
+const FAVOK=.8, favP=(t,cr,q)=>1-(1-Math.min(1,Math.max(0,cr))*q)**(t.fav[0]-t.fav[1])*(t.fav[1]?1-q:1), favCr=(t,q)=>(1-(1-FAVOK)**(1/t.fav[0]))/q, crLow=r=>r.t&&r.t.fav&&favP(r.t,r.cr,1)<FAVOK-1e-9, crTxt=r=>`会心率 ${Math.floor(r.cr*100+.05)}%`;
+const p0=x=>Math.floor(x*100+1e-6)+'%', favTxt=(t,cr)=>`${esc(t.weapon)}を発動させる値。合格には入れない<br>1周で当てる回数：${t.fav[0]}回（${t.fav[2]}。敵1体）<br>1回以上発動する見込み：精錬5で${p0(favP(t,cr,1))}、精錬1で${p0(favP(t,cr,.6))}<br>${t.fav[1]?'狙い撃ちを弱点に当てて、必ず会心にする前提':`8割にする会心率：精錬5で${Math.ceil(favCr(t,1)*100)}%、精錬1で${Math.ceil(favCr(t,.6)*100)}%`}`;
 const itV=x=>x.k==='チャージ'?`${Math.floor(x.v*100+.05)}/${Math.round(x.to*100)}%`:`${Math.floor(x.v+.01).toLocaleString()}/${Math.round(x.to).toLocaleString()}`, itTxt=r=>r.it.map(x=>`${x.k} ${x.k==='チャージ'?itV(x):pc(x.p)}`).join('・'), lack=r=>least(r.it).k;
 const SUPTAG='<i class="sup">サポーターの基準</i>';
 const pc=x=>Math.min(999,Math.floor(x+1e-6))+'%', dayOf=r=>erLow(r)?'':daysTxt(r.t,r.pct), both=r=>[dayOf(r),pc(r.pct)].filter(Boolean).join('・'); // 日数の表は必要チャージを満たす装備で作っているので、足りないときは%だけ
@@ -317,7 +319,7 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
     ${ST.off.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${ST.off.map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
     <div class="how"><p><b>出せる</b>：型のセットが揃っていて、下の基準で${LINE}%以上。100%は、同じ武器で<a href="https://compendium.keqingmains.com/">KQM標準</a>の聖遺物（すべて★5・+20、サブOPの強化が平均の伸びで合計40回）を付けたとき。</p>
     <p><b>アタッカーの基準</b>：火力だけで決める。サブアタッカーも同じ。チャージは%に入れず、KQMのキャラ別ガイドの目安に届いていない子にだけ知らせる。</p>
-    <p><b>サポーターの基準</b>：本人の火力では決めない。元素爆発を撃つためのチャージや、バフ・回復・シールドの元になる攻撃力・HP・元素熟知など、仕事に必要な項目を1つずつ比べ、いちばん低い%で決める。必要な量を超えた分は数えないので、最高は100%。西風武器を発動させる会心率は、根拠になる数字が少ないのでお知らせだけ。</p>
+    <p><b>サポーターの基準</b>：本人の火力では決めない。元素爆発を撃つためのチャージや、バフ・回復・シールドの元になる攻撃力・HP・元素熟知など、仕事に必要な項目を1つずつ比べ、いちばん低い%で決める。必要な量を超えた分は数えないので、最高は100%。西風武器の会心率は、1周で当てる回数から発動の見込みを計算して知らせるだけ（合格には入れない）。</p>
     <p><b>30日ぶん・94%</b>：%は火力の計算、日数は「秘境だけなら何日回った装備と同じか」。長く回っても火力は伸びにくくなるので、日数は2倍でも火力は1割ほどしか違わない。サポーターと、会心を使わない子は%だけ出す。</p>
     <p>無凸・Lv90・天賦Lv10と、型ごとに決めた武器の前提で計算した目安。味方のバフは入れない。型を決めていない子は「基準なし」で、4セットか2＋2が効いていれば出せる。</p>
     <p><b>チャージの目安</b>：KQMのキャラ別ガイドの値。同じ元素の味方がもう1人いる編成で、元素爆発を毎回撃つときの量。</p>
@@ -344,7 +346,7 @@ function render(){ $('title').textContent=SEASON.title; $('els').innerHTML=ST.el
   $('addsp').onchange=e=>{ if(e.target.value){ ST.sp.push(e.target.value); save(); render(); } }; }
 /* 何で判定したか。サポーターは項目ごとの内訳を出す（替える提案があるときは、替えたあとの値） */
 function basis(t,r){ if(!t.sup) return '<p class="fresh">アタッカーの基準（火力）で判定しています。</p>';
-  return `<div class="job"><p>サポーターの基準で判定<small>本人の火力では決めません。仕事に必要な項目のうち、いちばん低い%で決まります。</small></p>${r.it?`<ul>${r.it.map(x=>`<li class="${x.p<LINE-1e-6?'ng':''}"><span>${x.k}<small>${x.k==='チャージ'?`${Math.floor(x.v*100+.05)}%。KQMのガイドの目安は${Math.round(x.to*100)}%`:`${Math.floor(x.v+.01).toLocaleString()}。お手本は${Math.round(x.to).toLocaleString()}（自分のバフ込み）`}</small></span><b class="num">${pc(x.p)}</b></li>`).join('')}${t.weapon.startsWith('西風')?`<li class="note"><span>会心率<small>${esc(t.weapon)}は会心が出ると発動する。KQMで数字があるのは楓原万葉の「${FAV}%ほど」だけなので、お知らせのみ</small></span><b class="num">${Math.floor(r.cr*100+.05)}%</b></li>`:''}</ul>`:`<p>見る項目：${[t.need?'チャージ':'',t.eff].filter(Boolean).join('・')}</p>`}</div>`; }
+  return `<div class="job"><p>サポーターの基準で判定<small>本人の火力では決めません。仕事に必要な項目のうち、いちばん低い%で決まります。</small></p>${r.it?`<ul>${r.it.map(x=>`<li class="${x.p<LINE-1e-6?'ng':''}"><span>${x.k}<small>${x.k==='チャージ'?`${Math.floor(x.v*100+.05)}%。KQMのガイドの目安は${Math.round(x.to*100)}%`:`${Math.floor(x.v+.01).toLocaleString()}。お手本は${Math.round(x.to).toLocaleString()}（自分のバフ込み）`}</small></span><b class="num">${pc(x.p)}</b></li>`).join('')}${t.fav?`<li class="note"><span>会心率（お知らせ）<small>${favTxt(t,r.cr)}</small></span><b class="num">${Math.floor(r.cr*100+.05)}%</b></li>`:''}</ul>`:`<p>見る項目：${[t.need?'チャージ':'',t.eff].filter(Boolean).join('・')}</p>`}</div>`; }
 function detail(n){ const g=['ready','take','clash','low','rest'].find(k=>RES[k].some(r=>r.n===n)); if(!g) return; const r=RES[g].find(x=>x.n===n), mv=Object.fromEntries((r.mv||[]).map(a=>[a.slot,a]));
   const say=r.ty?(g==='ready'?`${both(r)}。このまま出せます。`:g==='low'?`${both(r)}。セットは揃っていますが、手持ちのどれに替えても${LINE}%に届きません。${r.it?`足りないのは${lack(r)}。`:''}いちばん弱い部位は${SJ[r.weak]}です。`:g==='rest'?(r.first?`${optTxt(r.first.opt)}を揃えても、${both(r.first)}までです。`:'手持ちだけではセットが揃いません。'):`${r.mv.length}個替えると、${r.now?`${both(r.now)}から、${both(r)}になります。`:`${r.set}が揃って、${both(r)}になります。`}${g==='clash'?'ほかの対象の子と取り合いです。':''}`)
     :g==='ready'?`${r.set}が揃っています。`:g==='take'?`${r.set}にするには、あと${r.mv.length}個。`:g==='clash'?`${r.set}にするには、あと${r.mv.length}個。ほかの対象の子と取り合いです。`:r.blank?'「使えるセット」の表が空欄です。':'持ってくるだけでは揃いません。';

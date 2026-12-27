@@ -39,8 +39,9 @@ def types_js():
         v, m, n = B.solve(t)
         c = lambda x: 'DMG_' + elems[t['char']] if x == 'ele' else code[x]
         d = dict(name=t['name'], sup=int(t['role'] == B.D.SUP), eff=t['eff'] or '', use=u, set=t['set'].replace('＋', '+').split('+'), weapon=t['weapon'], base=t['base'], show=t['show'], buff=t['buff'], need=B.need_er(t) or 0,
-                 ok=[[c(x) for x in t[k]] for k in ('sa', 'go', 'ci')], main=[c(x) for x in m], roll={k: round(x * B.ROLL[k], 5) for k, x in n.items()}, st=t['st'])
+                 ok=[[c(x) for x in v] for v in (t['sa'] + t['sa2'], t['go'], t['ci'])], main=[c(x) for x in m], roll={k: round(x * B.ROLL[k], 5) for k, x in n.items()}, st=t['st'])
         d['key'] = hashlib.sha1((dump({k: x for k, x in d.items() if k != 'use'}) + js).encode()).hexdigest()[:8]
+        if t['fav']: d['fav'] = t['fav']
         if farm:
             f = farm['types'].get(t['char'] + '｜' + t['name'], {})
             assert f.get('key') == d['key'], f'src/theater/farm.json が古い：{t["char"]}「{t["name"]}」。node tools/make_farm.mjs で作り直す'

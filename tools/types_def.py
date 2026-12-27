@@ -5,6 +5,8 @@
 #   buff    … 戦闘中だけ効く分（自分の天賦・武器・4セット）。キャラ画面には出ない
 #   f       … 比べる値（ダメージや回復量に比例する数）。S のメソッドで書く。幻想シアターのページ用に JavaScript へ機械的に直すので、四則・min・max・下の関数だけで書く
 #   eff     … サポートだけ。必要チャージのほかに見る項目の名前（f がその値）。'' ならチャージだけで判定し、f は同点のときの順番にだけ使う
+#   fav     … 西風武器の型だけ。(出場中に当てる回数, 弱点に当てれば必ず会心になる攻撃があるか, 数えた中身)。1周・敵1体。数え方は docs/TYPES_BASE.md
+#   sa2     … お手本には使わないが、候補として認める砂
 #   st      … 効くサブOP。必要チャージは src/er_kqm.csv（KQMのキャラ別ガイドから）
 #   cap     … (ステータス名, 上限値) そこで効果が頭打ちになる値（表の注記用）
 #   memo    … 仮置き・注意
@@ -26,10 +28,11 @@ def star(em, r=0): return 1 + 6 * em / (2000 + em) + r            # 月反応・
 def base7(atk): return 1 + min(atk / 100 * .007, .14)             # 攻撃力100ごとに基礎+0.7%（上限14%）
 
 T = []
-def t(char, name, role, wset, weapon, gid, f, st, sa, go, ci, show, buff=None, cap=None, memo='', eff=None, **b):
+def t(char, name, role, wset, weapon, gid, f, st, sa, go, ci, show, buff=None, cap=None, memo='', eff=None, fav=None, sa2=(), **b):
   assert (eff is not None) == (role == SUP), f'{char}：eff はサポートにだけ、必ず書く'
+  assert (fav is not None) == weapon.startswith('西風'), f'{char}：fav は西風武器の型にだけ、必ず書く'
   T.append(dict(char=char, name=name, role=role, set=wset, weapon=weapon, src=G + str(gid), f=f, st=st, sa=sa, go=go, ci=ci,
-                show=show, buff=buff or {}, cap=cap, memo=memo, eff=eff, base=b))
+                show=show, buff=buff or {}, cap=cap, memo=memo, eff=eff, fav=fav, sa2=list(sa2), base=b))
 A, C = 'アタッカー', ['cr', 'cd']
 SUB, SUP = 'サブアタッカー', 'サポート'
 AE = ['atkp', 'ele']
@@ -94,7 +97,7 @@ t('神里綾華', '元素爆発・凍結', A, '氷風を彷徨う勇士', '霧�
   lambda s: s.atk() * s.dmg(.28 + .18) * s.crit(), C + ['atkp'], ['atkp'], AE, C, dict(cd=.384 + .441, ele=.12 + .15), dict(cr=.40), ba=342 + 674.3)
 t('七七', '回復', SUP, '月を紡ぐ夜の歌＋海染硨磲', '西風剣', 352624,
   lambda s: (1.253 * s.atk() + 991) * (1 + s.heal), ['atkp'], ['atkp'], ['atkp'], ['heal', 'atkp'], dict(er=.20 + .613, heal=.222 + .15), ba=287 + 454.4,
-  eff='回復量', memo='回復量は攻撃力で決まる（今の builds.csv の砂はHP%）。元素爆発は考えない')
+  eff='回復量', fav=(2, 0, '元素スキル1＋寒病鬼差の追加攻撃1'), memo='回復量は攻撃力で決まる（今の builds.csv の砂はHP%）。元素爆発は考えない')
 t('重雲', '元素スキル・元素爆発', SUB, '影に沈む幻＋どれでも', '葦海の標', 352621,
   lambda s: s.atk() * s.dmg() * s.crit(), C + ['atkp'], ['atkp'], AE, C, dict(cr=.331, atkp=.24 + .18), dict(atkp=.20), ba=223 + 608.1)
 t('甘雨', '重撃・反応なし／凍結', A, '大地を流浪する楽団', '星鷲の紅き羽', 363710,
@@ -123,7 +126,7 @@ t('オデット', '星反応（星電導・星拡散）', SUB, '炉炎溶錬の�
 # ───── 風
 t('ジン', '回復・拡散', SUP, '翠緑の影', '西風剣', 352599,
   lambda s: 4.522 * s.atk() + 3389, ['atkp'], ['em'], ['atkp'], ['atkp'], dict(er=.613, heal=.222, ele=.15), ba=239.2 + 454.4,
-  eff='回復量', memo='砂は熟知で固定（builds.csv の確認済みの行）')
+  eff='回復量', fav=(4, 0, '元素スキル2回＋元素爆発の発動1とエリアに入る1'), sa2=['atkp'], memo='主な仕事は拡散（翠緑の耐性ダウン）で、装備は拡散のダメージより回復量を優先する。お手本の砂は熟知（builds.csv の確認済みの行）、攻撃力%でもよい')
 t('ウェンティ', '暴風の矢（魔導秘儀あり）', A, '風立ちの日', '暁を告げる歴史', 352607,
   lambda s: s.atk() * s.dmg(.50 + .60) * s.crit(), C + ['atkp'], ['atkp'], AE, C, dict(cd=.441, atkp=.18, er=.32), dict(atkp=.25, cr=.20), ba=263.1 + 674.3)
 t('スクロース', '熟知バフ・拡散', SUP, '翠緑の影', '寝正月の初晴', 352613,
@@ -132,7 +135,7 @@ t('楓原万葉', '拡散・元素ダメージバフ', SUP, '翠緑の影', '蒼
   lambda s: s.em, ['em'], ['em', 'er'], ['em'], ['em'], dict(em=115.2 + 198.5, ele=.15), eff='元素熟知')
 t('ファルザン', '風バフ・耐性ダウン', SUP, '翠緑の影', '西風猟弓', 491546,
   lambda s: s.atk() * s.dmg() * s.crit(), C + ['atkp'], ['er'], AE, C, dict(er=.613, atkp=.24, ele=.15), ba=196.5 + 454.4,
-  eff='', memo='バフの強さは基礎攻撃力だけで決まり、聖遺物では変わらない。会心率は西風を発動させるため')
+  eff='', fav=(4, 1, '元素スキル1＋狙い撃ち1＋風圧崩潰1＋元素爆発1'), memo='バフの強さは基礎攻撃力だけで決まり、聖遺物では変わらない。会心率は西風を発動させるため')
 t('チャスカ', '重撃（ほか3人が別々の元素）', A, '黒曜の秘典', '星鷲の紅き羽', 624943,
   lambda s: s.atk() * (3 * 2.998 * (1 + .15 + .48 + .65) + 3 * .878 * (1 + s.ele + .15 + .48)) * s.crit(), C + ['atkp'], ['atkp'], AE, C, dict(cr=.192, cd=.662), dict(cr=.40), ba=346.8 + 608.1)
 t('夢見月瑞希', '星拡散', A, '紅血の証', '寝正月の初晴', 662778,
