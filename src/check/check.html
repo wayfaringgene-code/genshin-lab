@@ -46,7 +46,7 @@ tr.t td{font-weight:700; color:var(--cream); border-bottom-color:var(--edge)} tr
 .grid td+td.on{color:var(--gold-hi); font-weight:800}
 .ty{margin:0} .ty b{display:block; font-size:17px; line-height:1.5; font-weight:800; color:var(--gold-hi)} .ty span{display:inline-block} .ty small{font-size:13px; color:var(--ink2)}
 .ax{margin-bottom:16px} .ax .pick{margin-bottom:4px} .ax p{margin:0}
-#decl td+td{width:10.5em; white-space:normal} #decl td[colspan]{width:auto} #weap th+th,#weap td+td{width:8em; white-space:normal} #decl h3{margin-top:18px; font-size:16px; font-weight:700; color:var(--gold)}
+#decl td+td{width:10.5em; white-space:normal} #decl td[colspan]{width:auto} #stdt th+th,#stdt td+td{width:7.5em} #weap th+th,#weap td+td{width:8em; white-space:normal} #decl h3{margin-top:18px; font-size:16px; font-weight:700; color:var(--gold)}
 [hidden]{display:none!important}
 #tabs{margin-bottom:16px} #grow b{font-size:22px; color:var(--gold-hi)} #totu td+td{width:5.2em}
 /* 畳んでおくもの */
@@ -86,7 +86,8 @@ ol{padding-left:1.4em; margin:0} li{margin-bottom:4px; overflow-wrap:anywhere}
 <section><h2>前提ごとの、自分の%</h2><table class="grid" id="grid"></table></section>
 </details>
 
-<details id="d-basis"><summary>計算の根拠<small>入れるもの・入れないもの、発数、1項ずつの表、出どころ</small></summary>
+<details id="d-basis"><summary>計算の根拠<small>この%の基準、入れるもの・入れないもの、発数、1項ずつの表、出どころ</small></summary>
+<section><h2>この%の基準</h2><p id="std"></p><table id="stdt"></table><p class="n">KQM標準は、聖遺物・武器・キャラと天賦のLv・敵をそろえるための決まり。どの技で比べるか、バフをどう置くかは決めておらず、計算する側が明記することになっている。</p></section>
 <section><h2>型の名前</h2><p class="ty"><b id="name"></b><small>左から、技／反応／4セット／武器／敵・編成／必要チャージ。凸があれば最後に付く</small></p></section>
 <section id="scope"><h2>計算に入れるもの・入れないもの</h2><p class="n">お手本と自分の両方に、同じように当てはめる。</p><div id="decl"></div></section>
 <section><h2>何発ぶんで比べるか</h2><p class="n">全部当たった場合の合計。発数はお手本と自分で同じなので、当たる数が減っても上の%はほとんど変わらない。凸の「×」は、この合計で決まる。</p><table id="hits"></table></section>
@@ -155,11 +156,28 @@ function decl(p){ const T=AY.filter(r=>r.扱い&&shown(r,p)), row=(a,b,c,x='')=>
   const out=T.filter(r=>r.扱い==='外す').map(r=>row(esc(r.内訳),esc(r.説明),'')).join('')+SCOPE.filter(s=>s.扱い==='外す'&&!s.型ごと).map(s=>row(esc(s.区分),esc(s.決まり),'')).join('');
   const wide=h=>h.replace(/<td><\/td>/g,'').replace(/<td>/g,'<td colspan="2">');
   return sec('入れる（いつも効く）',wide(always))+sec('入れる（条件を満たしている前提で）',cond)+sec('入れない',wide(out)); }
+/* この%の基準。右の列は、KQM標準・KQMのガイド・このアプリのどれの決まりか */
+function std(p){ const r2=x=>x.toFixed(2), K='KQM標準', G='KQMガイド', A='このアプリ', c4=HT.some(h=>h.当たり==='連斬'||h.当たり==='1段目'), L=[
+  ['キャラはLv90、天賦はすべてLv10',`凸${CH==='スカーク'?'や、水と氷の編成':''}で上がる分は、その上に足す`,K],
+  ['武器はLv90',`${esc(p.武器)}、精錬1。武器・精錬・凸を明記するのもKQM標準の決まり`,K],
+  ['お手本の聖遺物は、すべて★5・+20','',K],
+  [`4セットは${esc(p['4セット'])}`,`砂は${C.砂}、杯は${C.元素}元素ダメージ、冠は会心率か会心ダメージの火力が高くなるほう。どれもKQMのガイドで上位に挙がる選択`,G],
+  ['お手本のサブOPは、5部位の合計で40回','10種類に2回ずつ固定で配り、残り20回を火力が最大になるように配る',K],
+  ['残り20回の上限は、1種類につき、メインOPが違う部位1つあたり2回','ふつうは10回まで。砂か冠のメインOPと同じ種類は8回まで',K],
+  ['サブOP1回の伸びは、平均値',`会心率${r2(R.cr)}%、会心ダメージ${r2(R.cd)}%、攻撃力%${r2(R.atk)}%${D()?`、防御力%${r2(R.def)}%`:''}${need(p)?`、元素チャージ効率${r2(R.er)}%`:''}`,K],
+  ['敵はLv100、元素耐性10%','お手本と自分に同じだけ掛かるので、%は変わらない',K],
+  ...need(p)?[[`必要チャージは${f0(need(p))}%`,`KQMのガイドにある幅から選んだ値${need(p)<need0(p)?`（${need0(p)}%）から、${p.凸}で戻るエネルギーの分を引いた`:''}。残り20回は、先にここへ配る`,G]]:[],
+  [`比べるのは${esc(p.技)}の${f0(cntN(p))}発`,c4?'KQMのガイドのおすすめコンボで当たる数':'元素爆発1回で当たる数',c4?G:A],
+  ['主役の技だけで比べ、味方のバフ・元素共鳴・元素反応は入れない','編成で変わるため',A],
+  ...need(p)?[['必要チャージに足りないと、足りない割合だけ火力を下げる','',A]]:[],
+  ['自分の値も、キャラと武器のLv・天賦・4セットは上と同じとみなす','',A]];
+  $('std').textContent=`「○%」は、${p.技}が全部当たったときのダメージの期待値が、同じ武器・同じ凸・同じ条件で、聖遺物だけをKQM標準のお手本に替えたときの何%か。`;
+  $('stdt').innerHTML=`<thead><tr><th>決まり</th><th>もとにしたもの</th></tr></thead><tbody>${L.map(([a,b,c])=>`<tr><td>${a}${b?`<small>${b}</small>`:''}</td><td>${c}</td></tr>`).join('')}</tbody>`; }
 function render(){ const p=S.p, m=model(p).best, g=mine(p), a=calc(g,p), b=m.r, pct=100*a.v/b.v, N=[D()?'攻撃力＋防御力':'攻撃力','ダメージバフ','会心','チャージ'], q=a.f.map((x,i)=>x/b.f[i]);
   $('presum').innerHTML=AX.filter(k=>!['武器','凸'].includes(k)&&OPT(k).length>1&&okc(OPT(k)[0].出す条件,p)).map((k,i)=>`<span>${i?'／':''}${esc(k)}：${esc(p[k])}</span>`).join(''); $('totusum').textContent=`いまは${p.凸}で計算`; $('name').innerHTML=nameOf(p).split('／').map((x,i)=>`<span>${i?'／':''}${esc(x)}</span>`).join(''); $('decl').innerHTML=decl(p); for(const el of document.querySelectorAll('#axes>div')) el.hidden=!okc(OPT(el.dataset.x)[0].出す条件,p);
   $('pct').innerHTML=`${Math.floor(pct+1e-6)}<span>%</span>`; const w=q.indexOf(Math.min(...q)); $('msg').textContent=(S.v?S.auto?'取り込んだ手持ちでの結果。':'':'例の値での結果。')+(q[w]<.995?`いちばん足りないのは「${N[w]}」`:'どの項もお手本以上');
   const top=Math.max(1.25,...q); $('mul').innerHTML=q.map((x,i)=>`<span>${N[i]}</span><span class="bar"><u class="${x<.995?'bad':''}" style="width:${100*x/top}%"></u><s style="left:${100/top}%"></s></span><b class="num ${x<.995?'bad':''}">×${x.toFixed(2)}</b>`).join('');
-  $('grow').hidden=!totu(p); $('grow').innerHTML=`${esc(p.凸)}で、基準のダメージ（全段ヒットの合計）は無凸の <b class="num">×${grow(p).toFixed(2)}</b>`;
+  std(p); $('grow').hidden=!totu(p); $('grow').innerHTML=`${esc(p.凸)}で、基準のダメージ（全段ヒットの合計）は無凸の <b class="num">×${grow(p).toFixed(2)}</b>`;
   $('totu').innerHTML=`<thead><tr><th>凸</th><th>基準のダメージ</th><th>自分の%</th></tr></thead><tbody>${OPT('凸').map((o,i)=>{ const z={...p,凸:o.選択肢}, r=AY.filter(r=>r.区分==='凸の効果'&&r.条件.split(';')[0]==='凸>='+i)[0]; return `<tr class="${r&&r.扱い==='外す'?'off':''}"><td>${esc(r?r.内訳:'無凸')}${r?`<small>${r.扱い==='外す'?'計算に入れない：':''}${esc(r.説明)}</small>`:''}</td><td class="${o.選択肢===p.凸?'on':''}">×${grow(z).toFixed(2)}</td><td class="${o.選択肢===p.凸?'on':''}">${Math.floor(100*calc(mine(z),z).v/model(z).best.r.v+1e-6)}%</td></tr>`; }).join('')}</tbody>`;
   { const L=[]; for(const h of hitOn(p)){ const o=L.find(x=>x.h.当たり===h.当たり); if(o) o.n+=h.回数; else L.push({h,n:h.回数}); }
     $('hits').innerHTML=`<thead><tr><th>当たり</th><th>発数</th><th>倍率の小計</th></tr></thead><tbody>${L.map(({h,n})=>`<tr><td>${esc(h.当たり)}${ref(h.出どころ)}<small>1発 ${f1(mv(h,p)/(h.掛け||1))}%${h.掛け?`×${h.掛け}`:''}${h.説明?'。'+esc(h.説明)+(h.上がる凸&&totu(p)>=h.上がる凸?`。${h.上がる凸}凸で、さらに+3`:''):''}</small></td><td>${n}</td><td>${f0(mv(h,p)*n)}%</td></tr>`).join('')}${line('全段ヒットの合計',f0(cntN(p)),f0(wt(p))+'%','t')}</tbody>`; }
@@ -203,7 +221,7 @@ function start(c){ C=c; CH=c.キャラ; memo={}; AY=TERMS.filter(r=>r.キャラ=
   $('tabs').innerHTML=CHARS.map((x,i)=>`<button class="pk" data-i="${i}" aria-pressed="${x===c}">${esc(x.キャラ)}</button>`).join(''); $('who').textContent=CH; $('tech').textContent=S.p.技+'の、全段ヒットの合計（試作）'; $('face').src=c.face;
   $('l-ele').textContent=c.元素+'元素ダメージ（%）'; $('l-er').hidden=!need(S.p); $('l-def').hidden=!D(); $('setn').textContent='4セットは'+S.p['4セット']+'の前提。';
   $('axes').innerHTML=AX.filter(k=>k!=='武器'&&k!=='凸'&&OPT(k).length>1).map(k=>`<div data-x="${esc(k)}"><h3>${k==='必要チャージ'?'元素爆発を毎回撃つのに必要なチャージ':esc(k)}</h3><div class="ax" data-k="${esc(k)}"></div></div>`).join('');
-  const mul=of('倍率'); $('i-tal').innerHTML=mul.map(r=>`<option>${r.内訳.split(' Lv')[1]}</option>`).join(''); $('i-tal').value=S.tal||'9'; $('realn').textContent=mul[0].説明+'。';
+  const mul=of('倍率'); $('i-tal').innerHTML=mul.map(r=>`<option>${r.内訳.split(' Lv')[1]}</option>`).join(''); $('i-tal').value=S.tal||'10'; $('realn').textContent=mul[0].説明+'。';
   $('src').innerHTML=KEYS.map((k,i)=>`<li id="s-${i}"><a href="${SRC[k]}">${esc(k)}</a></li>`).join(''); $('inv').hidden=P.length<5;
   if(P.length>=5&&(!S.v||S.auto)) fromInv(); else { fill(); render(); } }
 const bySlug=()=>CHARS.find(c=>c.slug===location.hash.slice(1)); start(bySlug()||CHARS[0]);
