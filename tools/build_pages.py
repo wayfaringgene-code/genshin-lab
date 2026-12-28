@@ -95,7 +95,7 @@ nxt = os.path.join(SRC, 'theater', 'next.html')
 if os.path.exists(nxt):
     s = read(nxt).replace('../', '../../').replace('href="check/#', 'href="../check/#')
     for a, b in (('</head>', '<meta name="robots" content="noindex">\n</head>'), ('<title>幻想シアターの支度', '<title>確認用：幻想シアターの支度'),
-                 ('<main', '<p style="margin:0 0 16px;padding:10px 12px;border-radius:4px;text-align:center;font-size:12px;line-height:1.6;color:#1c2740;background:#b6c6e2">新しい判定の確認用ページです。この端末に取り込んだ、あなたの手持ちで計算します。<br><a href="../" style="color:inherit">いまのシアターへ</a></p>\n<main')):
+                 ('<main', '<p style="margin:0 0 16px;padding:10px 12px;border-radius:4px;text-align:center;font-size:12px;line-height:1.6;color:#1c2740;background:#b6c6e2">新しい一覧の確認用ページです。この端末に取り込んだ、あなたの手持ちで計算します。<br><a href="../" style="color:inherit">いまのシアターへ</a></p>\n<main')):
         assert s.count(a) == 1, a
         s = s.replace(a, b)
     write(os.path.join(OUT, 'theater', 'next', 'index.html'), s)
