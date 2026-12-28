@@ -17,7 +17,7 @@ known = set(re.findall(r'"([^"]+)": \{"eff"', m.group(1)))
 bad = [n for n in season['opening'] + season['special'] if n not in known]
 assert not bad, 'season.json のキャラ名が builds.csv にない：' + '・'.join(bad)
 assert set(season['elements']) <= set('炎水風雷草氷岩'), season['elements']
-port = {v['name']: v['file'] for v in json.loads(rd(SRC, 'portraits', 'portraits.json')).values() if v.get('file')}
+port = {v['name']: [v['file'], round((v['bb'][0] + v['bb'][2]) / 2, 3), v['bb'][1]] for v in json.loads(rd(SRC, 'portraits', 'portraits.json')).values() if v.get('file')}
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
 def types_js():
@@ -42,6 +42,7 @@ def types_js():
         d = dict(name=t['name'], sup=int(t['role'] == B.D.SUP), eff=t['eff'] or '', use=u, set=t['set'].replace('＋', '+').split('+'), weapon=t['weapon'], base=t['base'], show=t['show'], buff=t['buff'], need=B.need_er(t) or 0,
                  ok=[[c(x) for x in v] for v in (t['sa'] + t['sa2'], t['go'], t['ci'])], main=[c(x) for x in m], roll={k: round(x * B.ROLL[k], 5) for k, x in n.items()}, st=t['st'])
         d['key'] = hashlib.sha1((dump({k: x for k, x in d.items() if k != 'use'}) + js).encode()).hexdigest()[:8]
+        if t['memo']: d['memo'] = t['memo']      # この計算のみなし。画面にそのまま出す
         if d['sup']: d['kqm'] = kqm[t['char']]      # KQMのチャージの表の写し。合否には使わず、そのまま見せる
         if farm:
             f = farm['types'].get(t['char'] + '｜' + t['name'], {})
@@ -61,11 +62,11 @@ def rank_js():
         out.append('\n'.join(L[hit[0]:i]))
     for h in ('const SUBS=', 'const FLAT=', 'const WEIGHT=', 'const ROLL=', 'const ELEMS=', 'const SLOTS=', 'const MAINS=', 'const DROP5=', 'const TIER=', 'function conv(', 'const TCONV=', 'const binom=',
               'function kDist(', 'function rvDist(', 'const MODEL_CACHE=', 'function model(', 'const MATCH_CACHE=', 'function matches(', 'function setKeyOf(', 'function effKeyOf(', 'function estPiece(', 'function exactPiece(',
-              'function charMainKeys(', 'function ageOf(', 'const STYPES=', 'function scoreType(', 'function pieceScore(', 'function charStats(', 'function fmtMonths('): grab(h)
+              'function charMainKeys(', 'function ageOf(', 'const STYPES=', 'function scoreType(', 'function pieceScore(', 'function charStats(', 'function fmtMonths(', 'const BOX_P4=', 'const PLAN_CACHE=', 'const tailArr=', 'function boxTail(', 'function boxPlan('): grab(h)
     bonus = re.search(r'SET_BONUS2=(\{.*?\})', card.replace('\r', ''), re.S).group(1)
     tiers = re.search(r'karat:\{name:.*?tiers:(\[\[.*?\]\])\}', card).group(1)
     return ("(()=>{ const LS=store.get('settings',null)||{}, S={p4:LS.p4||.2,runsPerDay:LS.runsPerDay||9,target:{}}, SET_BONUS2=" + dump(json.loads(bonus)) + ', TIERS=' + tiers + ";\n" + '\n'.join(out) +
-            "\nreturn { stats:charStats, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), ROLL, MAINS, SET_BONUS2, model }; })()").replace('</', '<\\/')
+            "\nreturn { stats:charStats, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), ROLL, MAINS, SET_BONUS2, model, box:boxPlan }; })()").replace('</', '<\\/')
 
 look = json.loads(rd(SRC, 'theater', 'look.json'))
 for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig')):
