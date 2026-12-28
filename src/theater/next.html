@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05060d">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../apple-touch-icon.png">
+<title>幻想シアターの支度</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Murecho:wght@400;700;800&display=swap">
+<style>
+/* 見た目は命ノ星座カード（src/lab.html の constellationCardSVG と #card2）にそろえる。
+   夜空・星・金の細い二重枠、行は細い罫、状態は行の角にかかる45°のリボン（破線＝まだ確かでない）、数はゲージで。 */
+:root{
+  color-scheme:dark;
+  --cream:#f3ead6; --ink:#e6dfcf; --ink2:#9aa6bb; --muted:#8a93a6;
+  --gold:#e9d39a; --gold-hi:#f6e2a8; --gold-2:#d9c48e;
+  --hair:rgba(201,185,143,.14); --edge:rgba(233,211,154,.38);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0; color:var(--ink); font:400 14px/1.6 Murecho,"M PLUS 1p","Hiragino Sans","Yu Gothic",system-ui,sans-serif; background:#05060d; min-height:100vh; -webkit-text-size-adjust:100%}
+#sky{position:fixed; inset:0; z-index:-1; background:radial-gradient(120% 80% at 30% 12%,#191a40 0%,#0b0e22 50%,#04050b 100%)}
+#sky svg{width:100%; height:100%; display:block}
+button,select{font:inherit; color:inherit}
+button{cursor:pointer; background:none; border:0; padding:0; text-align:inherit}
+:focus-visible{outline:2px solid var(--gold-hi); outline-offset:2px; border-radius:4px}
+a{color:var(--gold-hi); text-underline-offset:3px}
+.wrap{max-width:880px; margin:0 auto; padding:max(22px,env(safe-area-inset-top)) 16px 72px}
+
+header{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:16px}
+h1{margin:0; font-size:32px; line-height:1.2; font-weight:800; color:var(--cream)}
+h1 small{display:block; font-size:12px; font-weight:400; color:var(--ink2); margin-bottom:2px}
+.els{display:flex; gap:6px}
+.els img{width:30px; height:30px; display:block}
+
+.chip{display:inline-block; font-size:11px; font-weight:700; line-height:1; letter-spacing:.12em; color:#cfd4e6; padding:5px 8px 5px 10px; border-radius:4px; background:rgba(233,211,154,.05); box-shadow:inset 0 0 0 .8px var(--edge)}
+.num{font-variant-numeric:tabular-nums}
+
+/* カードの二重枠と四隅の菱形 */
+.frame{position:relative; border:1px solid rgba(233,211,154,.42); padding:20px 18px 16px; background:linear-gradient(115deg,rgba(25,26,64,.35),rgba(5,6,13,.25))}
+.frame::before{content:""; position:absolute; inset:4px; border:1px solid rgba(233,211,154,.14); pointer-events:none}
+.frame i{position:absolute; width:7px; height:7px; background:var(--gold); transform:rotate(45deg)}
+.frame i:nth-of-type(1){left:-4px; top:-4px}.frame i:nth-of-type(2){right:-4px; top:-4px}
+.frame i:nth-of-type(3){left:-4px; bottom:-4px}.frame i:nth-of-type(4){right:-4px; bottom:-4px}
+.sum{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.sum b{font-size:52px; line-height:1; font-weight:800; color:var(--gold-hi)}
+.sum b span,.plus span{font-size:.42em; font-weight:700; margin-left:2px}
+.sum .l{display:flex; align-items:baseline; gap:10px; color:var(--ink2)}
+.plus{color:#b6c6e2; font-size:26px; font-weight:700; line-height:1}
+.sum .r{display:flex; align-items:baseline; gap:8px; color:var(--ink2)}
+.gauge{display:block; width:100%; height:auto; margin-top:12px; overflow:visible}
+.say{margin:8px 0 0; color:var(--ink); text-wrap:pretty}
+.fresh{margin:10px 2px 0; font-size:12px; color:var(--muted)}
+
+section{margin-top:34px}
+.sh{display:flex; align-items:baseline; gap:10px; margin:0 0 4px}
+h2{margin:0; font-size:18px; font-weight:800; color:var(--cream)}
+.sh .num{color:var(--ink2); font-size:14px}
+.sh p{margin:0 0 0 auto; font-size:12px; color:var(--muted); text-align:right}
+
+.face{flex:none; border-radius:50%; background:#1c2140 center/cover; display:inline-grid; place-items:center; color:var(--ink2); box-shadow:inset 0 0 0 1px rgba(233,211,154,.2)}
+
+/* 持ってくれば出せる：カードの部位の行の形 */
+.rows{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); gap:0 28px}
+.row{border-bottom:1px solid var(--hair); padding-bottom:12px}
+.rh{position:relative; display:flex; align-items:center; gap:12px; width:100%; height:72px; padding-right:104px}
+.rh .face{width:50px; height:50px}
+.rh .nm{display:flex; align-items:center; gap:6px; font-size:18px; font-weight:800; line-height:1.25; color:var(--cream)}
+.rh .nm img{width:18px; height:18px}
+.rh .st{display:block; font-size:12px; line-height:1.35; color:var(--ink2)}
+.rib{position:absolute; right:0; top:4px; width:110px; height:68px; pointer-events:none}
+.take{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:6px 10px}
+.take li{display:flex; align-items:center; gap:6px; min-width:0; line-height:1.25}
+.take .rel{width:34px; height:34px; flex:none; object-fit:contain}
+.take .face{width:24px; height:24px; font-size:11px}
+.take .sl{font-size:11px; color:var(--ink2); flex:none; width:1.1em}
+.take .who{color:var(--ink); font-weight:700; font-size:13px; min-width:0; overflow-wrap:anywhere}
+.take .who.bag{color:var(--gold-2)}
+.clash{margin:8px 0 0; font-size:12px; line-height:1.5; color:var(--gold-2)}
+
+/* 出せる・それ以外：顔を並べて一目で */
+.tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:8px}
+.tile{position:relative; display:block; width:100%; height:100%; padding:12px 6px 10px; text-align:center; border-radius:0 0 7px 0; background:linear-gradient(140deg,rgba(255,255,255,.015),rgba(233,211,154,.05)); box-shadow:inset 0 0 0 1px var(--hair)}
+.tile .face{width:56px; height:56px}
+.tile .nm{display:block; margin-top:6px; font-size:13px; font-weight:700; line-height:1.3; color:var(--cream)}
+.tile .sub{display:block; font-size:11px; line-height:1.4; color:var(--muted)}
+.pc b{color:var(--gold-hi); font-weight:800; font-size:14px} .dim .pc b{color:var(--ink2)}
+.cmp{display:flex; flex-wrap:wrap; gap:0 18px; margin:8px 0 0; font-size:13px; color:var(--ink2)}
+.tile .rib{width:40px; height:40px; top:auto; bottom:0}
+.gh{margin:14px 2px 0; font-size:13px; font-weight:700; color:var(--gold-2)} .gh small{margin-left:8px; font-size:11px; font-weight:400; color:var(--muted)}
+.sup{display:inline-block; margin-top:3px; padding:0 6px; border-radius:3px; box-shadow:inset 0 0 0 1px var(--edge); font-size:11px; line-height:18px; font-style:normal; color:var(--gold-2)}
+.job{margin:10px 0 12px; padding:10px 12px; box-shadow:inset 0 0 0 1px var(--edge); border-radius:4px; font-size:13px; color:var(--ink)} .job h3{margin:0 0 6px; font-size:13px; font-weight:700; color:var(--gold-2)} .job small{display:block; font-size:11px; line-height:1.5; font-weight:400; color:var(--ink2)}
+.ln{display:flex; justify-content:space-between; align-items:center; gap:12px; padding:7px 0; border-top:1px solid var(--hair)} .ln b{font-size:17px; color:var(--gold-hi)} .ln b.ng{color:#f0a48c} .ln b.info{color:var(--ink)}
+.er{width:100%; margin:2px 0 8px; border-collapse:collapse; font-size:11px; line-height:1.4; font-variant-numeric:tabular-nums} .er caption{padding:4px 0 2px; text-align:left; color:var(--gold-2)} .er th,.er td{padding:5px 4px; border-top:1px solid var(--hair); font-weight:400; text-align:center; color:var(--ink2)} .er th[scope=row]{padding-left:0; text-align:left} .er thead td,.er thead th{border-top:0; vertical-align:bottom}
+.er td{white-space:nowrap} .er td.h2{color:var(--gold-hi); font-weight:700} .er td.h1{color:var(--ink)} .er td i{margin-left:3px; font-style:normal}
+.nt{margin:0 0 6px; padding:0; font-size:11px; line-height:1.55; color:var(--muted)} ul.nt{padding-left:1.2em}
+.job details{margin:4px 0 0; border:0; border-top:1px solid var(--hair)} .job summary{padding:12px 0; font-size:12px; color:var(--ink2)}
+.dia{display:flex; justify-content:center; gap:7px; height:8px; margin-top:5px}
+.dia u,.lg u{width:6px; height:6px; transform:rotate(45deg); box-shadow:inset 0 0 0 1px rgba(233,211,154,.5); display:inline-block}
+.dia u.on,.lg u{background:var(--gold); box-shadow:none}
+.lg u{margin:0 5px 1px 2px}
+.dim .tile{background:none} .dim .face{filter:saturate(.35) brightness(.72)} .dim .nm{color:var(--ink2); font-weight:400}
+
+details{margin-top:34px; border-top:1px solid var(--hair); border-bottom:1px solid var(--hair)}
+summary{cursor:pointer; padding:14px 2px; font-weight:700; color:var(--gold-2)}
+.set{padding:0 2px 18px; display:grid; gap:18px}
+.set h3{margin:0 0 6px; font-size:12px; font-weight:400; color:var(--ink2)}
+.pick{display:flex; flex-wrap:wrap; gap:8px}
+.pk{display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:4px 12px; border-radius:4px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); color:var(--ink2)}
+.pk img{width:22px; height:22px; opacity:.45}
+.pk[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--edge); background:rgba(233,211,154,.07); color:var(--gold-hi); font-weight:700} .pk[aria-pressed=true] img{opacity:1}
+select{min-height:40px; padding:4px 10px; border-radius:4px; border:1px solid rgba(255,255,255,.14); background:#0b0e22; color:var(--ink2); font-size:16px}
+.how{color:var(--ink2); font-size:13px} .how p{margin:0 0 8px} .how b{color:var(--ink)}
+
+dialog{width:min(100vw,560px); max-width:none; max-height:92dvh; margin:auto auto 0; padding:0; color:inherit; border:1px solid rgba(233,211,154,.42); border-bottom:0; background:linear-gradient(180deg,#14163a,#080a18 60%); overflow:auto}
+dialog::backdrop{background:rgba(3,4,10,.72)}
+@media (min-width:640px){ dialog{margin:auto; border-bottom:1px solid rgba(233,211,154,.42)} }
+.pt{position:relative; height:190px; overflow:hidden}
+.pt img.art{position:absolute; left:50%; top:0; height:250px; transform:translateX(-50%); -webkit-mask:linear-gradient(#000 45%,transparent 76%); mask:linear-gradient(#000 45%,transparent 76%)}
+.pt .nm{position:absolute; left:20px; bottom:6px; display:flex; align-items:center; gap:8px; font-size:28px; font-weight:800; line-height:1.2; color:var(--cream); text-shadow:0 0 6px #05060d,0 0 3px #05060d}
+.pt .nm img{width:28px; height:28px}
+.x{position:absolute; right:8px; top:8px; width:44px; height:44px; display:grid; place-items:center}
+.x::before,.x::after{content:""; grid-area:1/1; width:18px; height:1.5px; background:var(--cream); transform:rotate(45deg)} .x::after{transform:rotate(-45deg)}
+.db{padding:4px 20px max(24px,env(safe-area-inset-bottom))}
+.ty{margin:0; font-weight:700; color:var(--gold-2)} .ty small{display:block; font-size:12px; font-weight:400; color:var(--ink2)}
+.db .say{margin:0 0 6px}
+.eq{list-style:none; margin:0 0 18px; padding:0}
+.eq li{display:grid; grid-template-columns:40px 1fr auto; gap:0 10px; align-items:center; min-height:54px; padding:6px 0; border-bottom:1px solid var(--hair)}
+.eq .rel{width:38px; height:38px; object-fit:contain}
+.eq small{display:block; font-size:11px; line-height:1.4; color:var(--ink2)}
+.eq b{font-weight:700; color:var(--ink); line-height:1.35}
+.eq .fr{display:flex; align-items:center; gap:6px; font-size:12px; color:#b6c6e2; max-width:9.5em}
+.eq .fr .face{width:26px; height:26px; font-size:11px}
+.act{display:flex; flex-wrap:wrap; gap:8px} .act .pk{min-height:44px}
+.act .off{margin-left:auto}
+.empty{margin-top:8px} .empty h2{margin-bottom:8px} .empty p{margin:0 0 12px; max-width:36em}
+.btn{display:inline-block; padding:10px 18px; border-radius:4px; font-weight:700; text-decoration:none; color:var(--gold-hi); background:rgba(233,211,154,.09); box-shadow:inset 0 0 0 1px var(--edge); margin:0 8px 8px 0}
+footer{margin-top:28px; font-size:12px; color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<div class="wrap">
+  <header><h1><small>幻想シアターの支度</small><span id="title"></span></h1><div class="els" id="els"></div></header>
+  <main id="main"></main>
+  <footer>非公式のファンツールです（HoYoverse とは関係ありません）<br><a href="../">命ノ星座カードへ</a></footer>
+</div>
+<dialog id="dlg" aria-labelledby="dnm"></dialog>
+<script>
+'use strict';
+const GOOD_NAMES={"chars": {"KamisatoAyaka": "神里綾華", "Jean": "ジン", "TravelerM": "空", "Lisa": "リサ", "TravelerF": "蛍", "Barbara": "バーバラ", "Kaeya": "ガイア", "Diluc": "ディルック", "Razor": "レザー", "Amber": "アンバー", "Venti": "ウェンティ", "Xiangling": "香菱", "Beidou": "北斗", "Xingqiu": "行秋", "Xiao": "魈", "Ningguang": "凝光", "Klee": "クレー", "Zhongli": "鍾離", "Fischl": "フィッシュル", "Bennett": "ベネット", "Tartaglia": "タルタリヤ", "Noelle": "ノエル", "Qiqi": "七七", "Chongyun": "重雲", "Ganyu": "甘雨", "Albedo": "アルベド", "Diona": "ディオナ", "Mona": "モナ", "Keqing": "刻晴", "Sucrose": "スクロース", "Xinyan": "辛炎", "Rosaria": "ロサリア", "HuTao": "胡桃", "KaedeharaKazuha": "楓原万葉", "Yanfei": "煙緋", "Yoimiya": "宵宮", "Thoma": "トーマ", "Eula": "エウルア", "RaidenShogun": "雷電将軍", "Sayu": "早柚", "SangonomiyaKokomi": "珊瑚宮心海", "Gorou": "ゴロー", "KujouSara": "九条裟羅", "AratakiItto": "荒瀧一斗", "YaeMiko": "八重神子", "ShikanoinHeizou": "鹿野院平蔵", "Yelan": "夜蘭", "Kirara": "綺良々", "Aloy": "アーロイ", "Shenhe": "申鶴", "YunJin": "雲菫", "KukiShinobu": "久岐忍", "KamisatoAyato": "神里綾人", "Collei": "コレイ", "Dori": "ドリー", "Tighnari": "ティナリ", "Nilou": "ニィロウ", "Cyno": "セノ", "Candace": "キャンディス", "Nahida": "ナヒーダ", "Layla": "レイラ", "Wanderer": "放浪者", "Faruzan": "ファルザン", "Yaoyao": "ヨォーヨ", "Alhaitham": "アルハイゼン", "Dehya": "ディシア", "Mika": "ミカ", "Kaveh": "カーヴェ", "Baizhu": "白朮", "Lynette": "リネット", "Lyney": "リネ", "Freminet": "フレミネ", "Wriothesley": "リオセスリ", "Neuvillette": "ヌヴィレット", "Charlotte": "シャルロット", "Furina": "フリーナ", "Chevreuse": "シュヴルーズ", "Navia": "ナヴィア", "Gaming": "嘉明", "Xianyun": "閑雲", "Chiori": "千織", "Sigewinne": "シグウィン", "Arlecchino": "アルレッキーノ", "Sethos": "セトス", "Clorinde": "クロリンデ", "Emilie": "エミリエ", "Kachina": "カチーナ", "Kinich": "キィニチ", "Mualani": "ムアラニ", "Xilonen": "シロネン", "Chasca": "チャスカ", "Ororon": "オロルン", "Mavuika": "マーヴィカ", "Citlali": "シトラリ", "LanYan": "藍硯", "YumemizukiMizuki": "夢見月瑞希", "Iansan": "イアンサ", "Varesa": "ヴァレサ", "Escoffier": "エスコフィエ", "Ifa": "イファ", "Skirk": "スカーク", "Dahlia": "ダリア", "Ineffa": "イネファ", "Lauma": "ラウマ", "Flins": "フリンズ", "Aino": "アイノ", "Nefer": "ネフェル", "Durin": "ドゥリン", "Jahoda": "ヤフォダ", "Columbina": "コロンビーナ", "Zibai": "兹白", "Illuga": "イルーガ", "Varka": "ファルカ", "Lohen": "ローエン", "Linnea": "リンネア", "Nicole": "ニコ", "Prune": "プルーネ", "Sandrone": "サンドローネ", "Vodyanitsa": "ヴォジャニーツァ", "Vesna": "ヴェスナ", "Alyosha": "アリョーシャ", "Odette": "オデット", "TravelerAnemoF": "蛍 (風)", "TravelerGeoF": "蛍 (岩元素)", "TravelerElectroF": "蛍 (雷)", "TravelerDendroF": "蛍 (草元素)", "TravelerHydroF": "蛍 (水元素)", "TravelerPyroF": "蛍 (炎)", "TravelerCryoF": "蛍 (氷)", "TravelerAnemoM": "空 (風)", "TravelerGeoM": "空 (岩元素)", "TravelerElectroM": "空 (雷)", "TravelerDendroM": "空 (草元素)", "TravelerHydroM": "空 (水元素)", "TravelerPyroM": "空 (炎)", "TravelerCryoM": "空 (氷)", "Somnia": "Somnia"}, "sets": {"ResolutionOfSojourner": "旅人の心", "BraveHeart": "勇士の心", "DefendersWill": "守護の心", "TinyMiracle": "奇跡", "Berserker": "狂戦士", "MartialArtist": "武人", "Instructor": "教官", "Gambler": "博徒", "TheExile": "亡命者", "Adventurer": "冒険者", "LuckyDog": "幸運", "Scholar": "学者", "TravelingDoctor": "医者", "BlizzardStrayer": "氷風を彷徨う勇士", "Thundersoother": "雷を鎮める尊者", "Lavawalker": "烈火を渡る賢者", "MaidenBeloved": "愛される少女", "GladiatorsFinale": "剣闘士のフィナーレ", "ViridescentVenerer": "翠緑の影", "WanderersTroupe": "大地を流浪する楽団", "ThunderingFury": "雷のような怒り", "CrimsonWitchOfFlames": "燃え盛る炎の魔女", "NoblesseOblige": "旧貴族のしつけ", "BloodstainedChivalry": "血染めの騎士道", "PrayersForIllumination": "火祭りの人", "PrayersForDestiny": "水祭りの人", "PrayersForWisdom": "雷祭りの人", "PrayersToSpringtime": "氷祭りの人", "ArchaicPetra": "悠久の磐岩", "RetracingBolide": "逆飛びの流星", "HeartOfDepth": "沈淪の心", "TenacityOfTheMillelith": "千岩牢固", "PaleFlame": "蒼白の炎", "ShimenawasReminiscence": "追憶のしめ縄", "EmblemOfSeveredFate": "絶縁の旗印", "HuskOfOpulentDreams": "華館夢醒形骸記", "OceanHuedClam": "海染硨磲", "VermillionHereafter": "辰砂往生録", "EchoesOfAnOffering": "来歆の余響", "DeepwoodMemories": "深林の記憶", "GildedDreams": "金メッキの夢", "DesertPavilionChronicle": "砂上の楼閣の史話", "FlowerOfParadiseLost": "楽園の絶花", "NymphsDream": "水仙の夢", "VourukashasGlow": "花海甘露の光", "MarechausseeHunter": "ファントムハンター", "GoldenTroupe": "黄金の劇団", "SongOfDaysPast": "在りし日の歌", "NighttimeWhispersInTheEchoingWoods": "残響の森で囁かれる夜話", "FragmentOfHarmonicWhimsy": "諧律奇想の断章", "UnfinishedReverie": "遂げられなかった想い", "ScrollOfTheHeroOfCinderCity": "灰燼の都に立つ英雄の絵巻", "ObsidianCodex": "黒曜の秘典", "LongNightsOath": "長き夜の誓い", "FinaleOfTheDeepGalleries": "深廊の終曲", "NightOfTheSkysUnveiling": "天穹の顕現せし夜", "SilkenMoonsSerenade": "月を紡ぐ夜の歌", "AubadeOfMorningstarAndMoon": "暁の星と月の歌", "ADayCarvedFromRisingWinds": "風立ちの日", "CelestialGift": "天からの贈り物", "DisenchantmentInDeepShadow": "影に沈む幻", "ScarletProof": "紅血の証", "HeartOfTheFurnace": "炉炎溶錬の心"}}, BUILDS={"神里綾華": {"eff": ["CR", "CD", "ATK%"], "sets": [["氷風を彷徨う勇士"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_氷"], "circlet": ["CR"]}, "p41": false, "ok": false}, "ジン": {"eff": ["CR", "ER", "ATK%"], "sets": [["翠緑の影"]], "main": {"sands": ["EM"], "goblet": ["ATK%"], "circlet": []}, "p41": false, "ok": true}, "リサ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": ["DMG_雷"], "circlet": []}, "p41": false, "ok": true}, "バーバラ": {"eff": ["ER", "HP%"], "sets": [["愛される少女"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_水"], "circlet": ["HEAL"]}, "p41": false, "ok": true}, "ガイア": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": ["DMG_氷"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "ディルック": {"eff": ["CR", "CD", "ATK%"], "sets": [["燃え盛る炎の魔女"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_炎"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "レザー": {"eff": ["CR", "CD", "ATK"], "sets": [["風立ちの日", "どれでも"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_雷"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "アンバー": {"eff": ["CR", "CD", "ATK%"], "sets": [["大地を流浪する楽団"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_炎"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "ウェンティ": {"eff": ["CR", "CD", "ATK", "ATK%"], "sets": [["風立ちの日"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_風"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "香菱": {"eff": ["CR", "CD", "ER", "ATK%"], "sets": [["絶縁の旗印"]], "main": {"sands": ["ER"], "goblet": ["DMG_炎"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "北斗": {"eff": ["CR", "CD", "ER", "ATK%"], "sets": [["炉炎溶錬の心"]], "main": {"sands": ["ATK%", "ER"], "goblet": ["DMG_雷"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "行秋": {"eff": ["CR", "CD", "ER", "ATK%"], "sets": [["絶縁の旗印"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_水"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "魈": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": ["ATK%"], "goblet": ["DMG_風"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "凝光": {"eff": ["CR", "CD", "ATK%"], "sets": [["残響の森で囁かれる夜話"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_岩"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "クレー": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": ["ATK%"], "goblet": ["DMG_炎"], "circlet": ["CR", "CD"]}, "p41": false, "ok": true}, "鍾離": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "フィッシュル": {"eff": ["CR", "CD", "ATK%"], "sets": [["天からの贈り物"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_雷"], "circlet": ["CR"]}, "p41": false, "ok": false}, "ベネット": {"eff": ["ER", "HP%"], "sets": [["旧貴族のしつけ"]], "main": {"sands": ["ER"], "goblet": [], "circlet": ["HEAL"]}, "p41": false, "ok": false}, "タルタリヤ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "ノエル": {"eff": ["CR", "CD", "DEF%"], "sets": [["華館夢醒形骸記"]], "main": {"sands": ["DEF%"], "goblet": ["DMG_岩"], "circlet": ["CD"]}, "p41": false, "ok": false}, "七七": {"eff": ["CR", "CD", "HP%", "ATK%"], "sets": [["月を紡ぐ夜の歌", "海染硨磲"]], "main": {"sands": ["HP%"], "goblet": ["ATK%"], "circlet": ["HEAL"]}, "p41": false, "ok": false}, "重雲": {"eff": ["CR", "CD", "ATK%"], "sets": [["影に沈む幻", "どれでも"]], "main": {"sands": ["ATK%"], "goblet": [], "circlet": ["CR"]}, "p41": false, "ok": false}, "甘雨": {"eff": ["CR", "CD", "ATK%"], "sets": [["大地を流浪する楽団"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_氷"], "circlet": ["CR"]}, "p41": false, "ok": false}, "アルベド": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "ディオナ": {"eff": ["ER", "HP%"], "sets": [["千岩牢固"]], "main": {"sands": ["ER"], "goblet": ["HP%"], "circlet": ["HP%"]}, "p41": false, "ok": false}, "モナ": {"eff": ["CR", "CD", "ER"], "sets": [["天からの贈り物"]], "main": {"sands": ["ER"], "goblet": ["DMG_水"], "circlet": ["CR"]}, "p41": false, "ok": false}, "刻晴": {"eff": ["CR", "CD", "ATK%"], "sets": [["剣闘士のフィナーレ"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_雷"], "circlet": []}, "p41": false, "ok": false}, "スクロース": {"eff": ["CR", "CD", "EM"], "sets": [["翠緑の影"]], "main": {"sands": ["EM"], "goblet": ["DMG_風"], "circlet": ["CR"]}, "p41": false, "ok": false}, "辛炎": {"eff": ["CR", "CD"], "sets": [["蒼白の炎", "どれでも"]], "main": {"sands": [], "goblet": [], "circlet": ["CD"]}, "p41": false, "ok": false}, "ロサリア": {"eff": ["CR", "CD"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": ["CR"]}, "p41": false, "ok": false}, "胡桃": {"eff": ["CR", "CD", "HP%"], "sets": [["燃え盛る炎の魔女"]], "main": {"sands": ["HP%"], "goblet": ["DMG_炎"], "circlet": ["CR"]}, "p41": false, "ok": false}, "楓原万葉": {"eff": ["EM"], "sets": [["翠緑の影"]], "main": {"sands": ["EM"], "goblet": ["EM"], "circlet": ["EM"]}, "p41": false, "ok": false}, "煙緋": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "宵宮": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "トーマ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "エウルア": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "雷電将軍": {"eff": ["CR", "CD", "ER"], "sets": [["絶縁の旗印"]], "main": {"sands": ["ER"], "goblet": ["DMG_雷"], "circlet": ["CR"]}, "p41": false, "ok": false}, "早柚": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "珊瑚宮心海": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "ゴロー": {"eff": ["DEF%"], "sets": [["華館夢醒形骸記"]], "main": {"sands": ["DEF%"], "goblet": ["DEF%"], "circlet": ["DEF%"]}, "p41": false, "ok": false}, "九条裟羅": {"eff": ["CR", "CD", "ATK%"], "sets": [["絶縁の旗印"]], "main": {"sands": ["ATK%"], "goblet": [], "circlet": ["CD"]}, "p41": false, "ok": false}, "荒瀧一斗": {"eff": ["CR", "CD", "DEF%"], "sets": [["華館夢醒形骸記"]], "main": {"sands": ["DEF%"], "goblet": ["DMG_岩"], "circlet": ["CD"]}, "p41": false, "ok": false}, "八重神子": {"eff": ["CR", "CD", "ATK%"], "sets": [["影に沈む幻"]], "main": {"sands": ["ATK%"], "goblet": ["ATK%"], "circlet": ["CD"]}, "p41": false, "ok": false}, "鹿野院平蔵": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "夜蘭": {"eff": ["CR", "CD"], "sets": [["絶縁の旗印", "どれでも"]], "main": {"sands": [], "goblet": ["DMG_水"], "circlet": ["CD"]}, "p41": false, "ok": false}, "綺良々": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "アーロイ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "申鶴": {"eff": ["CR", "CD", "ATK%"], "sets": [["追憶のしめ縄", "剣闘士のフィナーレ"]], "main": {"sands": ["ATK%"], "goblet": ["ATK%"], "circlet": ["ATK%"]}, "p41": false, "ok": false}, "雲菫": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "久岐忍": {"eff": ["EM"], "sets": [["金メッキの夢", "どれでも"]], "main": {"sands": ["EM"], "goblet": [], "circlet": ["EM"]}, "p41": false, "ok": false}, "神里綾人": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "コレイ": {"eff": ["CR", "CD", "EM"], "sets": [["金メッキの夢"]], "main": {"sands": ["EM"], "goblet": ["DMG_草"], "circlet": ["CR"]}, "p41": false, "ok": false}, "ドリー": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "ティナリ": {"eff": ["CR", "CD", "EM"], "sets": [["大地を流浪する楽団"]], "main": {"sands": ["EM"], "goblet": ["DMG_草"], "circlet": ["CR"]}, "p41": false, "ok": false}, "ニィロウ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "セノ": {"eff": ["CR", "CD", "EM"], "sets": [["金メッキの夢"], ["影に沈む幻"]], "main": {"sands": ["EM"], "goblet": ["DMG_雷"], "circlet": ["CD"]}, "p41": false, "ok": false}, "キャンディス": {"eff": ["ER", "HP%"], "sets": [["旧貴族のしつけ"]], "main": {"sands": ["ER"], "goblet": ["HP%"], "circlet": ["HP%"]}, "p41": false, "ok": false}, "ナヒーダ": {"eff": ["CR", "CD", "EM"], "sets": [["深林の記憶"]], "main": {"sands": ["EM"], "goblet": ["EM"], "circlet": ["EM"]}, "p41": false, "ok": false}, "レイラ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "放浪者": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "ファルザン": {"eff": ["CR", "CD", "ER"], "sets": [["翠緑の影"]], "main": {"sands": ["ER"], "goblet": ["DMG_風"], "circlet": ["CR"]}, "p41": false, "ok": false}, "ヨォーヨ": {"eff": ["ATK%"], "sets": [], "main": {"sands": ["ATK%"], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "アルハイゼン": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "ディシア": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "ミカ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "カーヴェ": {"eff": ["CR", "CD", "EM"], "sets": [["金メッキの夢"]], "main": {"sands": ["EM"], "goblet": ["EM"], "circlet": ["CR"]}, "p41": false, "ok": false}, "白朮": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "リネット": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "リネ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "フレミネ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "リオセスリ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "ヌヴィレット": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "シャルロット": {"eff": ["ATK%"], "sets": [["旧貴族のしつけ"]], "main": {"sands": ["ATK%"], "goblet": ["ATK%"], "circlet": ["HEAL"]}, "p41": false, "ok": false}, "フリーナ": {"eff": ["CR", "CD", "HP%"], "sets": [["黄金の劇団"]], "main": {"sands": ["HP%"], "goblet": ["DMG_水"], "circlet": ["CD"]}, "p41": false, "ok": false}, "シュヴルーズ": {"eff": ["CR", "CD", "HP%"], "sets": [["旧貴族のしつけ", "どれでも"]], "main": {"sands": ["HP%"], "goblet": ["HP%"], "circlet": []}, "p41": false, "ok": false}, "ナヴィア": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "嘉明": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "閑雲": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "千織": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "シグウィン": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "アルレッキーノ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "セトス": {"eff": ["CR", "CD", "EM", "ATK%"], "sets": [["大地を流浪する楽団"]], "main": {"sands": ["EM"], "goblet": ["ATK%"], "circlet": ["CD"]}, "p41": false, "ok": false}, "クロリンデ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "エミリエ": {"eff": ["CR", "CD", "ATK%"], "sets": [["深林の記憶"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_草"], "circlet": []}, "p41": false, "ok": false}, "カチーナ": {"eff": ["CR", "CD", "ATK%"], "sets": [["灰燼の都に立つ英雄の絵巻"]], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": true}, "キィニチ": {"eff": ["CR", "CD", "ATK%"], "sets": [["黒曜の秘典"]], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": true}, "ムアラニ": {"eff": ["CR", "CD", "ATK%"], "sets": [["黒曜の秘典"]], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": true}, "シロネン": {"eff": ["CR", "DEF%"], "sets": [["灰燼の都に立つ英雄の絵巻"]], "main": {"sands": [], "goblet": [], "circlet": ["DEF%"]}, "p41": false, "ok": true}, "チャスカ": {"eff": ["CR", "CD", "ATK%"], "sets": [["黒曜の秘典"]], "main": {"sands": ["ATK%"], "goblet": ["ATK%"], "circlet": ["CD"]}, "p41": false, "ok": false}, "オロルン": {"eff": ["CR", "CD", "ATK%"], "sets": [["灰燼の都に立つ英雄の絵巻"]], "main": {"sands": ["ATK%"], "goblet": [], "circlet": ["CR"]}, "p41": false, "ok": false}, "マーヴィカ": {"eff": ["CR", "CD", "EM"], "sets": [["黒曜の秘典"]], "main": {"sands": ["EM"], "goblet": ["DMG_炎"], "circlet": ["CD"]}, "p41": false, "ok": false}, "シトラリ": {"eff": ["CR", "CD", "ER", "EM"], "sets": [["灰燼の都に立つ英雄の絵巻"]], "main": {"sands": ["ER"], "goblet": ["EM"], "circlet": ["EM"]}, "p41": false, "ok": false}, "藍硯": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "夢見月瑞希": {"eff": ["CR", "CD", "EM"], "sets": [["紅血の証"]], "main": {"sands": ["EM"], "goblet": ["EM"], "circlet": ["CR"]}, "p41": false, "ok": false}, "イアンサ": {"eff": ["CR", "ER"], "sets": [["灰燼の都に立つ英雄の絵巻"]], "main": {"sands": ["ER"], "goblet": ["ATK%"], "circlet": ["ATK%"]}, "p41": false, "ok": true}, "ヴァレサ": {"eff": ["CR", "CD", "ATK%"], "sets": [["黒曜の秘典"]], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": true}, "エスコフィエ": {"eff": ["CR", "CD", "ER"], "sets": [["黄金の劇団"]], "main": {"sands": ["ER"], "goblet": ["DMG_氷"], "circlet": []}, "p41": false, "ok": false}, "イファ": {"eff": ["CR", "CD", "ATK%"], "sets": [["灰燼の都に立つ英雄の絵巻"]], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": true}, "スカーク": {"eff": ["CR", "CD", "ATK%"], "sets": [["深廊の終曲"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_氷"], "circlet": ["CD"]}, "p41": false, "ok": false}, "ダリア": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "イネファ": {"eff": ["CR", "CD", "ATK%"], "sets": [["暁の星と月の歌"]], "main": {"sands": ["ATK%"], "goblet": ["ATK%"], "circlet": ["CD"]}, "p41": false, "ok": false}, "ラウマ": {"eff": ["CR", "CD", "EM"], "sets": [["月を紡ぐ夜の歌"]], "main": {"sands": ["EM"], "goblet": ["EM"], "circlet": ["EM"]}, "p41": false, "ok": false}, "フリンズ": {"eff": ["CR", "CD", "ATK%", "EM"], "sets": [["天穹の顕現せし夜"]], "main": {"sands": ["ATK%"], "goblet": ["ATK%"], "circlet": ["CD"]}, "p41": false, "ok": true}, "アイノ": {"eff": ["CR", "ER", "EM"], "sets": [["月を紡ぐ夜の歌"]], "main": {"sands": ["ER"], "goblet": ["EM"], "circlet": ["CR"]}, "p41": false, "ok": true}, "ネフェル": {"eff": ["CR", "CD", "EM"], "sets": [["天穹の顕現せし夜"]], "main": {"sands": ["EM"], "goblet": ["EM"], "circlet": ["CR"]}, "p41": false, "ok": false}, "ドゥリン": {"eff": ["CR", "CD", "ATK%"], "sets": [["風立ちの日"]], "main": {"sands": ["ATK%"], "goblet": ["DMG_炎"], "circlet": ["CR"]}, "p41": false, "ok": false}, "ヤフォダ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "コロンビーナ": {"eff": ["CR", "CD", "HP%"], "sets": [["暁の星と月の歌"]], "main": {"sands": ["HP%"], "goblet": ["HP%"], "circlet": ["CR"]}, "p41": false, "ok": false}, "兹白": {"eff": ["CR", "CD", "DEF%", "EM"], "sets": [["天穹の顕現せし夜"]], "main": {"sands": ["DEF%"], "goblet": ["DEF%"], "circlet": ["CR"]}, "p41": false, "ok": true}, "イルーガ": {"eff": ["CR", "ER", "EM"], "sets": [], "main": {"sands": ["EM"], "goblet": [], "circlet": []}, "p41": false, "ok": true}, "ファルカ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "ローエン": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "リンネア": {"eff": ["CR", "CD", "DEF%"], "sets": [["暁の星と月の歌"]], "main": {"sands": ["DEF%"], "goblet": ["DEF%"], "circlet": ["CR"]}, "p41": false, "ok": false}, "ニコ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "プルーネ": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "サンドローネ": {"eff": ["CR", "CD", "ATK%", "EM"], "sets": [["影に沈む幻"]], "main": {"sands": ["ATK%"], "goblet": ["ATK%"], "circlet": ["CR"]}, "p41": false, "ok": true}, "ヴォジャニーツァ": {"eff": ["HP%"], "sets": [["千岩牢固"]], "main": {"sands": ["HP%"], "goblet": ["HP%"], "circlet": ["HP%"]}, "p41": false, "ok": false}, "ヴェスナ": {"eff": ["CR", "CD", "ATK%", "EM"], "sets": [["紅血の証"]], "main": {"sands": ["ATK%"], "goblet": ["ATK%"], "circlet": ["CR"]}, "p41": false, "ok": true}, "アリョーシャ": {"eff": ["CR", "CD", "ATK%"], "sets": [["炉炎溶錬の心"]], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": true}, "オデット": {"eff": ["CR", "CD", "ATK%", "EM"], "sets": [["炉炎溶錬の心"]], "main": {"sands": ["ATK%"], "goblet": ["ATK%"], "circlet": ["CR"]}, "p41": false, "ok": true}, "Somnia": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}, "旅人": {"eff": ["CR", "CD", "ATK%"], "sets": [], "main": {"sands": [], "goblet": [], "circlet": []}, "p41": false, "ok": false}}, ICONS={
+"アイノ": "Aino.webp",
+"アリョーシャ": "Alyosha.webp",
+"アルハイゼン": "Alhatham.webp",
+"アルベド": "Albedo.webp",
+"アルレッキーノ": "Arlecchino.webp",
+"アンバー": "Ambor.webp",
+"アーロイ": "Aloy.webp",
+"イアンサ": "Iansan.webp",
+"イネファ": "Ineffa.webp",
+"イファ": "Ifa.webp",
+"イルーガ": "Illuga.webp",
+"ウェンティ": "Venti.webp",
+"エウルア": "Eula.webp",
+"エスコフィエ": "Escoffier.webp",
+"エミリエ": "Emilie.webp",
+"オデット": "Odette.webp",
+"オロルン": "Olorun.webp",
+"カチーナ": "Kachina.webp",
+"カーヴェ": "Kaveh.webp",
+"ガイア": "Kaeya.webp",
+"キィニチ": "Kinich.webp",
+"キャンディス": "Candace.webp",
+"クレー": "Klee.webp",
+"クロリンデ": "Clorinde.webp",
+"コレイ": "Collei.webp",
+"コロンビーナ": "Columbina.webp",
+"ゴロー": "Gorou.webp",
+"シグウィン": "Sigewinne.webp",
+"シトラリ": "Citlali.webp",
+"シャルロット": "Charlotte.webp",
+"シュヴルーズ": "Chevreuse.webp",
+"シロネン": "Xilonen.webp",
+"ジン": "Qin.webp",
+"スカーク": "SkirkNew.webp",
+"スクロース": "Sucrose.webp",
+"セトス": "Sethos.webp",
+"セノ": "Cyno.webp",
+"タルタリヤ": "Tartaglia.webp",
+"ダリア": "Dahlia.webp",
+"チャスカ": "Chasca.webp",
+"ティナリ": "Tighnari.webp",
+"ディオナ": "Diona.webp",
+"ディシア": "Dehya.webp",
+"ディルック": "Diluc.webp",
+"トーマ": "Tohma.webp",
+"ドゥリン": "Durin.webp",
+"ドリー": "Dori.webp",
+"ナヒーダ": "Nahida.webp",
+"ナヴィア": "Navia.webp",
+"ニィロウ": "Nilou.webp",
+"ニコ": "Nicole.webp",
+"ヌヴィレット": "Neuvillette.webp",
+"ネフェル": "Nefer.webp",
+"ノエル": "Noel.webp",
+"バーバラ": "Barbara.webp",
+"ファルカ": "Varka.webp",
+"ファルザン": "Faruzan.webp",
+"フィッシュル": "Fischl.webp",
+"フリンズ": "Flins.webp",
+"フリーナ": "Furina.webp",
+"フレミネ": "Freminet.webp",
+"プルーネ": "Prune.webp",
+"ベネット": "Bennett.webp",
+"マーヴィカ": "Mavuika.webp",
+"ミカ": "Mika.webp",
+"ムアラニ": "Mualani.webp",
+"モナ": "Mona.webp",
+"ヤフォダ": "Jahoda.webp",
+"ヨォーヨ": "Yaoyao.webp",
+"ラウマ": "Lauma.webp",
+"リオセスリ": "Wriothesley.webp",
+"リサ": "Lisa.webp",
+"リネ": "Liney.webp",
+"リネット": "Linette.webp",
+"リンネア": "Linnea.webp",
+"レイラ": "Layla.webp",
+"レザー": "Razor.webp",
+"ロサリア": "Rosaria.webp",
+"ローエン": "Lohen.webp",
+"ヴァレサ": "Varesa.webp",
+"ヴェスナ": "Vesna.webp",
+"ヴォジャニーツァ": "Vodyanitsa.webp",
+"七七": "Qiqi.webp",
+"久岐忍": "Shinobu.webp",
+"九条裟羅": "Sara.webp",
+"八重神子": "Yae.webp",
+"兹白": "Zibai.webp",
+"凝光": "Ningguang.webp",
+"刻晴": "Keqing.webp",
+"北斗": "Beidou.webp",
+"千織": "Chiori.webp",
+"嘉明": "Gaming.webp",
+"夜蘭": "Yelan.webp",
+"夢見月瑞希": "Mizuki.webp",
+"宵宮": "Yoimiya.webp",
+"放浪者": "Wanderer.webp",
+"旅人": "PlayerBoy.webp",
+"早柚": "Sayu.webp",
+"楓原万葉": "Kazuha.webp",
+"煙緋": "Feiyan.webp",
+"珊瑚宮心海": "Kokomi.webp",
+"甘雨": "Ganyu.webp",
+"申鶴": "Shenhe.webp",
+"白朮": "Baizhuer.webp",
+"神里綾人": "Ayato.webp",
+"神里綾華": "Ayaka.webp",
+"綺良々": "Momoka.webp",
+"胡桃": "Hutao.webp",
+"荒瀧一斗": "Itto.webp",
+"藍硯": "Lanyan.webp",
+"行秋": "Xingqiu.webp",
+"辛炎": "Xinyan.webp",
+"重雲": "Chongyun.webp",
+"鍾離": "Zhongli.webp",
+"閑雲": "Liuyun.webp",
+"雲菫": "Yunjin.webp",
+"雷電将軍": "Shougun.webp",
+"香菱": "Xiangling.webp",
+"魈": "Xiao.webp",
+"鹿野院平蔵": "Heizo.webp"
+}, RELICS={
+"ファントムハンター": "15031",
+"剣闘士のフィナーレ": "15001",
+"千岩牢固": "15017",
+"在りし日の歌": "15033",
+"大地を流浪する楽団": "15003",
+"天からの贈り物": "15045",
+"天穹の顕現せし夜": "15041",
+"影に沈む幻": "15046",
+"悠久の磐岩": "15014",
+"愛される少女": "14004",
+"旧貴族のしつけ": "15007",
+"暁の星と月の歌": "15043",
+"月を紡ぐ夜の歌": "15042",
+"来歆の余響": "15024",
+"楽園の絶花": "15028",
+"残響の森で囁かれる夜話": "15034",
+"水仙の夢": "15029",
+"氷風を彷徨う勇士": "14001",
+"沈淪の心": "15016",
+"海染硨磲": "15022",
+"深廊の終曲": "15040",
+"深林の記憶": "15025",
+"灰燼の都に立つ英雄の絵巻": "15037",
+"炉炎溶錬の心": "15048",
+"烈火を渡る賢者": "14003",
+"燃え盛る炎の魔女": "15006",
+"砂上の楼閣の史話": "15027",
+"紅血の証": "15047",
+"絶縁の旗印": "15020",
+"翠緑の影": "15002",
+"花海甘露の光": "15030",
+"華館夢醒形骸記": "15021",
+"蒼白の炎": "15018",
+"血染めの騎士道": "15008",
+"諧律奇想の断章": "15035",
+"辰砂往生録": "15023",
+"追憶のしめ縄": "15019",
+"逆飛びの流星": "15015",
+"遂げられなかった想い": "15036",
+"金メッキの夢": "15026",
+"長き夜の誓い": "15039",
+"雷のような怒り": "15005",
+"雷を鎮める尊者": "14002",
+"風立ちの日": "15044",
+"黄金の劇団": "15032",
+"黒曜の秘典": "15038"
+};
+const SEASON={"id":"2027-01","title":"1月の舞台","elements":["雷","氷","風"],"opening":["北斗","八重神子","サンドローネ","シャルロット","夢見月瑞希","ヤフォダ"],"special":["シロネン","アイノ","ニコ","ドゥリン"],"modes":[["イージー",8],["ノーマル",12],["ハード",16],["マスター",22],["月諭",28]],"source":"https://game8.jp/genshin/611605","checked":"2026-12-23"}, ELEMENTS={"アイノ":"水","アナスターシャ":"氷","アリョーシャ":"雷","アルハイゼン":"草","アルベド":"岩","アルレッキーノ":"炎","アンバー":"炎","アーロイ":"氷","イアンサ":"雷","イネファ":"雷","イファ":"風","イルーガ":"岩","ウェンティ":"風","エウルア":"氷","エスコフィエ":"氷","エミリエ":"草","オデット":"氷","オロルン":"雷","カチーナ":"岩","カーヴェ":"草","ガイア":"氷","キィニチ":"草","キャンディス":"水","クレー":"炎","クロリンデ":"雷","コレイ":"草","コロンビーナ":"水","ゴロー":"岩","サンドローネ":"氷","シグウィン":"水","シトラリ":"氷","シャルロット":"氷","シュヴルーズ":"炎","シロネン":"岩","ジン":"風","スカーク":"氷","スクロース":"風","セトス":"雷","セノ":"雷","タルタリヤ":"水","ダニカ":"雷","ダリア":"水","チャスカ":"風","ティナリ":"草","ディオナ":"氷","ディシア":"炎","ディルック":"炎","トーマ":"炎","ドゥリン":"炎","ドリー":"雷","ドール（女）":"草","ドール（男）":"草","ナヒーダ":"草","ナヴィア":"岩","ニィロウ":"水","ニコ":"炎","ヌヴィレット":"水","ネフェル":"草","ノエル":"岩","バレリー":"雷","バーバラ":"水","ファルカ":"風","ファルザン":"風","フィッシュル":"雷","フリンズ":"雷","フリーナ":"水","フレミネ":"氷","プルーネ":"風","ベネット":"炎","マーヴィカ":"炎","ミカ":"氷","ミティヤ":"雷","ムアラニ":"水","モナ":"水","ヤフォダ":"風","ヨォーヨ":"草","ラウマ":"草","リオセスリ":"氷","リサ":"雷","リネ":"炎","リネット":"風","リンネア":"岩","レイラ":"氷","レザー":"雷","ロサリア":"氷","ローエン":"氷","ヴァレサ":"雷","ヴェスナ":"風","ヴォジャニーツァ":"水","七七":"氷","久岐忍":"雷","九条裟羅":"雷","八重神子":"雷","兹白":"岩","凝光":"岩","刻晴":"雷","北斗":"雷","千織":"岩","嘉明":"炎","夜蘭":"水","夢見月瑞希":"風","宵宮":"炎","放浪者":"風","旅人":"*","早柚":"風","楓原万葉":"風","煙緋":"炎","珊瑚宮心海":"水","甘雨":"氷","申鶴":"氷","白朮":"草","神里綾人":"水","神里綾華":"氷","綺良々":"草","胡桃":"炎","荒瀧一斗":"岩","藍硯":"風","行秋":"水","辛炎":"炎","重雲":"氷","鍾離":"岩","閑雲":"風","雲菫":"岩","雷電将軍":"雷","香菱":"炎","魈":"風","鹿野院平蔵":"風"}, PORTRAITS={"神里綾華":"10000002.webp","ジン":"10000003.webp","リサ":"10000006.webp","バーバラ":"10000014.webp","ガイア":"10000015.webp","ディルック":"10000016.webp","レザー":"10000020.webp","アンバー":"10000021.webp","ウェンティ":"10000022.webp","香菱":"10000023.webp","北斗":"10000024.webp","行秋":"10000025.webp","魈":"10000026.webp","凝光":"10000027.webp","クレー":"10000029.webp","鍾離":"10000030.webp","フィッシュル":"10000031.webp","ベネット":"10000032.webp","タルタリヤ":"10000033.webp","ノエル":"10000034.webp","七七":"10000035.webp","重雲":"10000036.webp","甘雨":"10000037.webp","アルベド":"10000038.webp","ディオナ":"10000039.webp","モナ":"10000041.webp","刻晴":"10000042.webp","スクロース":"10000043.webp","辛炎":"10000044.webp","ロサリア":"10000045.webp","胡桃":"10000046.webp","楓原万葉":"10000047.webp","煙緋":"10000048.webp","宵宮":"10000049.webp","トーマ":"10000050.webp","エウルア":"10000051.webp","雷電将軍":"10000052.webp","早柚":"10000053.webp","珊瑚宮心海":"10000054.webp","ゴロー":"10000055.webp","九条裟羅":"10000056.webp","荒瀧一斗":"10000057.webp","八重神子":"10000058.webp","鹿野院平蔵":"10000059.webp","夜蘭":"10000060.webp","綺良々":"10000061.webp","アーロイ":"10000062.webp","申鶴":"10000063.webp","雲菫":"10000064.webp","久岐忍":"10000065.webp","神里綾人":"10000066.webp","コレイ":"10000067.webp","ドリー":"10000068.webp","ティナリ":"10000069.webp","ニィロウ":"10000070.webp","セノ":"10000071.webp","キャンディス":"10000072.webp","ナヒーダ":"10000073.webp","レイラ":"10000074.webp","放浪者":"10000075.webp","ファルザン":"10000076.webp","ヨォーヨ":"10000077.webp","アルハイゼン":"10000078.webp","ディシア":"10000079.webp","ミカ":"10000080.webp","カーヴェ":"10000081.webp","白朮":"10000082.webp","リネット":"10000083.webp","リネ":"10000084.webp","フレミネ":"10000085.webp","リオセスリ":"10000086.webp","ヌヴィレット":"10000087.webp","シャルロット":"10000088.webp","フリーナ":"10000089.webp","シュヴルーズ":"10000090.webp","ナヴィア":"10000091.webp","嘉明":"10000092.webp","閑雲":"10000093.webp","千織":"10000094.webp","シグウィン":"10000095.webp","アルレッキーノ":"10000096.webp","セトス":"10000097.webp","クロリンデ":"10000098.webp","エミリエ":"10000099.webp","カチーナ":"10000100.webp","キィニチ":"10000101.webp","ムアラニ":"10000102.webp","シロネン":"10000103.webp","チャスカ":"10000104.webp","オロルン":"10000105.webp","マーヴィカ":"10000106.webp","シトラリ":"10000107.webp","藍硯":"10000108.webp","夢見月瑞希":"10000109.webp","イアンサ":"10000110.webp","ヴァレサ":"10000111.webp","エスコフィエ":"10000112.webp","イファ":"10000113.webp","スカーク":"10000114.webp","ダリア":"10000115.webp","イネファ":"10000116.webp","ラウマ":"10000119.webp","フリンズ":"10000120.webp","アイノ":"10000121.webp","ネフェル":"10000122.webp","ドゥリン":"10000123.webp","ヤフォダ":"10000124.webp","アリョーシャ":"Alyosha.webp","コロンビーナ":"Columbina.webp","イルーガ":"Illuga.webp","リンネア":"Linnea.webp","ローエン":"Lohen.webp","ニコ":"Nicole.webp","オデット":"Odette.webp","プルーネ":"Prune.webp","ファルカ":"Varka.webp","ヴェスナ":"Vesna.webp","ヴォジャニーツァ":"Vodyanitsa.webp","兹白":"Zibai.webp"};
+const CHECK={"神里綾華":"ayaka","スカーク":"skirk","荒瀧一斗":"itto"}; // 検算のページがある子（src/check/chars.csv）
+/* 型の式で使う関数（tools/types_def.py と同じもの。式そのものは組み立てのときに埋め込む） */
+class S{ constructor(o){ Object.assign(this,o); } atk(){ return this.ba*(1+this.atkp)+311+this.fatk; } defe(){ return this.bd*(1+this.defp)+this.fdef; } hp(){ return this.bh*(1+this.hpp)+4780+this.fhp; } crit(){ return 1+Math.min(1,Math.max(0,this.cr))*this.cd; } dmg(x=0){ return 1+this.ele+x; } }
+const AGG=1.15*1446.85, LV=1446.85, amp=(em,r=0)=>1+2.78*em/(1400+em)+r, agg=(em,r=0)=>AGG*(1+5*em/(1200+em)+r), star=(em,r=0)=>1+6*em/(2000+em)+r, base7=a=>1+Math.min(a/100*.007,.14);
+const TYPES={"レザー":[{"name":"通常攻撃（魔導秘儀あり）","sup":0,"eff":"","use":"","set":["風立ちの日","どれでも"],"weapon":"狼の武勲詩","base":{"ba":841.7},"show":{"cr":0.331,"atkp":0.18,"phys":0.3},"buff":{"cd":0.3},"need":0,"ok":[["ATK%"],["ATK%","DMG_雷","PHYS"],["CR","CD"]],"main":["ATK%","ATK%","CR"],"roll":{"cr":0.2979,"cd":0.7944,"atkp":0.248,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"74c662ee","farm":[85.2,92.8,99.7,105.7,110.2,114.2],"f":s=>s.atk() * (1.86 * (1 + s.phys + 0.3) + (1.86 * 0.432 + 0.7 + 0.5) * (1 + s.ele + 0.3)) * s.crit()}],"北斗":[{"name":"元素爆発","sup":0,"eff":"","use":"","set":["炉炎溶錬の心"],"weapon":"千烈の日輪","base":{"ba":965.7},"show":{"cr":0.11,"atkp":0.18,"ele":0.24},"buff":{"atkp":0.4,"cd":0.2},"need":1.5,"ok":[["ATK%","ER"],["ATK%","DMG_雷"],["CR","CD"]],"main":["ATK%","DMG_雷","CR"],"roll":{"cr":0.1986,"cd":0.662,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.551,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"1ad092e9","farm":[74,84,95.1,101,107.8,112.4],"f":s=>s.atk() * s.dmg() * s.crit()}],"フィッシュル":[{"name":"オズ・反応なし","sup":0,"eff":"","use":"","set":["天からの贈り物"],"weapon":"暁を告げる歴史","base":{"ba":918.5999999999999},"show":{"cd":0.441,"atkp":0.24,"er":0.2},"buff":{"ele":0.2},"need":0,"ok":[["ATK%"],["ATK%","DMG_雷"],["CR","CD","ATK%"]],"main":["ATK%","DMG_雷","CR"],"roll":{"cr":0.331,"cd":0.7282,"atkp":0.248,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"2e1f9ee3","farm":[77.4,86.1,94.7,100.8,105.9,110.5],"f":s=>s.atk() * s.dmg(0.6) * s.crit()},{"name":"オズ・超激化","sup":0,"eff":"","use":"","set":["天からの贈り物"],"weapon":"暁を告げる歴史","base":{"ba":918.5999999999999},"show":{"cd":0.441,"atkp":0.24,"er":0.2},"buff":{"ele":0.2},"need":0,"ok":[["ATK%","EM"],["ATK%","DMG_雷"],["CR","CD","ATK%"]],"main":["ATK%","DMG_雷","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"d2c59477","farm":[76.9,85.2,93.1,100.5,105.6,110.5],"f":s=>(s.atk() * 1.6 + agg(s.em) / 2) * s.dmg(0.6) * s.crit()}],"刻晴":[{"name":"雷の通常攻撃・重撃","sup":0,"eff":"","use":"","set":["剣闘士のフィナーレ"],"weapon":"霧切の廻光","base":{"ba":997.1999999999999},"show":{"cd":0.825,"atkp":0.18,"ele":0.12},"buff":{"cr":0.15},"need":0,"ok":[["ATK%"],["ATK%","DMG_雷"],["CR","CD"]],"main":["ATK%","DMG_雷","CR"],"roll":{"cr":0.331,"cd":0.5958,"atkp":0.3472,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"0c472398","farm":[76.5,84.4,92.6,99.2,105.9,111.1],"f":s=>s.atk() * s.dmg(0.28 + 0.35) * s.crit()},{"name":"超激化","sup":0,"eff":"","use":"","set":["剣闘士のフィナーレ"],"weapon":"霧切の廻光","base":{"ba":997.1999999999999},"show":{"cd":0.825,"atkp":0.18,"ele":0.12},"buff":{"cr":0.15},"need":0,"ok":[["ATK%","EM"],["ATK%","DMG_雷"],["CR","CD"]],"main":["ATK%","DMG_雷","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"c3408fb4","farm":[75.8,84.1,92.9,99.9,105.7,110.1],"f":s=>(s.atk() * 1.18 + agg(s.em) / 3) * s.dmg(0.28 + 0.35) * s.crit()}],"雷電将軍":[{"name":"元素爆発（夢想の一太刀）","sup":0,"eff":"","use":"","set":["絶縁の旗印"],"weapon":"草薙の稲光","base":{"ba":945.3},"show":{"er":1.071},"buff":{"er":0.3},"need":1.6,"ok":[["ER","ATK%"],["ATK%","DMG_雷"],["CR","CD"]],"main":["ER","ATK%","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","er"],"key":"cb26bbf9","farm":[83.5,90.7,98.4,104.9,110.5,114.7],"f":s=>(s.ba * (1 + s.atkp + Math.min(0.8, 0.28 * (s.er - 1))) + 311 + s.fatk) * s.dmg(0.4 * (s.er - 1) + Math.min(0.75, 0.25 * s.er) + 0.27) * s.crit()}],"九条裟羅":[{"name":"攻撃力バフ＋元素爆発","sup":1,"eff":"","use":"","set":["絶縁の旗印"],"weapon":"終焉を嘆く詩","base":{"ba":803.5},"show":{"er":0.7510000000000001,"atkp":0.24,"em":60},"buff":{},"need":1.8,"ok":[["ER","ATK%"],["ATK%","DMG_雷"],["CR","CD"]],"main":["ATK%","DMG_雷","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","er"],"key":"748c1687","kqm":{"slug":"sara","read":"2026-12-27","ver":"3.2","lead":"","note":["元素爆発を毎周撃つときの値"],"tables":[{"cap":"","cols":["目安"],"rows":[["ほかに雷が2人","約140〜160%"],["雷電将軍と一緒","約180%"],["感電編成","約200%"],["雷は裟羅だけ","約230%"]]}]},"farm":[100,100,100,100,100,100],"f":s=>s.atk() * s.dmg(Math.min(0.75, 0.25 * s.er)) * s.crit()}],"八重神子":[{"name":"殺生櫻（星電導編成）","sup":0,"eff":"","use":"","set":["影に沈む幻"],"weapon":"神楽の真意","base":{"ba":947.7},"show":{"cr":0.192,"cd":0.662,"atkp":0.18},"buff":{"cr":0.16},"need":0,"ok":[["ATK%","EM"],["ATK%","DMG_雷"],["CR","CD"]],"main":["ATK%","DMG_雷","CR"],"roll":{"cr":0.2648,"cd":0.7944,"atkp":0.2976,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"f05df585","farm":[80.7,89.6,97.3,103.1,108.7,112.5],"f":s=>s.atk() * (1.706 * 3 / 2.9 * s.dmg(0.36 + 0.12 + 0.0015 * s.em) + 0.5 * 1.45 / 4 * star(s.em, 0.4 + 0.36)) * s.crit()}],"セノ":[{"name":"元素爆発・超激化","sup":0,"eff":"","use":"×","set":["金メッキの夢"],"weapon":"赤砂の杖","base":{"ba":859.9},"show":{"cr":0.441,"cd":0.384,"em":80},"buff":{"em":200,"atkp":0.14},"need":1.5,"ok":[["EM","ATK%"],["ATK%","DMG_雷"],["CR","CD"]],"main":["EM","DMG_雷","CD"],"roll":{"cr":0.3972,"cd":0.2648,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.551,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","em","atkp"],"key":"494471e9","farm":[63.1,82,92.7,99.5,104.8,109.2],"f":s=>(s.atk() + s.em * (0.52 + 0.84) + (1.5 * s.em + agg(s.em) / 3) / 1.65) * s.dmg() * s.crit()},{"name":"星電導（渡荒の雷）","sup":0,"eff":"","use":"○","set":["影に沈む幻"],"weapon":"赤砂の杖","base":{"ba":859.9},"show":{"cr":0.441,"cd":0.384,"atkp":0.18},"buff":{"em":100,"cr":0.16},"need":1.5,"ok":[["EM","ATK%"],["ATK%","EM"],["CR","CD"]],"main":["EM","EM","CD"],"roll":{"cr":0.2317,"cd":0.1986,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":158.56,"er":0.551,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","em","atkp"],"key":"f21e0e6f","farm":[67.5,79.5,90,97.1,104.1,109.6],"f":s=>((s.atk() + s.em * 1.36) * 2 * 1.45 * star(s.em, 0.4) + 6 * s.em) * s.crit()}],"久岐忍":[{"name":"超開花","sup":0,"eff":"","use":"","set":["金メッキの夢","どれでも"],"weapon":"聖顕の鍵","base":{"bh":12289},"show":{"em":80,"hpp":1.102},"buff":{"em":70},"need":0,"ok":[["EM"],["EM"],["EM"]],"main":["EM","EM","EM"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":118.92,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["em"],"key":"8a1d89dd","farm":[null,101.4,102.7,103.5,104.3,105.1],"f":s=>1 + 16 * s.em / (2000 + s.em)}],"セトス":[{"name":"貫影の矢（重撃）","sup":0,"eff":"","use":"","set":["大地を流浪する楽団"],"weapon":"狩人の道","base":{"ba":769.0999999999999},"show":{"cr":0.441,"em":176,"ele":0.12},"buff":{},"need":0,"ok":[["EM","ATK%"],["ATK%","DMG_雷","EM"],["CR","CD"]],"main":["EM","DMG_雷","CD"],"roll":{"cr":0.2979,"cd":0.4634,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":198.2,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","em","atkp"],"key":"f0b0fee9","farm":[70.1,80.9,91.4,98.7,105.1,110.4],"f":s=>(s.atk() * 2.52 + s.em * (2.42 + 7 + 1.6)) * s.dmg(0.35) * s.crit()}],"イアンサ":[{"name":"攻撃力バフ","sup":1,"eff":"攻撃力","use":"","set":["灰燼の都に立つ英雄の絵巻"],"weapon":"香りのシンフォニスト","base":{"ba":865.1},"show":{"atkp":0.36},"buff":{"atkp":0.32},"need":1.7,"ok":[["ER"],["ATK%"],["ATK%"]],"main":["ER","ATK%","ATK%"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.3968,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.2204,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["atkp"],"key":"ec7b714e","kqm":{"slug":"iansan","read":"2026-12-27","ver":"Luna II","lead":"","note":["絵巻2セットのエネルギー回復と、西風の発動を見込んだ値","西風がもう1回発動するごとに約20〜30%下がる"],"tables":[{"cap":"西風長柄武器","cols":["無凸","1凸"],"rows":[["雷1人","180〜210%","135〜155%"],["雷2人・1周20秒未満","135〜155%","105〜115%"],["雷2人・1周24秒超","100〜105%","100%"]]},{"cap":"それ以外の武器","cols":["無凸","1凸"],"rows":[["雷1人","220〜270%","165〜200%"],["雷2人・1周20秒未満","155〜180%","120〜135%"],["雷2人・1周24秒超","100〜120%","100%"]]}]},"farm":[100,100,100,100,100,100],"f":s=>Math.min(s.atk(), 2556)}],"ヴァレサ":[{"name":"落下攻撃","sup":0,"eff":"","use":"","set":["黒曜の秘典"],"weapon":"ヴィヴィッド・ハート","base":{"ba":1030.6999999999998},"show":{"cr":0.192,"cd":0.441,"atkp":0.28},"buff":{"cr":0.4,"cd":0.68,"atkp":0.35},"need":0,"ok":[["ATK%"],["ATK%","DMG_雷"],["CR","CD"]],"main":["ATK%","DMG_雷","CD"],"roll":{"cr":0.3641,"cd":0.5296,"atkp":0.3472,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"a6cfd403","farm":[72.5,84.5,92.1,98.8,103.8,107.7],"f":s=>s.atk() * s.dmg(0.15) * s.crit()}],"オロルン":[{"name":"宿霊玉・元素爆発","sup":0,"eff":"","use":"","set":["灰燼の都に立つ英雄の絵巻"],"weapon":"終焉を嘆く詩","base":{"ba":852.4000000000001},"show":{"atkp":0.24,"er":0.551,"em":60},"buff":{},"need":1.1,"ok":[["ATK%","ER"],["ATK%","DMG_雷"],["CR","CD"]],"main":["ATK%","DMG_雷","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"07ff2009","farm":[75.1,84,92.5,100.5,106.3,111.7],"f":s=>s.atk() * s.dmg(0.4) * s.crit()}],"イネファ":[{"name":"月感電の追撃","sup":0,"eff":"","use":"","set":["暁の星と月の歌"],"weapon":"砕け散る光輪","base":{"ba":938.2},"show":{"cr":0.192,"cd":0.662,"em":80},"buff":{"atkp":0.24},"need":0,"ok":[["ATK%","EM"],["ATK%","DMG_雷","EM"],["CR","CD"]],"main":["ATK%","ATK%","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"a0c46457","farm":[80.6,88.6,96.7,101.7,107,111.6],"f":s=>s.atk() * (0.65 * 3 * base7(s.atk()) * star(s.em + 0.06 * s.atk(), 0.6 + 0.4) + 1.728 * s.dmg()) * s.crit()}],"フリンズ":[{"name":"月感電（雷霆のシンフォニー）","sup":0,"eff":"","use":"","set":["天穹の顕現せし夜"],"weapon":"血染めの荒れ地","base":{"ba":1025.9},"show":{"cd":0.384,"cr":0.221,"em":80},"buff":{"cr":0.3,"cd":0.28},"need":0,"ok":[["ATK%","EM"],["ATK%","EM"],["CR","CD"]],"main":["ATK%","ATK%","CD"],"roll":{"cr":0.3972,"cd":0.5958,"atkp":0.248,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"23be79a4","farm":[85.8,92.3,99.6,104.5,108.8,113.2],"f":s=>s.atk() * base7(s.atk()) * star(s.em + Math.min(160, 0.08 * s.atk()), 0.2 + 0.36 + 0.1) * s.crit()}],"アリョーシャ":[{"name":"元素爆発・攻撃力バフ","sup":1,"eff":"攻撃力","use":"","set":["炉炎溶錬の心"],"weapon":"香りのシンフォニスト","base":{"ba":873.6},"show":{"er":0.267,"cd":0.662,"atkp":0.3},"buff":{"atkp":0.56},"need":1.65,"ok":[["ER","ATK%"],["ATK%","DMG_雷"],["ATK%","HEAL","CR","CD"]],"main":["ATK%","ATK%","ATK%"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.2976,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.3857,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["atkp"],"key":"f2d62ff7","kqm":{"slug":"alyosha","read":"2026-12-27","ver":"7.0","lead":"","note":["2凸以上で、1周おきに撃てばよい編成なら、チャージはほとんど要らない（元素爆発が溜まった状態で始める場合）"],"tables":[{"cap":"西風長柄武器","cols":["無凸","1凸以上"],"rows":[["ほかに雷なし","195〜225%","150〜175%"],["ほかに雷1人","130〜155%","105〜125%"],["ほかに雷2人","115%","100%"]]},{"cap":"それ以外の武器","cols":["無凸","1凸以上"],"rows":[["ほかに雷なし","235〜280%","205〜220%"],["ほかに雷1人","145〜180%","115〜145%"],["ほかに雷2人","130%","100%"]]}]},"farm":[100,100,100,100,100,100],"f":s=>s.atk()}],"神里綾華":[{"name":"元素爆発・凍らない敵","sup":0,"eff":"","use":"","set":["氷風を彷徨う勇士"],"weapon":"霧切の廻光","base":{"ba":1016.3},"show":{"cd":0.825,"ele":0.27},"buff":{"cr":0.2},"need":1.4,"ok":[["ATK%"],["ATK%","DMG_氷"],["CR","CD"]],"main":["ATK%","DMG_氷","CR"],"roll":{"cr":0.2648,"cd":0.331,"atkp":0.3472,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.4408,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"49f248e0","farm":[77.4,87.2,95.5,102.3,108.9,113.8],"f":s=>s.atk() * s.dmg(0.28 + 0.18) * s.crit()},{"name":"元素爆発・凍結","sup":0,"eff":"","use":"","set":["氷風を彷徨う勇士"],"weapon":"霧切の廻光","base":{"ba":1016.3},"show":{"cd":0.825,"ele":0.27},"buff":{"cr":0.4},"need":1.4,"ok":[["ATK%"],["ATK%","DMG_氷"],["CR","CD"]],"main":["ATK%","DMG_氷","CR"],"roll":{"cr":0.1655,"cd":0.5296,"atkp":0.3472,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.4408,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"d81d0be5","farm":[79.3,87.4,96.3,103.1,109.2,114.3],"f":s=>s.atk() * s.dmg(0.28 + 0.18) * s.crit()}],"七七":[{"name":"回復","sup":1,"eff":"回復量","use":"","set":["月を紡ぐ夜の歌","海染硨磲"],"weapon":"西風剣","base":{"ba":741.4},"show":{"er":0.813,"heal":0.372},"buff":{},"need":0,"ok":[["ATK%"],["ATK%"],["HEAL","ATK%"]],"main":["ATK%","ATK%","HEAL"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.3968,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["atkp"],"key":"73228f75","kqm":{"slug":"qiqi","read":"2026-12-27","ver":"Luna VIII","lead":"6凸で星電導編成のとき以外は、元素爆発を毎周撃たなくてよい。チャージを盛らず、溜まったときに撃てば足りる","quiet":1,"note":["毎周撃つ場合の値。必要な味方は西風武器を持つ前提","七七が西風剣を持つと20〜30%下がる","近接・遠隔は、寒病鬼差が敵に安定して当たるかどうか"],"tables":[{"cap":"","cols":["無凸","1凸以上・近接","1凸以上・遠隔"],"rows":[["サンドローネと一緒","240〜285%","150〜170%","190〜220%"],["サンドローネ＋氷1人","220〜245%","135〜155%","170〜190%"]]}]},"farm":[99,100,100,100,100,100],"f":s=>(1.253 * s.atk() + 991) * (1 + s.heal)}],"重雲":[{"name":"元素スキル・元素爆発","sup":0,"eff":"","use":"","set":["影に沈む幻","どれでも"],"weapon":"葦海の標","base":{"ba":831.1},"show":{"cr":0.331,"atkp":0.42},"buff":{"atkp":0.2},"need":1.3,"ok":[["ATK%"],["ATK%","DMG_氷"],["CR","CD"]],"main":["ATK%","DMG_氷","CD"],"roll":{"cr":0.3972,"cd":0.5296,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.3306,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"e6f734d9","farm":[76.1,88.7,96.4,102.6,107.7,113.1],"f":s=>s.atk() * s.dmg() * s.crit()}],"甘雨":[{"name":"重撃・反応なし／凍結","sup":0,"eff":"","use":"","set":["大地を流浪する楽団"],"weapon":"星鷲の紅き羽","base":{"ba":942.9000000000001},"show":{"cd":1.046,"em":80},"buff":{"cr":0.2},"need":0,"ok":[["ATK%"],["ATK%","DMG_氷"],["CR","CD"]],"main":["ATK%","DMG_氷","CR"],"roll":{"cr":0.331,"cd":0.3972,"atkp":0.496,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"786d531c","farm":[78.5,85.9,94,100.3,105.4,110.2],"f":s=>s.atk() * s.dmg(0.35 + 0.48) * s.crit()},{"name":"重撃・溶解","sup":0,"eff":"","use":"","set":["大地を流浪する楽団"],"weapon":"星鷲の紅き羽","base":{"ba":942.9000000000001},"show":{"cd":1.046,"em":80},"buff":{"cr":0.2},"need":0,"ok":[["ATK%","EM"],["ATK%","DMG_氷"],["CR","CD"]],"main":["ATK%","DMG_氷","CR"],"roll":{"cr":0.331,"cd":0.2648,"atkp":0.3968,"hpp":0.0992,"defp":0.124,"em":118.92,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"100deec2","farm":[84,91.2,99.3,105.3,111.3,115.6],"f":s=>s.atk() * s.dmg(0.35 + 0.48) * amp(s.em) * s.crit()}],"ディオナ":[{"name":"シールド・回復","sup":1,"eff":"HP","use":"","set":["千岩牢固"],"weapon":"終焉を嘆く詩","base":{"bh":9570},"show":{"hpp":0.2,"er":0.551,"em":60},"buff":{},"need":2.0,"ok":[["ER"],["HP%"],["HP%"]],"main":["ER","HP%","HP%"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.0992,"hpp":0.3968,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["hpp"],"key":"eef9a742","kqm":{"slug":"diona","read":"2026-12-27","ver":"7.1","lead":"","note":["アイノ・北斗・イアンサ・七七・ロサリア・シロネン・行秋は、西風武器を持つ前提","ほかに氷がいる編成は、ほとんどが最初の表でよい"],"tables":[{"cap":"ほかに氷1人","cols":["無凸","1〜6凸"],"rows":[["祭礼の弓","145〜165%","120〜135%"],["西風猟弓","160〜180%","130〜150%"],["ほかの弓","180〜220%","145〜175%"]]},{"cap":"6凸で、下の編成のとき","cols":["祭礼の弓","西風猟弓","ほかの弓"],"rows":[["サンドローネ＋雷2人","130〜150%","145〜165%","170〜200%"],["サンドローネ＋エスコフィエか七七","140〜160%","160〜180%","190〜210%"],["マーヴィカか嘉明＋シトラリ＋ベネット","170〜180%","190〜200%","230〜240%"]]}]},"farm":[100,100,100,100,100,100],"f":s=>s.hp()}],"申鶴":[{"name":"氷翎（攻撃力バフ）","sup":1,"eff":"攻撃力","use":"","set":["追憶のしめ縄","剣闘士のフィナーレ"],"weapon":"息災","base":{"ba":1044.4},"show":{"atkp":0.813,"ele":0.12},"buff":{"atkp":0.384},"need":1.9,"ok":[["ATK%","ER"],["ATK%"],["ATK%"]],"main":["ER","ATK%","ATK%"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.3968,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.3857,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["atkp"],"key":"93ec0b76","kqm":{"slug":"shenhe","ref":1,"read":"2026-12-27","ver":"5.6","calc":"3.5","lead":"","note":["1周20秒で元素スキルを2回使い、ほぼ控えにいる前提。粒子の出方は平均","西風長柄武器は1周に1回発動する前提。もう1回発動するごとに10〜15%下がる"],"tables":[{"cap":"","cols":["西風長柄武器","それ以外"],"rows":[["氷2人","165〜175%","180〜200%"],["氷3人","145〜155%","160〜175%"]]}]},"farm":[100,100,100,100,100,100],"f":s=>s.atk()}],"シャルロット":[{"name":"回復＋旧貴族","sup":1,"eff":"回復量","use":"","set":["旧貴族のしつけ"],"weapon":"天空の巻","base":{"ba":847.4},"show":{"atkp":0.571},"buff":{},"need":2.0,"ok":[["ATK%","ER"],["ATK%"],["HEAL","ATK%"]],"main":["ER","ATK%","HEAL"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.496,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.4959,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["atkp"],"key":"5fc7606d","kqm":{"slug":"charlotte","ref":1,"read":"2026-12-27","ver":"4.7","lead":"","note":["回復がそれほど要らない編成なら、1周おきに撃つと大きく下がる","西風の発動で約15%、4凸でさらに約25%下がる"],"tables":[{"cap":"","cols":["金珀・試作（精錬5）","ほかの武器"],"rows":[["氷1人","約185%","約230%以上"],["氷2人","約160%","約200%"],["氷3人","約150%","約180%"]]}]},"farm":[100,100,100,100,100,100],"f":s=>(4.618 * s.atk() + 3539) * (1 + s.heal)}],"シトラリ":[{"name":"シールド・耐性ダウン","sup":1,"eff":"元素熟知","use":"","set":["灰燼の都に立つ英雄の絵巻"],"weapon":"祭星者の眺め","base":{},"show":{"em":479.8},"buff":{},"need":1.8,"ok":[["ER"],["EM"],["EM"]],"main":["ER","EM","EM"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":158.56,"er":0.3306,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["em"],"key":"c602e1da","kqm":{"slug":"citlali","read":"2026-12-27","ver":"5.4","lead":"","note":["絵巻4セット。味方の西風が1回（ヌヴィレットの編成は2回）発動する前提","西風秘典を持つなら160%未満で足りるので、盛らなくてよい"],"tables":[{"cap":"","cols":["無凸〜3凸","4凸"],"rows":[["氷1人","170〜195%","145〜165%"],["氷2人","170〜185%","145〜160%"],["ヌヴィレットと一緒","125〜150%","100〜125%"],["シロネン＋ナタ1人","145〜150%","120〜125%"]]}]},"farm":[null,100,100,100,100,100],"f":s=>s.em}],"エスコフィエ":[{"name":"元素スキル・耐性ダウン","sup":0,"eff":"","use":"","set":["黄金の劇団"],"weapon":"香りのシンフォニスト","base":{"ba":954.9000000000001},"show":{"cr":0.192,"cd":0.662,"atkp":0.12},"buff":{"atkp":0.44},"need":1.5,"ok":[["ATK%","ER"],["ATK%","DMG_氷"],["CR","CD"]],"main":["ATK%","DMG_氷","CR"],"roll":{"cr":0.2648,"cd":0.5296,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.551,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"62f0c823","farm":[76.3,85.8,94.9,101.9,107.7,112.2],"f":s=>s.atk() * s.dmg(0.7) * s.crit()}],"スカーク":[{"name":"七相一閃の通常攻撃","sup":0,"eff":"","use":"","set":["深廊の終曲"],"weapon":"蒼耀","base":{"ba":1033.1},"show":{"cd":0.384,"cr":0.221,"ele":0.15},"buff":{"atkp":0.48,"cd":0.4},"need":0,"ok":[["ATK%"],["ATK%","DMG_氷"],["CR","CD"]],"main":["ATK%","DMG_氷","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"9be333e8","farm":[77.8,84.3,93.3,99.3,104.9,109.8],"f":s=>s.atk() * s.dmg(0.2 + 0.6) * s.crit()}],"サンドローネ":[{"name":"星電導（重撃・元素爆発）","sup":0,"eff":"","use":"","set":["影に沈む幻"],"weapon":"超越の鍵","base":{"ba":1016.3},"show":{"cr":0.192,"cd":0.441,"atkp":0.46},"buff":{"cr":0.16},"need":0,"ok":[["ATK%","EM"],["ATK%","EM"],["CR","CD"]],"main":["ATK%","ATK%","CR"],"roll":{"cr":0.2648,"cd":0.7944,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":118.92,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"b705e0f0","farm":[84.5,92.3,99.5,104.4,109.8,114.3],"f":s=>s.atk() * base7(s.atk()) * star(s.em + Math.min(160, 0.08 * s.atk()), 0.4 + 0.48) * s.crit()}],"オデット":[{"name":"星反応（星電導・星拡散）","sup":0,"eff":"","use":"","set":["炉炎溶錬の心"],"weapon":"白銀の湖を舞う翼","base":{"ba":1009.0999999999999},"show":{"cd":0.384,"cr":0.221,"atkp":0.18},"buff":{"atkp":0.36,"cd":0.5},"need":0,"ok":[["ATK%","EM"],["ATK%","EM"],["CR","CD"]],"main":["ATK%","ATK%","CR"],"roll":{"cr":0.331,"cd":0.5958,"atkp":0.1488,"hpp":0.0992,"defp":0.124,"em":118.92,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"1df33b80","farm":[83.9,89.9,99.3,105.1,110.8,115.1],"f":s=>s.atk() * base7(s.atk()) * (1 + Math.min(0.3, Math.max(0, s.atk() - 1000) / 100 * 0.015)) * star(s.em, 0.5 + 0.6) * s.crit()}],"ジン":[{"name":"回復・拡散","sup":1,"eff":"回復量","use":"","set":["翠緑の影"],"weapon":"西風剣","base":{"ba":693.5999999999999},"show":{"er":0.613,"heal":0.222,"ele":0.15},"buff":{},"need":0,"ok":[["EM","ATK%"],["ATK%"],["ATK%"]],"main":["EM","ATK%","ATK%"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.3968,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["atkp"],"key":"b6a22097","kqm":{"slug":"jean","read":"2026-12-27","ver":"4.0","lead":"西風剣を持つなら、チャージはほとんど気にしなくてよい","quiet":1,"note":["1周に元素爆発1回・元素スキル2回の前提"],"tables":[{"cap":"","cols":["目安"],"rows":[["風1人","約160〜200%"],["風2人、または雷電将軍と一緒","約140〜160%"]]}]},"farm":[100,100,100,100,100,100],"f":s=>4.522 * s.atk() + 3389}],"ウェンティ":[{"name":"暴風の矢（魔導秘儀あり）","sup":0,"eff":"","use":"","set":["風立ちの日"],"weapon":"暁を告げる歴史","base":{"ba":937.4},"show":{"cd":0.441,"atkp":0.18,"er":0.32},"buff":{"atkp":0.25,"cr":0.2},"need":1.35,"ok":[["ATK%"],["ATK%","DMG_風"],["CR","CD"]],"main":["ATK%","DMG_風","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"c927a295","farm":[77,85.6,94,99.9,105.2,109.2],"f":s=>s.atk() * s.dmg(0.5 + 0.6) * s.crit()}],"スクロース":[{"name":"熟知バフ・拡散","sup":1,"eff":"元素熟知","use":"","set":["翠緑の影"],"weapon":"寝正月の初晴","base":{},"show":{"em":264.6,"ele":0.39},"buff":{"em":128},"need":0,"ok":[["EM"],["EM"],["EM"]],"main":["EM","EM","EM"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":118.92,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["em"],"key":"8e2dab2e","kqm":{"slug":"sucrose","read":"2026-12-27","ver":"Luna VI","lead":"ふつうは元素爆発を使わなくてよい。使う編成でも、溜まったときに撃つ","quiet":1,"note":[],"tables":[]},"farm":[null,100,100,100,100,100],"f":s=>s.em}],"楓原万葉":[{"name":"拡散・元素ダメージバフ","sup":1,"eff":"元素熟知","use":"","set":["翠緑の影"],"weapon":"蒼古なる自由への誓い","base":{},"show":{"em":313.7,"ele":0.15},"buff":{},"need":0,"ok":[["EM","ER"],["EM"],["EM"]],"main":["EM","EM","EM"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":118.92,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["em"],"key":"d3fb6aab","kqm":{"slug":"kazuha","read":"2026-12-27","ver":"7.1","lead":"多くの編成で、元素爆発は使わなくてよい","quiet":1,"note":["元素爆発を毎周撃つ編成の値","西風剣は、元素スキルのたびに1回発動する前提","風3人は、6凸ファルザン（西風猟弓）と風アタッカーがいる編成"],"tables":[{"cap":"","cols":["ほかの剣","西風剣","祭礼の剣か1凸"],"rows":[["風1人・元素スキル長押し1回","220〜280%","180〜220%","180〜220%"],["風1人・元素スキル2回","160〜200%","125〜150%","135〜165%"],["風3人・元素スキル2回","145〜150%","115〜120%","125〜130%"]]}]},"farm":[null,100,100,100,100,100],"f":s=>s.em}],"ファルザン":[{"name":"風バフ・耐性ダウン","sup":1,"eff":"","use":"","set":["翠緑の影"],"weapon":"西風猟弓","base":{"ba":650.9},"show":{"er":0.613,"atkp":0.24,"ele":0.15},"buff":{},"need":2.3,"ok":[["ER"],["ATK%","DMG_風"],["CR","CD"]],"main":["ER","DMG_風","CR"],"roll":{"cr":0.1986,"cd":0.662,"atkp":0.3968,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.2204,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"0662ac56","kqm":{"slug":"faruzan","read":"2026-12-27","ver":"4.6","lead":"","note":["1周22秒、西風武器が1回発動する前提","西風がもう1回発動すると、自分で拾えば約35%、味方が拾えば約25%下がる","風圧崩潰は、元素スキルのあとの狙い撃ちで起きる。1回ぶん拾う＝元素粒子を2個だけ自分で拾う"],"tables":[{"cap":"","cols":["風圧崩潰2回・粒子を全部拾う","2回・1回ぶん拾う","1回・全部拾う"],"rows":[["風2人・6凸未満","220〜240%","245〜260%","275〜300%"],["風2人・6凸","175〜200%","—","—"],["風3人・6凸未満","190〜205%","200〜225%","210〜235%"],["風3人・6凸","160〜185%","—","—"]]}]},"farm":[100,100,100,100,100,100],"f":s=>s.atk() * s.dmg() * s.crit()}],"チャスカ":[{"name":"重撃（ほか3人が別々の元素）","sup":0,"eff":"","use":"","set":["黒曜の秘典"],"weapon":"星鷲の紅き羽","base":{"ba":954.9000000000001},"show":{"cr":0.192,"cd":0.662},"buff":{"cr":0.4},"need":0,"ok":[["ATK%"],["ATK%","DMG_風"],["CR","CD"]],"main":["ATK%","ATK%","CD"],"roll":{"cr":0.3641,"cd":0.662,"atkp":0.248,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"e9960384","farm":[82.4,88.9,95.5,100.5,104.9,108.3],"f":s=>s.atk() * (3 * 2.998 * (1 + 0.15 + 0.48 + 0.65) + 3 * 0.878 * (1 + s.ele + 0.15 + 0.48)) * s.crit()}],"夢見月瑞希":[{"name":"星拡散","sup":0,"eff":"","use":"","set":["紅血の証"],"weapon":"寝正月の初晴","base":{},"show":{"em":379.8,"atkp":0.18},"buff":{"cr":0.16,"em":348},"need":0,"ok":[["EM"],["EM"],["CR","CD","EM"]],"main":["EM","EM","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":79.28,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","em"],"key":"4b22b290","farm":[73.3,82.7,88.2,95.1,99.9,106.5],"f":s=>star(s.em, 0.4 + 0.00045 * s.em) * s.crit()}],"イファ":[{"name":"風のアタッカー","sup":0,"eff":"","use":"","set":["灰燼の都に立つ英雄の絵巻"],"weapon":"凛流の監視者","base":{"ba":852.6999999999999},"show":{"cr":0.221,"atkp":0.16,"em":96},"buff":{},"need":1.55,"ok":[["ATK%"],["ATK%","DMG_風"],["CR","CD"]],"main":["ATK%","DMG_風","CD"],"roll":{"cr":0.3972,"cd":0.2648,"atkp":0.0992,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.551,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"e730ee3a","farm":[77.1,86.1,94,101.2,106.3,112.3],"f":s=>s.atk() * s.dmg(0.4 + 0.48) * s.crit()}],"ヴェスナ":[{"name":"星拡散（飛翔の剣）","sup":0,"eff":"","use":"","set":["紅血の証"],"weapon":"蝶の羽化","base":{"ba":1028.3},"show":{"cr":0.192,"cd":0.441,"atkp":0.18},"buff":{"cr":0.16,"cd":0.56,"atkp":0.12,"em":25},"need":0,"ok":[["ATK%","EM"],["ATK%","EM"],["CR","CD"]],"main":["ATK%","EM","CR"],"roll":{"cr":0.2648,"cd":0.7282,"atkp":0.3472,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"886f703d","farm":[86.1,92.1,100.1,105.7,110.9,114.8],"f":s=>s.atk() * base7(s.atk()) * star(s.em, 0.4 + 0.36) * s.crit()}],"シロネン":[{"name":"耐性ダウン・回復","sup":1,"eff":"防御力","use":"","set":["灰燼の都に立つ英雄の絵巻"],"weapon":"岩峰を巡る歌","base":{"bd":930},"show":{"defp":1.1869999999999998},"buff":{"defp":0.36},"need":1.15,"ok":[["DEF%","ER"],["DEF%","ER"],["DEF%","HEAL"]],"main":["DEF%","DEF%","DEF%"],"roll":{"cr":0.0662,"cd":0.1324,"atkp":0.0992,"hpp":0.0992,"defp":0.372,"em":39.64,"er":0.1653,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["defp"],"key":"d22614ba","kqm":{"slug":"xilonen","read":"2026-12-27","ver":"5.4","skip":4,"lead":"","note":["元素爆発を毎周撃つ前提。溜まったときに撃つだけなら、チャージは盛らなくてよい","西風剣なら、ほとんど盛らなくてよい","元素粒子は、回線と操作しだいで自分が拾うか次の味方に渡る"],"tables":[{"cap":"","cols":["粒子を自分で拾う","次の味方に渡る"],"rows":[["岩1人・元素スキル1回","170〜190%","205〜250%"],["岩1人・元素スキル2回","115〜125%","150〜170%"],["岩2人・元素スキル1回","約150%","約175%"],["岩2人・元素スキル2回","100〜105%","115〜130%"]]}]},"farm":[100,100,100,100,100,100],"f":s=>Math.min(s.defe(), 3200)}],"アイノ":[{"name":"元素爆発・熟知バフ","sup":1,"eff":"","use":"","set":["月を紡ぐ夜の歌"],"weapon":"知恵の溶炎","base":{"ba":751.7},"show":{"em":261.4,"er":0.2},"buff":{"em":180},"need":1.2,"ok":[["ER"],["EM"],["CR","CD","EM"]],"main":["ER","EM","CR"],"roll":{"cr":0.331,"cd":0.7944,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.1102,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","em","atkp"],"key":"36810dfa","kqm":{"slug":"aino","read":"2026-12-27","ver":"Luna I","lead":"","note":["元素爆発1回につき元素スキル1回。西風を持てる味方は、1人1回発動する前提","西風がもう1回発動するごとに10〜30%下がる"],"tables":[{"cap":"","cols":["無凸","4凸"],"rows":[["ふつうの武器","190〜250%以上","150〜215%"],["西風大剣","155〜205%","125〜165%"],["知恵の溶炎","100〜140%","100%"]]}]},"farm":[100,100,100,100,100,100],"f":s=>(0.362 * s.atk() + 0.5 * s.em) * s.dmg() * s.crit()}],"ドゥリン":[{"name":"黒蝕の龍（蒸発・溶解）","sup":0,"eff":"","use":"","set":["風立ちの日"],"weapon":"黒蝕","base":{"ba":954.9000000000001},"show":{"cd":0.384,"cr":0.331,"atkp":0.18},"buff":{"atkp":0.45,"cr":0.2,"cd":0.16},"need":1.25,"ok":[["ATK%","EM"],["ATK%","DMG_炎"],["CR","CD"]],"main":["ATK%","DMG_炎","CD"],"roll":{"cr":0.3972,"cd":0.331,"atkp":0.1488,"hpp":0.0992,"defp":0.124,"em":99.1,"er":0.2755,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp","em"],"key":"06ee2dce","farm":[77.8,87.2,97.3,104,108.5,112.4],"f":s=>s.atk() * (1 + Math.min(0.75, 0.0003 * s.atk())) * s.dmg() * amp(s.em, 0.4) * s.crit()},{"name":"白焔の龍（耐性ダウン）","sup":0,"eff":"","use":"","set":["風立ちの日"],"weapon":"黒蝕","base":{"ba":954.9000000000001},"show":{"cd":0.384,"cr":0.331,"atkp":0.18},"buff":{"atkp":0.45,"cr":0.2,"cd":0.16},"need":1.25,"ok":[["ATK%","ER"],["ATK%","DMG_炎"],["CR","CD"]],"main":["ATK%","DMG_炎","CD"],"roll":{"cr":0.3972,"cd":0.4634,"atkp":0.1984,"hpp":0.0992,"defp":0.124,"em":39.64,"er":0.2755,"fatk":33.08,"fdef":39.36,"fhp":507.88},"st":["cr","cd","atkp"],"key":"c2ca3f31","farm":[73.7,83.9,93.3,99.3,104.2,108.7],"f":s=>s.atk() * (1 + Math.min(0.75, 0.0003 * s.atk())) * s.dmg() * s.crit()}]};
+const SLOTS=['flower','plume','sands','goblet','circlet'], SJ={flower:'花',plume:'羽',sands:'砂',goblet:'杯',circlet:'冠'};
+const MAINJ={HP:'HP',ATK:'攻撃力','HP%':'HP%','ATK%':'攻撃力%','DEF%':'防御力%',ER:'元素チャージ効率',EM:'元素熟知',CR:'会心率',CD:'会心ダメージ',HEAL:'治癒効果',PHYS:'物理ダメージ'};
+const mainJ=m=>MAINJ[m]||String(m||'').replace(/^DMG_(.)$/,'$1元素');
+const PART={goblet:1,plume:2,circlet:3,flower:4,sands:5}, ELF={炎:'pyro',水:'hydro',風:'anemo',雷:'electro',草:'dendro',氷:'cryo',岩:'geo'};
+const RVMAX={HP:298.75,ATK:19.45,DEF:23.15,'HP%':5.83,'ATK%':5.83,'DEF%':7.29,EM:23.31,ER:6.48,CR:3.89,CD:7.77};
+const LVOK=16; // 倉庫やほかの子から持ってくるのは +16 以上だけ（付ければそのまま使えるもの。育てる必要があるものは、次の段階で「手持ちで足りる」に出す）
+const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){ try{ const v=localStorage.getItem('lab:'+k); return v?JSON.parse(v):d; }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem('lab:'+k,JSON.stringify(v)); }catch(e){} }};
+
+/* ---- 端末に残すもの（lab:theater）：今月の元素・特別招待（月が替わったら season.json に戻す）、出さない子、天賦・武器の印 ---- */
+let DEMO=location.hash==='#demo';
+let ST=Object.assign({off:[],tal:{},wpn:{}},DEMO?{}:store.get('theater',{}));
+if(ST.season!==SEASON.id) Object.assign(ST,{season:SEASON.id,el:SEASON.elements.slice(),sp:SEASON.special.slice()});
+const save=()=>{ if(!DEMO) store.set('theater',ST); };
+
+/* ================= 判定 ================= */
+const isTarget=n=>!ST.off.includes(n)&&inCast(n);
+const inCast=n=>ST.sp.includes(n)||ST.el.includes(ELEMENTS[n])||(ELEMENTS[n]==='*'&&ST.el.length>0);
+const lvOf=a=>a.p.lv==null?20:a.p.lv;
+const effOf=n=>((BUILDS[n]||{}).eff)||[];
+function rv(a,eff){ let t=0; for(const s of a.p.subs||[]) if(s.s&&!s.off&&eff.includes(s.s)) t+=(parseFloat(s.v)||0)/(RVMAX[s.s]||1); return t; }
+function mainOk(n,a){ const m=((BUILDS[n]||{}).main||{})[a.slot]; return !m||!m.length||m.includes(a.p.main); }
+/* 使えるセット1つ → 部位ごとの条件の組（null＝どのセットでもよい）。4セットは自由枠を1か所ずつ動かす */
+function patterns(opt){ const out=[], pair=(A,B)=>{ for(let i=0;i<5;i++) for(let j=i+1;j<5;j++){ const r=Array(5).fill(null); r[i]=r[j]=A;
+      if(!B){ out.push(r); continue; } const rest=[0,1,2,3,4].filter(k=>k!==i&&k!==j); for(let x=0;x<3;x++) for(let y=x+1;y<3;y++){ const q=r.slice(); q[rest[x]]=q[rest[y]]=B; out.push(q); } } };
+  const named=opt.filter(x=>x!=='どれでも');
+  if(opt.length===1&&named.length) for(let f=0;f<5;f++) out.push(SLOTS.map((_,i)=>i===f?null:named[0]));
+  else if(named.length===2) pair(named[0],named[1]); else if(named.length===1) pair(named[0],null); else out.push(Array(5).fill(null));
+  return out; }
+const optTxt=o=>o.length===1?`${o[0]} 4セット`:o.map(x=>x==='どれでも'?'自由':x).join('＋');
+function setBonusOn(eq){ const c={}; for(const s of SLOTS) if(eq[s]) c[eq[s].set]=(c[eq[s].set]||0)+1; const v=Object.entries(c).sort((a,b)=>b[1]-a[1]);
+  if(v[0]&&v[0][1]>=4) return `${v[0][0]} 4セット`; const t=v.filter(x=>x[1]>=2); return t.length>=2?t.map(x=>x[0]).join('＋'):''; }
+/* いちばん動かす数が少なく、有効OPの伸びが多い組み合わせ。cost(a)＝その1個を使うときの重み（null＝使えない） */
+function solve(n,eq,arts,cost){ const eff=effOf(n), pool={};
+  for(const s of SLOTS) pool[s]=[]; for(const a of arts){ if(a.loc===n||lvOf(a)<LVOK||!mainOk(n,a)) continue; const c=cost(a); if(c!=null) pool[a.slot].push({a,c,v:rv(a,eff)}); }
+  for(const s of SLOTS) pool[s].sort((x,y)=>x.c-y.c||y.v-x.v);
+  let best=null; for(const opt of BUILDS[n].sets) for(const pat of patterns(opt)){ let c=0,v=0; const mv=[];
+    for(let i=0;i<5;i++){ const s=SLOTS[i], R=pat[i], cur=eq[s]; if(cur&&(!R||cur.set===R)){ v+=rv(cur,eff); continue; }
+      const p=pool[s].find(x=>!R||x.a.set===R); if(!p){ c=Infinity; break; } c+=p.c; v+=p.v; mv.push(p.a); }
+    if(c<Infinity&&(!best||c<best.c||(c===best.c&&v>best.v))) best={c,v,mv,opt}; }
+  return best; }
+/* ---- 型ごとの基準との比（docs/TYPES_BASE.md）。KQM標準のお手本の式の値を100%とし、LINE% 以上なら「出せる」。武器・天賦は基準と同じとみなす ---- */
+const LINE=95;
+const KEYS=['cr','cd','atkp','hpp','defp','em','er','ele','phys','heal','fatk','fhp','fdef'], K0=Object.fromEntries(KEYS.map(k=>[k,0]));
+const S2K={CR:'cr',CD:'cd','ATK%':'atkp','HP%':'hpp','DEF%':'defp',EM:'em',ER:'er',HEAL:'heal',PHYS:'phys',ATK:'fatk',HP:'fhp',DEF:'fdef'};
+const MAINV={cr:.311,cd:.622,atkp:.466,hpp:.466,defp:.583,em:186.5,er:.518,ele:.466,phys:.583,heal:.359};
+const keyOf=(m,el)=>m==='DMG_'+el?'ele':S2K[m];
+function put(o,a,el){ const k=keyOf(a.p.main,el), g=.15+.85*lvOf(a)/20; if(a.slot==='flower') o.fhp+=4780*g; else if(a.slot==='plume') o.fatk+=311*g; else if(k) o[k]+=MAINV[k]*g;
+  for(const s of a.p.subs||[]){ const q=S2K[s.s]; if(q&&!s.off) o[q]+=(parseFloat(s.v)||0)*(q==='em'||q[0]==='f'?1:.01); } return o; }
+const typesOf=n=>{ const L=TYPES[n]||[], on=L.filter(t=>t.use==='○'); return on.length?on:L.filter(t=>t.use!=='×'); };
+const erOf=(t,s)=>s.er-(t.buff.er||0);
+const score=(t,s)=>t.f(s); // アタッカーの火力、またはサポートの見る項目（t.eff）の値。チャージは掛けない
+/* サポートの基準：バフや回復の元になる値（t.eff）をお手本と比べる。聖遺物で変わらない子（t.eff が空）はセットが揃えばよい。最高は100%。
+   チャージは合否に使わない。KQMのガイドの表（t.kqm）と並べて見せるだけ */
+const cap100=x=>Math.min(100,x), eRng=x=>{ const m=/(\d{3})(?:〜(\d{3}))?/.exec(x); return m&&[+m[1],+(m[2]||m[1])]; };
+const eAll=t=>t.eAll||(t.eAll=t.kqm.tables.flatMap(b=>b.rows.flatMap(w=>w.slice(1).map(eRng))).filter(Boolean)), eTop=t=>Math.max(0,...eAll(t).map(x=>x[1]))/100;
+/* 欄ごと：2＝幅の上まで届く、1＝幅の中、0＝届かない。全体：'no'＝どの欄にも届かない、'all'＝どの欄も上まで届く、'some'＝条件しだい、''＝表がない */
+const eHit=(er,x)=>er*100>=x[1]-.05?2:er*100>=x[0]-.05?1:0, eState=(t,er)=>{ const L=eAll(t).map(x=>eHit(er,x)); return !L.length?'':L.every(x=>x===2)?'all':L.every(x=>!x)?'no':'some'; };
+const DAYS=[7,14,30,60,120,240];
+/* 秘境だけで回ったとき何日ぶんか（表のあいだは日数の対数でつなぐ）。サポートと会心を使わない型は、日数にならないので出さない */
+function daysTxt(t,pct){ if(t.sup) return ''; const P=DAYS.map((d,i)=>[d,t.farm&&t.farm[i]]).filter(x=>x[1]), v=pct; if(!t.st.includes('cr')||P.length<2) return ''; if(v<P[0][1]-1e-6) return `${P[0][0]}日未満`; if(v>=P[P.length-1][1]-1e-6) return '8か月以上';
+  const i=P.findIndex(x=>x[1]>v+1e-6), [a,x]=P[i-1], [b,y]=P[i], d=a*Math.pow(b/a,(v-x)/(y-x)); return d<29.5?`${Math.round(d)}日ぶん`:`${(d/30).toFixed(1).replace('.0','')}か月ぶん`; }
+function prep(t,el){ if(t.b) return t; t.b={...K0,ba:0,bd:0,bh:0,...t.base}; t.b.cr+=.05; t.b.cd+=.5; t.b.er+=1; for(const o of [t.show,t.buff]) for(const k in o) t.b[k]+=o[k];
+  const full={...t.b}; t.main.forEach(m=>{ const k=keyOf(m,el); full[k]+=MAINV[k]; }); for(const k in t.roll) full[k]+=t.roll[k]; t.full=full; t.ref=score(t,new S(full)); t.b.fatk-=311; t.b.fhp-=4780; // 羽・花が付いていない分
+  t.dim=KEYS.filter(k=>{ const lo={...full}; lo[k]-=k==='em'?20:k[0]==='f'?200:.03; return score(t,new S(lo))<t.ref*(1-1e-9)||k==='er'&&(t.sup||t.need); }); return t; }
+const total=(t,vs)=>{ const o=new S(t.b); for(const v of vs) if(v) for(const k of KEYS) o[k]+=v[k]; return o; };
+const pctOf=(t,vs)=>t.sup&&!t.eff?100:(p=>t.sup?cap100(p):p)(100*score(t,total(t,vs))/t.ref);
+/* サポートの同点の決め方：基準に届いたら、チャージが多いほう（KQMの表のいちばん重い条件まで。元素爆発が要らない子は見ない）→余った分 */
+const eTie=(t,s)=>t.kqm.quiet?0:Math.min(1,erOf(t,s)/eTop(t)), supRank=(t,s,p,line)=>(p<line||!line?p:line+10*eTie(t,s))+1e-3*eTie(t,s)+1e-4*Math.min(3,score(t,s)/t.ref);
+/* いちばん動かす数が少なく、基準の line% に届く組み合わせ。同じ数なら、必要チャージに近く%が高いもの（rank）。届かなければ、いちばん%が高いものを reach:false で返す */
+function fit(n,t,eq,arts,usable,line){ const el=ELEMENTS[n]; prep(t,el); const vec=new Map(), V=a=>{ let v=vec.get(a); if(!v) vec.set(a,v=put({...K0},a,el)); return v; };
+  const pats=patterns(t.set), sets=t.set.filter(x=>x!=='どれでも'), pool=SLOTS.map((s,i)=>{ const P={}, all=arts.filter(a=>a.slot===s&&a.loc!==n&&lvOf(a)>=LVOK&&(i<2||t.ok[i-2].includes(a.p.main))&&usable(a));
+    for(const R of [...sets,null]){ const L=all.filter(a=>!R||a.set===R).map(a=>{ const x={...t.full}, v=V(a); for(const k of KEYS) x[k]+=v[k]; return {a,v,w:t.sup?(s=>(t.eff?1:.01)*score(t,s)/t.ref+eTie(t,s))(new S(x)):score(t,new S(x))}; }).sort((x,y)=>y.w-x.w), keep=[];
+      for(const x of L){ if(keep.length>=14) break; if(!keep.some(y=>t.dim.every(k=>y.v[k]>=x.v[k]))) keep.push(x); } P[R]=keep; } return P; });
+  const rank=vs=>{ const o=total(t,vs); if(t.sup) return supRank(t,o,pctOf(t,vs),line); const p=100*score(t,o)/t.ref; return p<line?p:line+p*(t.need?Math.min(1,erOf(t,o)/t.need)**8:1); };
+  let any=null; for(let k=0;k<=5;k++){ let best=null; const near=[]; for(const pat of pats){ const must=SLOTS.filter((s,i)=>!eq[s]||(pat[i]&&eq[s].set!==pat[i])).length; if(must>k) continue;
+      for(let bit=0;bit<32;bit++){ let c=0,ok=true; for(let i=0;i<5;i++) if(bit>>i&1){ c++; if(!pool[i][pat[i]].length) ok=false; } else if(!eq[SLOTS[i]]||(pat[i]&&eq[SLOTS[i]].set!==pat[i])) ok=false; if(c!==k||!ok) continue;
+        const pick=SLOTS.map((s,i)=>bit>>i&1?pool[i][pat[i]][0].a:eq[s]), vs=pick.map(V); let p=rank(vs);
+        for(let go=k>0,round=0;go&&round<4;round++){ go=false; for(let i=0;i<5;i++) if(bit>>i&1) for(const x of pool[i][pat[i]]){ if(x.a===pick[i]) continue; const o=vs[i]; vs[i]=x.v; const q=rank(vs); if(q>p+1e-9){ p=q; pick[i]=x.a; go=true; } else vs[i]=o; } }
+        if(p<line&&p>line*.92) near.push({p,pick,vs,pat,bit});
+        if(!best||p>best.r) best={r:p,vs:vs.slice(),mv:pick.filter((a,i)=>bit>>i&1),t,opt:t.set}; } }
+    /* あと少しで届かないときだけ、2か所を同時に替えてみる（1か所ずつだと見落とす組み合わせがある） */
+    if(best&&best.r<line) for(const c of near.sort((a,b)=>b.p-a.p).slice(0,6)){ const on=[0,1,2,3,4].filter(i=>c.bit>>i&1); for(const i of on) for(const j of on) if(i<j) for(const x of pool[i][c.pat[i]]) for(const y of pool[j][c.pat[j]]){ const vs=c.vs.slice(); vs[i]=x.v; vs[j]=y.v; const q=rank(vs); if(q>best.r){ const pick=c.pick.slice(); pick[i]=x.a; pick[j]=y.a; best={r:q,vs,mv:pick.filter((a,k)=>c.bit>>k&1),t,opt:t.set}; } } if(best.r>=line) break; }
+    if(best){ best.pct=pctOf(t,best.vs); const s=total(t,best.vs); best.er=erOf(t,s); best.cr=s.cr; best.v=score(t,s); }
+    if(best&&best.r>=line) return {...best,reach:true}; if(best&&(!any||best.pct>any.pct+1)) any=best; }
+  return any&&{...any,reach:false}; }
+const better=(a,b)=>!b||(a&&(a.reach!==b.reach?a.reach:a.reach&&a.mv.length!==b.mv.length?a.mv.length<b.mv.length:a.pct>b.pct))?a||b:b;
+const fitAll=(n,eq,arts,usable,line)=>typesOf(n).reduce((b,t)=>better(fit(n,t,eq,arts,usable,line),b),null);
+/* いま付けているものだけの%。セットが揃っていなければ null */
+function nowOf(n,eq){ if(SLOTS.some(s=>!eq[s])) return null; return fitAll(n,eq,[],()=>false,0); }
+/* お手本の装備の同じ部位に替えたとき、いちばん伸びる（または、いちばん下がらない）部位 */
+function weakOf(n,eq,t){ const el=ELEMENTS[n], vs=SLOTS.map(s=>put({...K0},eq[s],el)); let b=null; SLOTS.forEach((s,i)=>{ const r={...K0}; if(i===0) r.fhp=4780; else if(i===1) r.fatk=311; else { const k=keyOf(t.main[i-2],el); r[k]+=MAINV[k]; } for(const k in t.roll) r[k]+=t.roll[k]/5;
+    const o=vs[i]; vs[i]=r; const q=pctOf(t,vs); vs[i]=o; if(!b||q>b.q) b={q,s}; }); return b.s; }
+function judge(inv){ const line=LINE, by=new Map(); for(const a of inv.arts) if(a.loc){ if(!by.has(a.loc)) by.set(a.loc,{}); by.get(a.loc)[a.slot]=a; }
+  const names=[...new Set([...Object.keys(BUILDS),...by.keys()])].filter(isTarget);
+  const R={ready:[],take:[],clash:[],low:[],rest:[]}, todo=[];
+  for(const n of names){ const eq=by.get(n)||{}, k=SLOTS.filter(s=>eq[s]).length, sets=(BUILDS[n]||{}).sets||[], ty=typesOf(n).length>0, low=SLOTS.filter(s=>eq[s]&&lvOf(eq[s])<LVOK).length, r={n,eq,k,low};
+    if(ty){ const now=nowOf(n,eq); r.ty=true; r.now=now; if(now&&now.pct>=line){ r.set=optTxt(now.opt); r.pct=now.pct; r.t=now.t; r.er=now.er; r.v=now.v; r.cr=now.cr; R.ready.push(r); continue; }
+      r.first=fitAll(n,eq,inv.arts,a=>!a.loc||!isTarget(a.loc),line); todo.push(r); continue; }
+    if(!sets.length){ const b=k===5&&setBonusOn(eq); r.blank=true; if(b){ r.set=b; R.ready.push(r); } else R.rest.push(r); continue; } // 使えるセットが空欄：いま付けているものを使う（docs/BUILDS.md と同じ約束）
+    const free=a=>!a.loc||!isTarget(a.loc)?1:null, s0=solve(n,eq,inv.arts,free);
+    if(s0&&!s0.mv.length){ r.set=optTxt(s0.opt); R.ready.push(r); continue; }
+    r.first=s0; todo.push(r); }
+  /* 対象外の子と倉庫から、動かす数の少ない子から順に割り当てる。同じ1個は2人に渡さない */
+  const used=new Map(), byMove=(x,y)=>(x.first?x.first.mv.length:9)-(y.first?y.first.mv.length:9); todo.sort((x,y)=>(y.first&&y.first.reach!==false)-(x.first&&x.first.reach!==false)||byMove(x,y));
+  const take=(r,s,L)=>{ r.mv=s.mv; r.set=optTxt(s.opt); r.pct=s.pct; r.t=s.t; r.er=s.er; r.v=s.v; r.cr=s.cr; L.push(r); };
+  for(const r of todo){ if(r.ty){ const s=r.first&&r.first.reach&&fitAll(r.n,r.eq,inv.arts,a=>!used.has(a)&&(!a.loc||!isTarget(a.loc)),line); if(s&&s.reach){ s.mv.forEach(a=>used.set(a,r.n)); take(r,s,R.take); } else r.left=true; continue; }
+    const s=r.first&&solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?null:1);
+    if(s){ s.mv.forEach(a=>used.set(a,r.n)); r.mv=s.mv; r.set=optTxt(s.opt); R.take.push(r); } else r.left=true; }
+  /* 残り：ほかの対象の子が使う1個まで含めれば揃うなら「取り合い」（どちらを優先するかは決めない） */
+  for(const r of todo.filter(x=>x.left)){ if(r.ty){ if(r.now){ Object.assign(r,{mv:[],set:optTxt(r.now.opt),pct:r.now.pct,t:r.now.t,er:r.now.er,v:r.now.v,cr:r.now.cr,weak:weakOf(r.n,r.eq,r.now.t)}); R.low.push(r); continue; } // セットは揃っているが、基準に届かない
+      const s=fitAll(r.n,r.eq,inv.arts,a=>true,line), busy=a=>used.has(a)||(a.loc&&isTarget(a.loc)); if(s&&s.reach&&s.mv.some(busy)){ take(r,s,R.clash); r.vs=s.mv.filter(busy).map(a=>[a,used.get(a)||a.loc]); } else R.rest.push(r); continue; }
+    const s=solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?10:1);
+    if(s&&s.mv.length){ r.mv=s.mv; r.set=optTxt(s.opt); r.vs=s.mv.filter(a=>used.has(a)||(a.loc&&isTarget(a.loc))).map(a=>[a,used.get(a)||a.loc]); R.clash.push(r); } else R.rest.push(r); }
+  R.low.sort((a,b)=>b.pct-a.pct); R.rest.sort((a,b)=>b.k-a.k); return R; }
+
+/* ================= 描画 ================= */
+const face=n=>ICONS[n]?`<span class="face" style="background-image:url(../icons/${encodeURI(ICONS[n])})"></span>`:`<span class="face">${esc(String(n).slice(0,1))}</span>`;
+const elIc=e=>ELF[e]?`<img src="../icons/element/${ELF[e]}.webp" alt="${e}">`:'';
+const relIc=a=>RELICS[a.set]?`<img class="rel" src="../icons/relic/${RELICS[a.set]}_${PART[a.slot]}.webp" alt="" loading="lazy">`:'<span class="rel"></span>';
+/* 角にかかるリボン（カードの TAPE と同じ寸法の比：帯27・45°、角の三角は空ける。字はリボンを暗くした同系色） */
+const RB={gold:['#f2c64a','#5c4b1c','#f9e3a5'],blue:['#6d8cc4','#1c2740','#b6c6e2']}; let RID=0;
+function ribbon(kind,txt,w,h,k,dash){ const [c,ink,li]=RB[kind], id='rb'+(++RID), q=w+h-63.5*k, b=19.1*k, P=t=>`${t-h},${h} ${t},0`, tx=w-34*k, ty=h-29.5*k, cx=q/2;
+  const m=/^(\D*)(\d+)$/.exec(txt||''), T=txt==='ok'?`<path d="M${-8*k},${0} l${5.5*k},${6*k} L${8*k},${-7*k}" fill="none" stroke="${ink}" stroke-width="${3.6*k}"/>`
+    :`<text text-anchor="middle" y="${8.4*k}" font-weight="800" ${dash?`fill="${li}"`:`fill="${ink}"`}><tspan font-size="${14*k}">${m[1]}</tspan><tspan font-size="${25*k}" dx="1">${m[2]}</tspan></text>`;
+  return `<svg class="rib" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><clipPath id="${id}c"><path d="M0,0H${w}V${h-7}Q${w},${h} ${w-7},${h}H0Z"/></clipPath><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="${tx-42*k}" y1="${ty+42*k}" x2="${tx+42*k}" y2="${ty-42*k}"><stop stop-color="${c}" stop-opacity="${dash?.08:.9}"/><stop offset="1" stop-color="${c}" stop-opacity="${dash?.04:.55}"/></linearGradient><radialGradient id="${id}r" gradientUnits="userSpaceOnUse" cx="${w}" cy="${h}" r="${w*.95}"><stop stop-color="${c}" stop-opacity="${dash?.12:.3}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>
+    <g clip-path="url(#${id}c)"><rect width="${w}" height="${h}" fill="url(#${id}r)"/><polygon points="${P(q-b)} ${q+b},0 ${q+b-h},${h}" fill="url(#${id}g)"${dash?` stroke="${c}" stroke-opacity=".75" stroke-dasharray="4 2.5"`:''}/>${dash?'':`<line x1="${q-b-h}" y1="${h}" x2="${q-b}" y2="0" stroke="${li}" stroke-opacity=".55" stroke-width=".8"/>`}</g><g transform="translate(${tx} ${ty}) rotate(${txt==='ok'?0:-45})">${T}</g></svg>`; }
+/* 人数のゲージ（カードの部位の行の棒と同じ：区切り＝難易度、白い点＝いま、青い点＝持ってきたあと） */
+function gauge(a,b){ const W=Math.max(260,Math.min(880,document.documentElement.clientWidth-32)-38), M=SEASON.modes, top=Math.max(M[M.length-1][1]+4,b), X=v=>+(5+(W-10)*Math.min(v,top)/top).toFixed(1), y=10;
+  return `<svg class="gauge" viewBox="0 0 ${W} 46" role="img" aria-label="出せる ${a}人、持ってくれば ${b}人。必要な人数は${M.map(m=>m[0]+m[1]+'人').join('、')}">
+    <line x1="${X(0)}" x2="${X(top)}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".13" stroke-width="3" stroke-linecap="round"/>
+    ${b>a?`<line x1="${X(a)}" x2="${X(b)}" y1="${y}" y2="${y}" stroke="#6d8cc4" stroke-width="3" stroke-linecap="round"/>`:''}
+    ${a?`<line x1="${X(0)}" x2="${X(a)}" y1="${y}" y2="${y}" stroke="#e6dfcf" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>`:''}
+    ${M.map(m=>`<line x1="${X(m[1])}" x2="${X(m[1])}" y1="${y-3}" y2="${y+3}" stroke="#05060d" stroke-width="2"/>`).join('')}
+    ${b>a?`<circle cx="${X(b)}" cy="${y}" r="3.6" fill="#b6c6e2"/>`:''}<circle cx="${X(a)}" cy="${y}" r="4" fill="#fff"/>
+    ${M.map((m,i)=>{ const on=a>=m[1], up=!on&&b>=m[1], c=on?'#f6e2a8':up?'#b6c6e2':'#8a93a6'; return `<text x="${X(m[1])}" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="${c}">${m[1]}</text><text x="${X(m[1])}" y="41" text-anchor="middle" font-size="11" fill="${c}">${i<M.length-1&&X(M[i+1][1])-X(m[1])<52?'':m[0]}</text>`; }).join('')}</svg>`; }
+function sayTxt(a,b){ const M=SEASON.modes, nx=M.find(m=>m[1]>a); if(!nx) return `${M[M.length-1][0]}まで足りています。`; const L=[...M].reverse().find(m=>m[1]<=a), got=[...M].reverse().find(m=>m[1]<=b);
+  return `${nx[0]}まで、あと${nx[1]-a}人。`+(got&&got[1]>a?(got===nx?'持ってくれば届きます。':`持ってくれば${got[0]}に届きます。`):b>a?`持ってきても、あと${nx[1]-b}人足りません。`:''); }
+const from=a=>a.loc?face(a.loc)+`<span class="who">${esc(a.loc)}</span>`:'<span class="who bag">倉庫</span>';
+const bySlot=mv=>mv.slice().sort((x,y)=>SLOTS.indexOf(x.slot)-SLOTS.indexOf(y.slot));
+function rowHtml(r){ const vs=r.vs&&[...r.vs.reduce((m,[a,w])=>m.set(w,(m.get(w)||'')+SJ[a.slot]),new Map())];
+  return `<article class="row"><button class="rh" data-n="${esc(r.n)}">${face(r.n)}<span><span class="nm">${esc(r.n)}${elIc(ELEMENTS[r.n])}</span><span class="st">${esc(r.set)}</span>${r.t&&r.t.sup?SUPTAG:''}</span>${ribbon('blue','あと'+r.mv.length,110,68,1,!!vs)}</button>
+    ${r.ty?`<p class="cmp pc">${r.now?`<span>いま　${both(r.now)}</span>`:''}<span>替えると　<b class="num">${both(r)}</b></span>${erLow(r)?`<span>${erTxt(r)}（目安${Math.round(r.t.need*100)}%）</span>`:''}${isSup(r)?`<span>${r.t.eff?`${r.t.eff}で判定・`:''}${erNow(r)}${erNo(r)?'（目安未満）':''}</span>`:''}</p>`:''}<ul class="take">${bySlot(r.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>
+    ${vs?`<p class="clash">${vs.map(([w,s])=>s.length>=4?`${esc(w)}と一式を使い回し`:`${s}は${esc(w)}も使う`).join('、')}</p>`:''}</article>`; }
+const erLow=r=>r.t&&!r.t.sup&&r.t.need&&r.er<r.t.need-5e-4, erTxt=r=>`チャージ ${Math.floor(r.er*100+.05)}%`; // アタッカー：KQMのガイドの目安に届いていないときだけ知らせる
+/* サポーターのチャージ：いまの値だけを出し、KQMの表のどの条件にも届かないときだけ「目安未満」と添える */
+const erNow=r=>`チャージ ${Math.floor(r.er*100+.05)}%`, erNo=r=>!r.t.kqm.quiet&&eState(r.t,r.er)==='no', isSup=r=>!!(r.t&&r.t.sup);
+const SUPTAG='<i class="sup">サポーターの基準</i>';
+const pc=x=>Math.min(999,Math.floor(x+1e-6))+'%', dayOf=r=>erLow(r)?'':daysTxt(r.t,r.pct), both=r=>r.t&&r.t.sup&&!r.t.eff?'セットOK':[dayOf(r),pc(r.pct)].filter(Boolean).join('・'); // 日数の表は必要チャージを満たす装備で作っているので、足りないときは%だけ
+function tileHtml(r,ok){ const n=r.n, mk=ok?`<span class="dia"><u class="${ST.tal[n]?'on':''}"></u><u class="${ST.wpn[n]?'on':''}"></u></span>`:`<span class="sub">${r.weak?`弱いのは${SJ[r.weak]}`:r.k?`${r.k}部位`:'装備なし'}</span>`;
+  return `<button class="tile" data-n="${esc(n)}" aria-label="${esc(n)}${r.pct?`：${both(r)}`:''}${ok?`：出せる。天賦${ST.tal[n]?'確認済み':'未確認'}、武器${ST.wpn[n]?'確認済み':'未確認'}`:''}">${face(n)}<span class="nm">${esc(n)}</span>${r.pct?`<span class="sub pc">${dayOf(r)?`<b class="num">${dayOf(r)}</b><br>`:''}<b class="num">${isSup(r)&&!r.t.eff?'セットOK':pc(r.pct)}</b></span>${isSup(r)&&r.t.eff?`<span class="sub">${r.t.eff}</span>`:''}`:ok?'<span class="sub">基準なし</span>':''}${erLow(r)?`<span class="sub">${erTxt(r)}</span>`:''}${isSup(r)?`<span class="sub">${erNow(r)}${erNo(r)?'<br>目安未満':''}</span>`:''}${ok&&r.low?`<span class="sub">強化途中 ${r.low}</span>`:''}${mk}${ok?ribbon('gold','ok',44,44,.52):''}</button>`; }
+/* 顔の並び。火力で決めた子と、サポーターの基準で決めた子を分けて見せる */
+const GRP=[['火力で判定','アタッカー・サブアタッカー',r=>r.t&&!r.t.sup],['サポーターの基準で判定','バフや回復の元になる値',r=>r.t&&r.t.sup],['基準なし','セットが揃っているかだけ',r=>!r.t]];
+const groups=(L,ok)=>GRP.map(([h,p,f])=>[h,p,L.filter(f)]).filter(g=>g[2].length).map(([h,p,l])=>`<h3 class="gh">${h}<small>${p}</small></h3><div class="tiles">${l.map(r=>tileHtml(r,ok)).join('')}</div>`).join('');
+const sec=(t,list,note,body,cls)=>list.length?`<section class="${cls||''}"><div class="sh"><h2>${t}</h2><span class="num">${list.length}人</span>${note?`<p>${note}</p>`:''}</div>${body}</section>`:'';
+const pk=(on,at,txt)=>`<button class="pk" aria-pressed="${!!on}" ${at}>${txt}</button>`;
+function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.includes(n)&&!ST.el.includes(ELEMENTS[n])&&ELEMENTS[n]!=='*').sort((a,b)=>a.localeCompare(b,'ja'));
+  return `<details id="cfg"${open?' open':''}><summary>対象キャラを変える・判定のしかた</summary><div class="set">
+    <div><h3>指定元素</h3><div class="pick">${Object.keys(ELF).map(e=>pk(ST.el.includes(e),`data-el="${e}"`,elIc(e)+e)).join('')}</div></div>
+    <div><h3>特別招待（押すと外れます）</h3><div class="pick">${ST.sp.map(n=>pk(1,`data-sp="${esc(n)}"`,esc(n))).join('')}<select id="addsp" aria-label="特別招待を足す"><option value="">足す…</option>${others.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div></div>
+    ${ST.off.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${ST.off.map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
+    <div class="how"><p><b>出せる</b>：型のセットが揃っていて、下の基準で${LINE}%以上。100%は、同じ武器で<a href="https://compendium.keqingmains.com/">KQM標準</a>の聖遺物（すべて★5・+20、サブOPの強化が平均の伸びで合計40回）を付けたとき。</p>
+    <p><b>アタッカーの基準</b>：火力だけで決める。サブアタッカーも同じ。チャージは%に入れず、KQMのキャラ別ガイドの目安に届いていない子にだけ知らせる。</p>
+    <p><b>サポーターの基準</b>：本人の火力では決めない。攻撃力バフ・回復・シールドなど、仕事の強さの元になる値（攻撃力・HP・元素熟知など）をお手本と比べ、最高は100%。九条裟羅・ファルザン・アイノは、聖遺物の数値で仕事の強さが変わらないので、セットが揃えば出せる。</p>
+    <p><b>サポーターのチャージ</b>：合否には使わない。必要な量は凸・武器・編成・元素爆発を撃つ頻度で変わるので、KQMのキャラ別ガイドの表をそのまま見せる。どの条件にも届いていない子には「目安未満」と出す。西風武器は、会心率とヒット数ごとの発動確率を見せるだけ。</p>
+    <p><b>30日ぶん・94%</b>：%は火力の計算、日数は「秘境だけなら何日回った装備と同じか」。長く回っても火力は伸びにくくなるので、日数は2倍でも火力は1割ほどしか違わない。サポーターと、会心を使わない子は%だけ出す。</p>
+    <p>無凸・Lv90・天賦Lv10と、型ごとに決めた武器の前提で計算した目安。味方のバフは入れない。型を決めていない子は「基準なし」で、4セットか2＋2が効いていれば出せる。</p>
+    <p><b>アタッカーのチャージの目安</b>：KQMのキャラ別ガイドの値。同じ元素の味方がもう1人いる編成で、元素爆発を毎回撃つときの量。</p>
+    <p><b>持ってくれば出せる</b>：対象外の子の装備か、倉庫の+${LVOK}以上に替えれば届く。同じ1個を2人には渡さない。</p>
+    <p><b>取り合い</b>：届かせるには、ほかの対象の子が使う1個が要る。</p>
+    <p><b>基準に届かない</b>：セットは揃っているが、手持ちのどれに替えても届かない。「弱い」は、基準の装備と差がいちばん大きい部位。</p>
+    <p>★4の聖遺物は数えない。キャラのLv・天賦・武器は分からないので、キャラを押して自分で印を付ける。</p>
+    <p>元素・特別招待・人数は<a href="${esc(SEASON.source)}">Game8</a>（${esc(SEASON.checked)}に確認）。開幕キャスト（${SEASON.opening.map(esc).join('・')}）はお試しでも人数に入る。</p></div></div></details>`; }
+
+let RES=null, INV=null;
+function render(){ $('title').textContent=SEASON.title; $('els').innerHTML=ST.el.map(elIc).join('');
+  INV=DEMO?demoInv():store.get('inv',null); const cfg=$('cfg'), open=!!(cfg&&cfg.open);
+  if(!INV||!Array.isArray(INV.arts)||!INV.arts.length){ $('main').innerHTML=`<div class="frame empty"><i></i><i></i><i></i><i></i><h2>まだ手持ちの聖遺物がありません</h2><p>命ノ星座カードの「取り込む」で、聖遺物の一覧を映した動画かGOOD形式のファイルを読み込むと、同じ端末のこのページで全員まとめて確認できます。</p><a class="btn" href="../">取り込みに行く</a><button class="btn" id="demo">見本で見る</button></div>`;
+    $('demo').onclick=()=>{ DEMO=true; ST=Object.assign(ST,{off:[]}); render(); }; return; }
+  RES=judge(INV); const a=RES.ready.length, b=a+RES.take.length, [,mo,da]=String(INV.at||'').split('-').map(Number);
+  $('main').innerHTML=`<div class="frame"><i></i><i></i><i></i><i></i><div class="sum"><div class="l"><span class="chip">出せる</span><b class="num">${a}<span>人</span></b></div>${b>a?`<div class="r">持ってくれば<span class="plus num">+${b-a}<span>人</span></span></div>`:''}</div>${gauge(a,b)}<p class="say">${sayTxt(a,b)}</p></div>
+    <p class="fresh">${DEMO?'見本の手持ちです。実際の装備ではありません。':`${mo&&da?`${mo}月${da}日に`:''}取り込んだ手持ちで判定。装備を動かしたら<a href="../">取り込み直す</a>`}</p>
+    ${sec('持ってくれば出せる',RES.take,'',`<div class="rows">${RES.take.map(rowHtml).join('')}</div>`)}
+    ${sec('取り合い',RES.clash,'どちらに付けるか決める',`<div class="rows">${RES.clash.map(rowHtml).join('')}</div>`)}
+    ${sec('出せる',RES.ready,'<span class="lg">左<u></u>天賦　右<u></u>武器</span>',groups(RES.ready,1))}
+    ${sec('基準に届かない',RES.low,'セットは揃っている',groups(RES.low,0))}
+    ${sec('それ以外',RES.rest,'持っていない子は、押して外せます',`<div class="tiles">${RES.rest.map(r=>tileHtml(r,0)).join('')}</div>`,'dim')}
+    ${settings(open)}`;
+  $('addsp').onchange=e=>{ if(e.target.value){ ST.sp.push(e.target.value); save(); render(); } }; }
+/* 何で判定したか。サポーターは、合否に使う値・チャージとKQMの表・西風の確率を並べる（替える提案があるときは、替えたあとの値） */
+function basis(t,r,after){ if(!t.sup) return '<p class="fresh">アタッカーの基準（火力）で判定しています。</p>'; const has=r.er!=null;
+  return `<section class="job"><h3>サポーターの基準で判定<small>${t.eff?`本人の火力では決めず、${t.eff}で決めます。`:'この子の仕事は、聖遺物の数値では強さが変わりません。セットが揃っていれば出せます。'}${after?'数字は替えたあとのもの。':''}</small></h3>
+    ${t.eff&&has?`<div class="ln"><span>${t.eff}<small>${Math.floor(r.v+.01).toLocaleString()}。お手本は${Math.round(t.ref).toLocaleString()}（自分のバフ込み${t.kqm.ref?`。チャージ${Math.round(t.need*100)}%を満たす組み方なので、チャージの砂`:''}）</small></span><b class="num${r.pct<LINE-1e-6?' ng':''}">${pc(100*r.v/t.ref)}</b></div>`:''}${erHtml(t,r,has)}${favHtml(r,has)}</section>`; }
+/* KQMのチャージの表。日本語に写しただけで、行は選ばない（写し：src/theater/er_kqm.json） */
+function erHtml(t,r,has){ const K=t.kqm, st=has?eState(t,r.er):'', say={no:'KQMの目安の、どの条件にも届いていません。',some:'条件によっては足りません。',all:'KQMの目安の、どの条件でも足ります。'}[st]||'';
+  const cell=x=>{ const g=has&&eRng(x), h=g?eHit(r.er,g):0; return `<td class="${h?'h'+h:''}">${esc(x)}${h===2?'<i aria-label="届いている">✓</i>':h===1?'<i aria-label="幅の中">△</i>':''}</td>`; };
+  return `<div class="ln"><span>チャージ<small>合否には使いません。${K.lead?esc(K.lead)+'。':say}</small></span><b class="num info">${has?Math.floor(r.er*100+.05)+'%':'—'}</b></div>
+    ${K.tables.map(b=>`<table class="er">${b.cap?`<caption>${esc(b.cap)}</caption>`:''}<thead><tr><td></td>${b.cols.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(w=>`<tr><th scope="row">${esc(w[0])}</th>${w.slice(1).map(cell).join('')}</tr>`).join('')}</tbody></table>`).join('')}
+    ${has&&K.tables.length?'<p class="nt">✓ 届いている　△ 幅の中</p>':''}${K.note.length?`<ul class="nt">${K.note.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+    <p class="nt">出どころ：<a href="https://keqingmains.com/q/${K.slug}-quickguide/" target="_blank" rel="noopener">KQMのガイド（英語）</a>の表を日本語に写したもの（非公式）。ガイドは${esc(K.ver)}版${K.calc?`、計算は${esc(K.calc)}版`:''}、${K.read.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日')}に写した。</p>`; }
+/* 西風武器が1回以上発動する確率＝1−(1−会心率×発動率)^ヒット数。ヒット数は凸や動かし方で変わるので決めつけず、1〜5回を並べる */
+const favP=(cr,q,n)=>1-(1-Math.min(1,Math.max(0,cr))*q)**n;
+function favHtml(r,has){ if(!has) return ''; const H=[1,2,3,4,5];
+  return `<details class="fav"><summary>西風武器が発動する確率（会心率${Math.floor(r.cr*100+.05)}%のとき）</summary><table class="er"><thead><tr><th scope="row">出場中のヒット数</th>${H.map(n=>`<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${[['精錬5',1],['精錬1',.6]].map(([l,q])=>`<tr><th scope="row">${l}</th>${H.map(n=>`<td>${Math.floor(favP(r.cr,q,n)*100+1e-6)}%</td>`).join('')}</tr>`).join('')}</tbody></table><p class="nt">1回以上発動する確率。敵2体に同時に当たれば2ヒット。控えにいる間のヒットは数えない。会心が出たときの発動率は、精錬5で100%、精錬1で60%。</p></details>`; }
+function detail(n){ const g=['ready','take','clash','low','rest'].find(k=>RES[k].some(r=>r.n===n)); if(!g) return; const r=RES[g].find(x=>x.n===n), mv=Object.fromEntries((r.mv||[]).map(a=>[a.slot,a]));
+  const say=r.ty?(g==='ready'?`${both(r)}。このまま出せます。`:g==='low'?`${both(r)}。セットは揃っていますが、手持ちのどれに替えても${LINE}%に届きません。${isSup(r)?`足りないのは${r.t.eff}。`:''}いちばん弱い部位は${SJ[r.weak]}です。`:g==='rest'?(r.first?`${optTxt(r.first.opt)}を揃えても、${both(r.first)}までです。`:'手持ちだけではセットが揃いません。'):`${r.mv.length}個替えると、${r.now?`${both(r.now)}から、${both(r)}になります。`:`${r.set}が揃って、${both(r)}になります。`}${g==='clash'?'ほかの対象の子と取り合いです。':''}`)
+    :g==='ready'?`${r.set}が揃っています。`:g==='take'?`${r.set}にするには、あと${r.mv.length}個。`:g==='clash'?`${r.set}にするには、あと${r.mv.length}個。ほかの対象の子と取り合いです。`:r.blank?'「使えるセット」の表が空欄です。':'持ってくるだけでは揃いません。';
+  const d=$('dlg'), art=PORTRAITS[n], ty=r.ty&&(r.t||r.first&&r.first.t||typesOf(n)[0]);
+  d.innerHTML=`<div class="pt">${art?`<img class="art" src="../portraits/${encodeURI(art)}" alt="">`:''}<div class="nm" id="dnm">${elIc(ELEMENTS[n])}${esc(n)}</div><button class="x" data-x aria-label="閉じる"></button></div>
+    <div class="db">${ty?`<p class="ty">${esc(ty.name)}<small>基準の武器：${esc(ty.weapon)}</small></p>`:''}<p class="say">${esc(say)}</p>${erLow(r)?`<p class="fresh">${erTxt(r)}。KQMのガイドの目安は${Math.round(r.t.need*100)}%。元素爆発が溜まりきらないことがあるけれど、このままで大丈夫？</p>`:''}${ty?basis(ty,r,g==='take'||g==='clash'):''}${CHECK[n]?'<p class="fresh"><a href="check/#'+CHECK[n]+'">KQM標準のお手本と1項ずつ比べる（試作）</a></p>':''}<ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:'<span></span>'}</li>`; }).join('')}</ul>
+    <div class="act">${pk(ST.tal[n],'data-m="tal"','天賦OK')}${pk(ST.wpn[n],'data-m="wpn"','武器OK')}<button class="pk off" data-off>${g==='rest'?'持っていない・出さない':'今回は出さない'}</button></div></div>`;
+  d.dataset.n=n; if(!d.open) d.showModal(); }
+document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.target===$('dlg')){ $('dlg').close(); return; } if(!t) return; const D=t.dataset, d=$('dlg');
+  if(D.n) detail(D.n);
+  else if('x' in D) d.close();
+  else if(D.m){ const n=d.dataset.n, o=ST[D.m]; if(o[n]) delete o[n]; else o[n]=1; save(); t.setAttribute('aria-pressed',String(!!o[n])); render(); }
+  else if('off' in D){ ST.off.push(d.dataset.n); save(); d.close(); render(); }
+  else if(D.on){ ST.off=ST.off.filter(x=>x!==D.on); save(); render(); }
+  else if(D.sp){ ST.sp=ST.sp.filter(x=>x!==D.sp); save(); render(); }
+  else if(D.el){ ST.el=ST.el.includes(D.el)?ST.el.filter(x=>x!==D.el):[...ST.el,D.el]; save(); render(); } });
+let RW=0; window.addEventListener('resize',()=>{ clearTimeout(RW); RW=setTimeout(()=>{ const g=document.querySelector('.gauge'); if(g&&RES) g.outerHTML=gauge(RES.ready.length,RES.ready.length+RES.take.length); },120); });
+window.addEventListener('storage',e=>{ if(e.key==='lab:inv') render(); });
+
+/* ---- 見本（実在の誰かの手持ちではなく、乱数で作ったもの） ---- */
+let DEMO_INV=null;
+function demoInv(){ if(DEMO_INV) return DEMO_INV; let s=11; const rnd=()=>{ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }, pickR=a=>a[Math.floor(rnd()*a.length)], arts=[], subsAll=Object.keys(RVMAX);
+  const mk=(set,slot,loc,n,lv)=>{ const b=BUILDS[n]||{}, m=slot==='flower'?'HP':slot==='plume'?'ATK':pickR(((b.main||{})[slot]||[]).concat((b.main||{})[slot]&&b.main[slot].length?[]:['ATK%'])), eff=b.eff||[], subs=[];
+    while(subs.length<4){ const k=rnd()<.6&&eff.length?pickR(eff):pickR(subsAll); if(k!==m&&!subs.some(x=>x.s===k)) subs.push({s:k,v:String(+(RVMAX[k]*(1+rnd()*2)).toFixed(1))}); } arts.push({set,slot,lk:true,loc,p:Object.assign({main:m,subs},lv<20?{lv}:{})}); };
+  Object.keys(BUILDS).filter(n=>BUILDS[n].sets.length&&ICONS[n]).forEach((n,i)=>{ const o=pickR(BUILDS[n].sets), tg=inCast(n), hole=tg?[0,0,0,1,0,2,0,3,0,5][i%10]:0; let left=hole;
+    SLOTS.forEach((sl,j)=>{ const set=o.length===1?o[0]:(j<2?o[0]:j<4?(o[1]==='どれでも'?'剣闘士のフィナーレ':o[1]):'剣闘士のフィナーレ'); if(left>0&&(5-j<=left||rnd()<.5)){ left--; if(rnd()<.35) mk(set,sl,'',n,20); return; } mk(set,sl,n,n,rnd()<.06?12:20); }); });
+  return DEMO_INV={at:'2026-12-23',src:'demo',arts}; }
+
+/* ---- 夜空の星 ---- */
+(()=>{ let s=7, r=()=>{ s=(s*16807)%2147483647; return s/2147483647; }, o=''; for(let i=0;i<90;i++) o+=`<circle cx="${(r()*100).toFixed(1)}%" cy="${(r()*100).toFixed(1)}%" r="${(.4+r()*.9).toFixed(1)}" fill="#fff" opacity="${(.12+r()*.45).toFixed(2)}"/>`; $('sky').innerHTML=`<svg>${o}</svg>`; })();
+render();
+</script>
+</body>
+</html>
