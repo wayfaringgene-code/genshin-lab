@@ -113,7 +113,7 @@ h2{margin:0; font-size:18px; font-weight:800; color:var(--cream)}
 .lg u{margin:0 5px 1px 2px}
 .dim .tile{background:none} .dim .face{filter:saturate(.35) brightness(.72)} .dim .nm{color:var(--ink2); font-weight:400}
 
-/* 楽屋：1人ずつ立ち絵で */
+/* 1人ずつ立ち絵で */
 .go{display:flex; gap:8px; margin-top:18px} .go a{flex:1; min-width:0; padding:8px 2px; text-align:center; font-size:12px; line-height:1.4; text-decoration:none; color:var(--ink2); box-shadow:inset 0 0 0 1px var(--edge)} .go b{display:block; font-size:20px; line-height:1.2; color:var(--gold-hi)}
 .hero,.sth,.po{position:relative; display:block; width:100%; overflow:hidden; text-align:left; isolation:isolate}
 .art{position:absolute; z-index:-1; max-width:none; pointer-events:none}
@@ -393,9 +393,9 @@ function whyHtml(r,sw,full){ const P=proofOf(r,sw), me=r.eq[sw.s]; if(P) P.n=r.n
     ${P?`${strip(P)}<p class="nt">${LOOK.weapon_of[r.n]}の★4・★5、${P.L.length}本を1本ずつ持たせて計算。いちばん伸びない「${esc(P.L[0][0])}」でも${p1(P.lo)}%${P.lo<P.L[0][1]-5e-4?'（味方の攻撃力・熟知バフがある場合も含む）':''}。</p>`:`<p class="nt">${r.all.length?'いまのセットに合う計算の式がないので、火力は計算していません。':'計算の式がまだない子なので、火力は計算していません。'}メインOPが同じで、${effOf(r.n).map(k=>SUBJ[k]==='率'?'会心率':SUBJ[k]==='ダメ'?'会心ダメージ':mainJ(k)).join('・')}がどれも同じか上です。</p>`}
     <p class="diff">${diffHtml(sw,P&&P.t)}</p>${full?'':`<ul class="ch"><li>${relIc(me)}<span>${esc(mainJ(me.p.main))}<small>${subTxt(me)}</small></span></li><li>${relIc(sw.a)}<span>${esc(mainJ(sw.a.p.main))}<small>${subTxt(sw.a)}</small></span></li></ul>`}${dropTxt(r,sw)}`; }
 function dropTxt(r,sw){ const e=rankOf(r.n,{...r.eq,[sw.s]:sw.a},r.b); return e&&r.rk&&e.age<r.rk.age*.95?`<p class="nt">珍しさは下がります（${RANK.fmt(r.rk.age)}→${RANK.fmt(e.age)}）。${sw.a.p.main!==r.eq[sw.s].p.main?`${esc(mainJ(sw.a.p.main))}のほうが${esc(what(sw.F[0]))}に効くためです。`:`サブOPの数より、効くものが伸びるためです。`}</p>`:''; }
-const whoTxt=(a,also)=>`<p class="own">${from(a)}<span>から${also&&also.length?`。${also.map(esc).join('・')}にも似合います`:''}</span></p>`;
+const whoTxt=(a,also)=>`<p class="own">${from(a)}<span>から${also&&also.length?`。${also.map(esc).join('・')}にも合います`:''}</span></p>`;
 const gemTxt=r=>r.gem?`<span class="gem">${SJ[r.gem]}は、秘境${RANK.fmt(r.rk.slots[r.gem].age)}ぶんの1個</span>`:'';
-/* 楽屋の1人ぶん：立ち絵・名前・希少ランク・いちばんの1個。その下に、次にすること */
+/* 1人ぶん：立ち絵・名前・希少ランク・いちばんの1個。その下に、次にすること */
 const stage=(r,ttl,body)=>`<article class="st" style="--el:${ELC[ELEMENTS[r.n]]||'#e9d39a'}"><button class="sth" data-n="${esc(r.n)}">${artOf(r.n,230,74)||`<span class="art0">${face(r.n)}</span>`}<span class="nm">${elIc(ELEMENTS[r.n])}${esc(r.n)}</span>${r.rk?`<span class="rk">${ageHtml(r.rk)}</span>${gemTxt(r)}`:`<span class="gem">${esc(r.b.txt||'')}</span>`}<strong>${ttl}</strong></button><div class="stb">${body}</div></article>`;
 function fixHtml(r){ const p=r.plan, vs=p&&p.vs&&[...p.vs.reduce((m,[a,w])=>m.set(w,(m.get(w)||'')+SJ[a.slot]),new Map())];
   return stage(r,r.need?(p?`あと${p.mv.length}個で揃う`:'まだ揃っていない'):r.low?'強化の途中':'効かない1個がある',`<p class="sayit">${r.fix.map(esc).join('')}</p>${p?`<p class="nt">${esc(p.set)}に${p.rk?`揃えると、希少ランクは${ageHtml(p.rk)}`:'揃えられます'}</p><ul class="take">${bySlot(p.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>${vs?`<p class="clash">${vs.map(([w,s])=>s.length>=4?`${esc(w)}と一式を使い回し`:`${s}は${esc(w)}も使う`).join('、')}</p>`:''}`:r.need?`<p class="nt">${r.junk?`${esc(r.junk.set)}に揃えること自体はできますが、中身が弱すぎる（希少ランク0.1か月未満）ので、すすめません。`:'手持ちの+16以上だけでは揃いません。'}</p>`:''}`); }
@@ -420,9 +420,9 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
     <div><h3>特別招待（押すと外れます）</h3><div class="pick">${ST.sp.map(n=>pk(1,`data-sp="${esc(n)}"`,esc(n))).join('')}<select id="addsp" aria-label="特別招待を足す"><option value="">足す…</option>${others.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div></div>
     ${ST.off.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${ST.off.map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
     <div class="how"><p>1人は1か所にだけ、上から順に当てはめて入れています。合格・不合格は付けません（「このまま舞台へ」も、強さの合格ではなく「手持ちに替える1個がない」の意味）。</p>
-    <p><b>衣装をととのえる</b>：空き（★4を含む）、4セット効果が出ていない、+${LVOK}未満、その子に効かないメインOP。揃え方は、KQMのガイドにあるセットの中から、動かす数が少なく有効OPが多い順。</p>
-    <p><b>衣装替え</b>：<b>最高の1個ではなく、どの武器を持っていても${Math.round(SAFE*100)}%以上伸びる1個</b>。同じ種類の★4・★5の武器を1本ずつ持たせて計算し、点で見せる。武器しだいで損になりうるものは出さない。サポーターは、火力ではなくバフや回復の元になる値で見て、メインOPは変えない。サポーターとKQMのチャージの目安がある子には、チャージが減るものを出さない（余っているぶんは別）。</p>
-    <p><b>衣装さがし</b>：手持ちには替える1個がなく、廻聖10回（廻聖で選べないセットは秘境7日）で良くなる見込みが五分以上。</p>
+    <p><b>聖遺物をととのえる</b>：空き（★4を含む）、4セット効果が出ていない、+${LVOK}未満、その子に効かないメインOP。揃え方は、KQMのガイドにあるセットの中から、動かす数が少なく有効OPが多い順。</p>
+    <p><b>聖遺物を替える</b>：<b>最高の1個ではなく、どの武器を持っていても${Math.round(SAFE*100)}%以上伸びる1個</b>。同じ種類の★4・★5の武器を1本ずつ持たせて計算し、点で見せる。武器しだいで損になりうるものは出さない。サポーターは、火力ではなくバフや回復の元になる値で見て、メインOPは変えない。サポーターとKQMのチャージの目安がある子には、チャージが減るものを出さない（余っているぶんは別）。</p>
+    <p><b>聖遺物を探す</b>：手持ちには替える1個がなく、廻聖10回（廻聖で選べないセットは秘境7日）で良くなる見込みが五分以上。</p>
     <p><b>このまま舞台へ</b>：手持ちに替える1個がなく、廻聖でも良くなりにくい子。</p>
     <p><b>希少ランク</b>：いまの聖遺物と同じだけのサブOPを、秘境だけで揃えるのにかかる平均の期間。命ノ星座カードと同じ計算。どれだけ珍しいかで、強さではない。</p>
     <p><b>このアプリが決めた線</b>：伸び${Math.round(SAFE*100)}%、強化+${LVOK}、配分の偏り${Math.round(SKEW*100)}%、見込みの五分。どれもKQMの基準ではない。武器の固有効果は計算に入れていないので、決めるのは自分で。</p>
@@ -435,14 +435,14 @@ function render(){ $('title').textContent=SEASON.title; $('els').innerHTML=ST.el
   if(!INV||!Array.isArray(INV.arts)||!INV.arts.length){ $('main').innerHTML=`<div class="frame empty"><i></i><i></i><i></i><i></i><h2>まだ手持ちの聖遺物がありません</h2><p>命ノ星座カードの「取り込む」で、聖遺物の一覧を映した動画かGOOD形式のファイルを読み込むと、同じ端末のこのページで全員まとめて確認できます。</p><a class="btn" href="../">取り込みに行く</a><button class="btn" id="demo">見本で見る</button></div>`;
     $('demo').onclick=()=>{ DEMO=true; ST=Object.assign(ST,{off:[]}); render(); }; return; }
   RES=look(INV); const G=k=>RES.filter(r=>r.box===k), age=r=>r.rk?r.rk.age:-1, top=RES.filter(r=>r.rk).sort((x,y)=>age(y)-age(x))[0], fix=G('fix').sort((x,y)=>!x.plan-!y.plan||(x.plan?x.plan.mv.length:9)-(y.plan?y.plan.mv.length:9)), sws=G('swap').sort((x,y)=>y.sw.F.length-x.sw.F.length||y.sw.g-x.sw.g), dig=G('dig').sort((x,y)=>y.dig.all-x.dig.all), stay=G('stay').sort((x,y)=>age(y)-age(x)), none=G('none'), [a,b]=CNT=[RES.filter(r=>r.ok).length,RES.filter(r=>r.ok||r.plan&&!r.plan.vs).length], [,mo,da]=String(INV.at||'').split('-').map(Number);
-  $('main').innerHTML=`${top?`<button class="hero" data-n="${esc(top.n)}" style="--el:${ELC[ELEMENTS[top.n]]||'#e9d39a'}">${artOf(top.n,330,62)}<span class="cap">今月いちばんの衣装</span><span class="nm">${esc(top.n)}</span>${ageHtml(top.rk)}${gemTxt(top)}</button>`:''}<div class="frame"><i></i><i></i><i></i><i></i><div class="sum"><div class="l"><span class="chip">衣装が揃った子</span><b class="num">${a}<span>人</span></b></div>${b>a?`<div class="r">持ってきて揃えれば<span class="plus num">+${b-a}<span>人</span></span></div>`:''}</div>${gauge(a,b)}<p class="say">${sayTxt(a,b)}</p></div>
+  $('main').innerHTML=`${top?`<button class="hero" data-n="${esc(top.n)}" style="--el:${ELC[ELEMENTS[top.n]]||'#e9d39a'}">${artOf(top.n,330,62)}<span class="cap">今月いちばんの聖遺物</span><span class="nm">${esc(top.n)}</span>${ageHtml(top.rk)}${gemTxt(top)}</button>`:''}<div class="frame"><i></i><i></i><i></i><i></i><div class="sum"><div class="l"><span class="chip">揃っている</span><b class="num">${a}<span>人</span></b></div>${b>a?`<div class="r">持ってきて揃えれば<span class="plus num">+${b-a}<span>人</span></span></div>`:''}</div>${gauge(a,b)}<p class="say">${sayTxt(a,b)}</p></div>
     <p class="fresh">${DEMO?'見本の手持ちです。実際の装備ではありません。':`${mo&&da?`${mo}月${da}日に`:''}取り込んだ手持ち。装備を動かしたら<a href="../">取り込み直す</a>`}</p>
-    <nav class="go">${[['s0','このまま',stay],['s1','ととのえる',fix],['s2','衣装替え',sws],['s3','衣装さがし',dig]].map(([i,t,l])=>l.length?`<a href="#${i}"><b class="num">${l.length}</b>${t}</a>`:'').join('')}</nav>
+    <nav class="go">${[['s0','このまま',stay],['s1','ととのえる',fix],['s2','替える',sws],['s3','探す',dig]].map(([i,t,l])=>l.length?`<a href="#${i}"><b class="num">${l.length}</b>${t}</a>`:'').join('')}</nav>
     ${sec('このまま舞台へ',stay,'手持ちに、替えたい1個はなし',`<div class="pos">${stay.map(poster).join('')}</div>`,'','s0')}
-    ${sec('衣装をととのえる',fix,'空き・セット・強化のし忘れ',`<div class="sts">${fix.map(fixHtml).join('')}</div>`,'','s1')}
-    ${sec('衣装替え',sws,'手持ちに、もっと良い1個がある',`<div class="sts">${sws.map(swapHtml).join('')}</div>`,'','s2')}
-    ${sec('衣装さがし',dig,'廻聖や秘境で、まだ良くなる',boxSets()+`<div class="sts">${dig.map(digHtml).join('')}</div>`,'','s3')}
-    ${sec('楽屋にいない子',none,'装備なし。押して外せます',tiles(none),'dim')}
+    ${sec('聖遺物をととのえる',fix,'空き・セット・強化のし忘れ',`<div class="sts">${fix.map(fixHtml).join('')}</div>`,'','s1')}
+    ${sec('聖遺物を替える',sws,'手持ちに、もっと良い1個がある',`<div class="sts">${sws.map(swapHtml).join('')}</div>`,'','s2')}
+    ${sec('聖遺物を探す',dig,'廻聖や秘境で、まだ良くなる',boxSets()+`<div class="sts">${dig.map(digHtml).join('')}</div>`,'','s3')}
+    ${sec('装備なし',none,'持っていない子は、押して外せます',tiles(none),'dim')}
     ${settings(open)}`;
   $('addsp').onchange=e=>{ if(e.target.value){ ST.sp.push(e.target.value); save(); render(); } }; }
 /* 奥：基準の武器を持っているとして、KQM標準のお手本と比べる。サポーターは、仕事の強さの元になる値・チャージとKQMの表・西風の確率を並べる */
@@ -470,7 +470,7 @@ function detail(n){ const r=RES.find(x=>x.n===n); if(!r) return; const d=$('dlg'
   const P=r.sw&&proofOf(r,r.sw);
   d.innerHTML=`<div class="pt" style="--el:${ELC[ELEMENTS[n]]||'#e9d39a'}">${artOf(n,300,60)}<div class="nm" id="dnm">${elIc(ELEMENTS[n])}${esc(n)}</div><button class="x" data-x aria-label="閉じる"></button></div>
     <div class="db"><p class="ty">${r.rk?ageHtml(r.rk)+' ':''}${gemTxt(r)}<small>${r.rk?'希少ランク：同じだけのサブOPを、秘境だけで揃えるのにかかる平均の期間':''}</small></p><p class="say">${esc(r.b.txt||(r.k?'':'装備がありません。'))}</p>
-    ${r.sw?job(`${SJ[r.sw.s]}を替える`,whyHtml(r,r.sw,1)+(P?`<details><summary>武器${P.L.length}本の内訳</summary><table class="er"><tbody>${P.L.slice().reverse().map(([w,v])=>`<tr><th scope="row">${esc(w)}</th><td>${p1(v)}%</td></tr>`).join('')}</tbody></table><p class="nt">Lv90の基礎攻撃力と、伸びる項目だけ。武器の固有効果は入れていません。味方のバフなし。</p></details>`:'')):r.k===5&&!r.need?job('手持ちで替えるなら',(triedTxt(r)||'<p class="nt">見比べられる聖遺物が、手持ちにありませんでした。</p>')+(r.held?`<p class="nt">${esc(r.held.a.loc)}が使っている${SJ[r.held.s]}なら、良くなります。どちらに着せるかはお好みで。</p>`:'')):''}
+    ${r.sw?job(`${SJ[r.sw.s]}を替える`,whyHtml(r,r.sw,1)+(P?`<details><summary>武器${P.L.length}本の内訳</summary><table class="er"><tbody>${P.L.slice().reverse().map(([w,v])=>`<tr><th scope="row">${esc(w)}</th><td>${p1(v)}%</td></tr>`).join('')}</tbody></table><p class="nt">Lv90の基礎攻撃力と、伸びる項目だけ。武器の固有効果は入れていません。味方のバフなし。</p></details>`:'')):r.k===5&&!r.need?job('手持ちで替えるなら',(triedTxt(r)||'<p class="nt">見比べられる聖遺物が、手持ちにありませんでした。</p>')+(r.held?`<p class="nt">${esc(r.held.a.loc)}が使っている${SJ[r.held.s]}なら、良くなります。どちらに付けるかはお好みで。</p>`:'')):''}
     ${why?`<section class="job">${why}</section>`:''}${r.dig?job(`${digWay(r.dig)}まわすと ${pct0(r.dig.all)}`,barsHtml(r.dig)+digNote(r.dig)):''}
     <ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b><small class="sb">${subTxt(a)}</small>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:r.rk?`<span class="fr">${ageHtml(r.rk.slots[s])}</span>`:'<span></span>'}</li>`; }).join('')}</ul>
     ${deepHtml(n,r)}<div class="act">${pk(ST.tal[n],'data-m="tal"','天賦OK')}${pk(ST.wpn[n],'data-m="wpn"','武器OK')}<button class="pk off" data-off>${r.k?'今回は出さない':'持っていない・出さない'}</button></div></div>`;
