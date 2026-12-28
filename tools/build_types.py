@@ -23,8 +23,8 @@ def need_er(t):
   return None if v == 'なし' else int(v) / 100
 
 def judge(t):
-  """何で判定するか。アタッカーは火力だけ、サポートは仕事に必要な項目（いちばん低いもので決める）"""
-  return '火力' if t['eff'] is None else '・'.join(['チャージ'] * bool(need_er(t)) + [t['eff']] * bool(t['eff']))
+  """何で判定するか。アタッカーは火力、サポートはバフや回復の元になる値。それも聖遺物で変わらない子はセットだけ"""
+  return '火力' if t['eff'] is None else t['eff'] or 'セットだけ'
 
 def state(t, mains, n, buff=True):
   s = D.S(cr=.05, cd=.50, er=1.0, **t['base'])
@@ -90,7 +90,6 @@ def table():
   with ProcessPoolExecutor() as ex: res = {i: x for i, *x in ex.map(run, range(len(D.T)))}
   rows = []
   for i, t in enumerate(D.T):
-    if not judge(t): sys.exit(f'{t["char"]} は判定に使う項目がありません（必要チャージも eff も空）')
     if t['char'] not in names: sys.exit(f'{t["char"]} が builds.csv にありません')
     r, alt, near = res[i]; nm = lambda x: el[t['char']] + '元素ダメージ' if x == 'ele' else NAME[x]
     if not r: sys.exit(f'{t["char"]}：{t["name"]} は必要なチャージ効率に届く組み合わせがありません')

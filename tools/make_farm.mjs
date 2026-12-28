@@ -1,6 +1,6 @@
 // 幻想シアターの「秘境〇日ぶん」の表 src/theater/farm.json を作る。
 //   使い方：python3 tools/build_pages.py のあとに node tools/make_farm.mjs （playwright が要る。1分ほど）
-//   型ごとに「秘境を N 日回った人の、いちばん良い組み合わせ」を乱数で作り、KQM標準のお手本（src/types.csv）の何%になるかの中央値を書く。必要チャージのある型は、それを満たす装備で比べる（足りないと大きく引く）。サポートは、必要な項目のうちいちばん低い%（100%で頭打ち）。
+//   型ごとに「秘境を N 日回った人の、いちばん良い組み合わせ」を乱数で作り、KQM標準のお手本（src/types.csv）の何%になるかの中央値を書く。必要チャージのある型は、それを満たす装備で比べる（足りないと大きく引く）。サポートは、バフや回復の元になる値の%（100%で頭打ち）。
 //   1日9周・1周の★5は平均1.065個・狙いのセットは半分・初期4OPは20%（ラボと同じ前提）。型の式や前提（tools/types_def.py）、判定の計算を変えたら作り直す
 import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import { writeFileSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url), { chromium } = require('playwright');

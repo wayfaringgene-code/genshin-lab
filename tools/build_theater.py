@@ -30,6 +30,7 @@ def types_js():
     code = dict(cr='CR', cd='CD', atkp='ATK%', hpp='HP%', defp='DEF%', em='EM', er='ER', phys='PHYS', heal='HEAL')
     # 「秘境〇日ぶん」の表（N 日回った装備がKQM標準の何%か）。--no-farm は、その表を作る tools/make_farm.mjs だけが使う
     farm = {} if '--no-farm' in sys.argv else json.loads(rd(SRC, 'theater', 'farm.json'))
+    kqm = json.loads(rd(SRC, 'theater', 'er_kqm.json'))
     out = {}
     for t, call in zip(B.D.T, src):
         u = use.get((t['char'], t['name']))
@@ -41,7 +42,7 @@ def types_js():
         d = dict(name=t['name'], sup=int(t['role'] == B.D.SUP), eff=t['eff'] or '', use=u, set=t['set'].replace('＋', '+').split('+'), weapon=t['weapon'], base=t['base'], show=t['show'], buff=t['buff'], need=B.need_er(t) or 0,
                  ok=[[c(x) for x in v] for v in (t['sa'] + t['sa2'], t['go'], t['ci'])], main=[c(x) for x in m], roll={k: round(x * B.ROLL[k], 5) for k, x in n.items()}, st=t['st'])
         d['key'] = hashlib.sha1((dump({k: x for k, x in d.items() if k != 'use'}) + js).encode()).hexdigest()[:8]
-        if t['fav']: d['fav'] = t['fav']
+        if d['sup']: d['kqm'] = kqm[t['char']]      # KQMのチャージの表の写し。合否には使わず、そのまま見せる
         if farm:
             f = farm['types'].get(t['char'] + '｜' + t['name'], {})
             assert f.get('key') == d['key'], f'src/theater/farm.json が古い：{t["char"]}「{t["name"]}」。node tools/make_farm.mjs で作り直す'

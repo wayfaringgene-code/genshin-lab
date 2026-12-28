@@ -3,11 +3,16 @@
 #   使い方：python3 tools/kqm_er.py              … 表にある全員を読み直し、候補が表とずれた子と、行を人が選んだ子を並べる
 #           python3 tools/kqm_er.py mavuika Fav  … 表にない子。ガイドの名前と、武器の行を選ぶ語（省略可）。表の中身も全部出す
 #   行の選び方：同じ元素の味方がもう1人・無凸・型の武器 → 残った幅のまん中を5%きざみ。書き込みはしない（1つに絞れない子は人が選んで「当てた行」に書く）
-import csv, re, sys, urllib.request
-from concurrent.futures import ThreadPoolExecutor
+#   サポートの表（src/theater/er_kqm.json。画面にそのまま出す日本語の写し）の数字が、いまのガイドと同じかも見る
+#   KQMに迷惑をかけないよう、1ページずつ1.5秒あけて読む。動かすのはゲームの更新ごとに1回で足りる。公開ページからは読みに行かない
+import csv, json, re, sys, time, urllib.request
+from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 CSV = Path(__file__).resolve().parent.parent / 'src' / 'er_kqm.csv'
+TABLES = CSV.parent / 'theater' / 'er_kqm.json'
+UA = 'er-table-check/1.0 (run by hand, one page at a time)'
+_last = [0.0]
 
 class P(HTMLParser):
   def __init__(s): super().__init__(); s.out=[]; s.buf=''; s.t=None; s.c=None; s.skip=0
@@ -51,7 +56,8 @@ def rng(x):
 
 def guide(slug):
   """(ガイドの版, 文章, 表)"""
-  h = urllib.request.urlopen(urllib.request.Request(f'https://keqingmains.com/q/{slug}-quickguide/', headers={'User-Agent': 'Mozilla/5.0'}), timeout=40).read().decode('utf-8')
+  time.sleep(max(0, _last[0] + 1.5 - time.time())); _last[0] = time.time()
+  h = urllib.request.urlopen(urllib.request.Request(f'https://keqingmains.com/q/{slug}-quickguide/', headers={'User-Agent': UA}), timeout=40).read().decode('utf-8')
   p = P(); p.feed(h); o, txt, tables = p.out, [], []
   ver = next((x for x in o if isinstance(x, str) and x.startswith('Updated for')), '?')
   at = [i for i, x in enumerate(o) if isinstance(x, str) and x.startswith('ER Requirements') and len(x) < 60]
@@ -87,14 +93,23 @@ if __name__ == '__main__':
     ver, txt, tables = guide(sys.argv[1]); v, L = pick(txt, tables, sys.argv[2] if len(sys.argv) > 2 else '')
     print(ver, *txt, *(' | '.join(r) for _, g in tables for r in g), '', f'候補：{v}', *L, sep='\n'); sys.exit()
   rows = list(csv.DictReader(CSV.open(encoding='utf-8')))
+  pages = {}
   def one(r):
-    try: ver, txt, tables = guide(r['ガイド']); return ver, *pick(txt, tables, r['絞る語'])
+    try: ver, txt, tables = pages[r['ガイド']] = guide(r['ガイド']); return ver, *pick(txt, tables, r['絞る語'])
     except Exception as e: return f'読めない：{e}', None, []
-  with ThreadPoolExecutor(4) as ex: got = list(ex.map(one, rows))
-  bad = 0
+  got, bad = [one(r) for r in rows], 0
   for r, (ver, v, L) in zip(rows, got):
     same = str(v) == r['必要チャージ']
     if not re.search(re.escape(r['ガイドの版']) + r'\b', ver): print(f"{r['キャラ']}：ガイドの版が変わった（表 {r['ガイドの版']}、いま {ver}）"); bad += 1
     if r['決め方'] == '人': print(f"{r['キャラ']}：人が選んだ（表 {r['必要チャージ']}＝{r['当てた行']}。機械の候補 {v}、残った行 {len(L)}）")
     elif not same: print(f"{r['キャラ']}：候補が違う（表 {r['必要チャージ']}、機械 {v}）{[x[2] for x in L]}"); bad += 1
-  print(f'{len(rows)}人を確認。見直しがいる項目 {bad}')
+  # 画面に出す写し：数字の組が、ガイドの表と同じか（並べ替えは問わない。見出しの「100% Particles」は数えない）
+  copy = json.loads(TABLES.read_text(encoding='utf-8'))
+  for n, d in copy.items():
+    try: ver, _, tables = pages.get(d['slug']) or guide(d['slug'])
+    except Exception as e: print(f'{n}：読めない：{e}'); bad += 1; continue
+    a = Counter(rng(x) for _, g in tables for r in g for j, x in enumerate(r) if rng(x) and 'Particles' not in x and j != d.get('skip'))
+    b = Counter(rng(x.replace('〜', '–')) for t in d['tables'] for r in t['rows'] for x in r[1:] if rng(x.replace('〜', '–')))
+    if a != b: print(f'{n}：写しの数字が違う（ガイドだけ {list((a - b).elements())}、写しだけ {list((b - a).elements())}）'); bad += 1
+    if not re.search(re.escape(d['ver']) + r'\b', ver): print(f"{n}：写しの版が古い（写し {d['ver']}、いま {ver}）"); bad += 1
+  print(f'{len(rows)}人とサポートの写し{len(copy)}人を確認。見直しがいる項目 {bad}')
