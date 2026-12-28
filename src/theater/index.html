@@ -61,7 +61,7 @@ h1 small{display:block; font-size:12px; font-weight:400; color:var(--ink2); marg
 
 section{margin-top:34px}
 .sh{display:flex; align-items:baseline; gap:10px; margin:0 0 4px}
-h2{margin:0; font-size:18px; font-weight:800; color:var(--cream)}
+h2{margin:0; white-space:nowrap; font-size:18px; font-weight:800; color:var(--cream)}
 .sh .num{color:var(--ink2); font-size:14px}
 .sh p{margin:0 0 0 auto; font-size:12px; color:var(--muted); text-align:right}
 
@@ -129,10 +129,14 @@ h2{margin:0; font-size:18px; font-weight:800; color:var(--cream)}
 .strip{display:block; width:100%; height:auto; margin:2px 0 4px} .strip text{font-size:10px; fill:var(--muted)} .strip .ax{stroke:#fff; stroke-opacity:.14} .strip .zero{stroke:var(--ink2); stroke-dasharray:3 3} .strip .dots{fill:var(--gold-hi); stroke:#0a0c1c; stroke-width:.8}
 .diff{display:flex; flex-wrap:wrap; gap:2px 12px; margin:6px 0 10px; font-size:12px} .diff .up{color:var(--ink)} .diff .dn{color:var(--muted)}
 .ch{list-style:none; margin:0; padding:0} .ch li{display:flex; align-items:center; gap:8px; padding:5px 0; line-height:1.35} .ch li:first-child{opacity:.62} .ch .rel{width:38px; height:38px; flex:none; object-fit:contain} .ch small{display:block; font-size:11px; color:var(--ink2)} .ch i{font-style:normal; white-space:nowrap}
+.wp{margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,.09)} .job .wp{margin:0; padding:0; border:0} .wp h4{margin:0 0 4px; font-size:13px; font-weight:700; color:var(--gold-2)} .wp ul{list-style:none; margin:0; padding:0} .wp li{display:flex; gap:8px; padding:2px 0; font-size:14px; line-height:1.6} .wp li>span:first-child{flex:none; font-size:12px; line-height:1.9} .wp b{font-weight:700; color:var(--cream)} .wp li small{display:inline; margin-left:4px; font-size:12px; color:var(--ink2)} .wp .nt{margin:4px 0 0}
+
+.mo{white-space:nowrap} .s5{color:var(--gold-hi)} .s4{color:#c3a6ff} .s3{color:#8fb8f0} .pw em{display:block; font-style:normal; color:var(--gold-2)} .pw span{display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink)} .pw i{font-style:normal; margin-right:4px}
+.ch em{flex:none; width:3.2em; font-style:normal; font-size:12px; color:var(--ink2)} .ch .new em{color:var(--gold-hi); font-weight:700}
 .own{display:flex; align-items:center; gap:6px; margin:6px 0 0; font-size:12px; color:var(--ink2)} .own .face{width:26px; height:26px; font-size:11px} .own .who{font-weight:700; color:var(--ink)}
 .bars{display:grid; gap:5px; margin:4px 0 8px} .bars span{display:grid; grid-template-columns:1.4em 1fr 3.6em; gap:8px; align-items:center; font-size:12px; color:var(--ink2)} .bars em{font-style:normal} .bars u{height:6px; border-radius:3px; background:rgba(255,255,255,.07); text-decoration:none} .bars u i{display:block; height:100%; border-radius:0 3px 3px 0; background:var(--gold)} .bars b{font-weight:400; text-align:right; color:var(--ink)}
 .bx{margin:12px 0 4px; padding:12px 14px; border:1px solid var(--edge)} .bx h3{margin:0 0 4px; font-size:15px; color:var(--cream)} .bx small{display:block; font-size:11px; font-weight:400; line-height:1.5; color:var(--ink2)} .bxi{display:flex; align-items:center; gap:10px} .bxi .rel{width:38px; height:38px; flex:none; object-fit:contain}
-.pos{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-top:12px} .po{height:226px; border:1px solid color-mix(in srgb,var(--el) 34%,transparent); background:radial-gradient(80% 60% at 50% 40%,color-mix(in srgb,var(--el) 32%,#0a0c1c),#080a18); padding:154px 10px 0} .po::after{content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg,#080a18 14%,transparent 46%)} .po small{display:block; font-size:11px; color:var(--ink2)} .po .nm{display:block; font-size:15px; font-weight:800; line-height:1.3; color:var(--cream)}
+.pos{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-top:12px} .po{height:262px; border:1px solid color-mix(in srgb,var(--el) 34%,transparent); background:radial-gradient(80% 60% at 50% 40%,color-mix(in srgb,var(--el) 32%,#0a0c1c),#080a18); padding:154px 10px 0} .po::after{content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg,#080a18 14%,transparent 46%)} .po small{display:block; font-size:11px; color:var(--ink2)} .po .nm{display:block; font-size:15px; font-weight:800; line-height:1.3; color:var(--cream)}
 details{margin-top:34px; border-top:1px solid var(--hair); border-bottom:1px solid var(--hair)}
 summary{cursor:pointer; padding:14px 2px; font-weight:700; color:var(--gold-2)}
 .set{padding:0 2px 18px; display:grid; gap:18px}
@@ -304,12 +308,25 @@ function gridOf(n,t){ if(t.grid) return t.grid; prep(t,ELEMENTS[n]); const W=wep
   return t.grid=G; }
 /* 配分の偏り：サブOPの同じ伸びの量を、いちばん良く配り直した火力と比べる（冠は会心率・会心ダメージの良いほう）。どの武器でも SKEW を超えて損なら true */
 const ROLLV=Object.fromEntries(Object.entries(RVMAX).filter(([k])=>!['HP','ATK','DEF'].includes(k)).map(([k,v])=>[S2K[k],k==='EM'?v:v/100]));
-function skewed(n,t,eq,sum){ if(t.sup||!t.st.includes('cr')||!t.st.includes('cd')) return false; const ks=t.st.filter(k=>ROLLV[k]), sub=Object.fromEntries(ks.map(k=>[k,0])), cm=S2K[eq.circlet.p.main];
+function spreadOf(t,eq,sum){ if(t.sup||!t.st.includes('cr')||!t.st.includes('cd')) return null; const ks=t.st.filter(k=>ROLLV[k]), sub=Object.fromEntries(ks.map(k=>[k,0])), cm=S2K[eq.circlet.p.main];
   for(const s of SLOTS) for(const x of eq[s].p.subs||[]){ const k=S2K[x.s]; if(k in sub&&!x.off) sub[k]+=(parseFloat(x.v)||0)*(k==='em'?1:.01); }
   const U=ks.reduce((a,k)=>a+sub[k]/ROLLV[k],0), bare={...sum}; for(const k of ks) bare[k]-=sub[k];
-  return gridOf(n,t).every(b=>{ const now=valOf(t,b,sum); let top=0; for(const o of cm==='cr'||cm==='cd'?['cr','cd']:['']){ const y=addV(new S(b),bare); if(o){ y[cm]-=MAINV[cm]; y[o]+=MAINV[o]; }
-      for(let u=U;u>1e-6;){ const d=Math.min(2,u); let bk='',bv=-1; for(const k of ks){ y[k]+=d*ROLLV[k]; const v=score(t,y); y[k]-=d*ROLLV[k]; if(v>bv){ bv=v; bk=k; } } y[bk]+=d*ROLLV[bk]; u-=d; } top=Math.max(top,score(t,y)); if(1-now/top>SKEW) return true; }
-    return false; }); }
+  return b=>{ const now=valOf(t,b,sum); let top=0, over=''; for(const o of cm==='cr'||cm==='cd'?['cr','cd']:['']){ const y=addV(new S(b),bare); if(o){ y[cm]-=MAINV[cm]; y[o]+=MAINV[o]; }
+      for(let u=U;u>1e-6;){ const d=Math.min(2,u); let bk='',bv=-1; for(const k of ks){ y[k]+=d*ROLLV[k]; const v=score(t,y); y[k]-=d*ROLLV[k]; if(v>bv){ bv=v; bk=k; } } y[bk]+=d*ROLLV[bk]; u-=d; } const v=score(t,y); if(v>top){ top=v; let m=.5; over=''; for(const k of ks){ const d=(b[k]+sum[k]-y[k])/ROLLV[k]; if(d>m){ m=d; over=k; } } } }
+    return {loss:1-now/top,over}; }; }
+function skewed(n,t,eq,sum){ const L=spreadOf(t,eq,sum); return !!L&&gridOf(n,t).every(b=>L(b).loss>SKEW); }
+/* 合う武器：KQMのおすすめ（並びもそのまま）から、いまの聖遺物と噛み合うものを残す。噛み合う＝その武器を持ったとき、サブOPの配分の無駄が FIT（配分の偏りと同じ線）以内（会心率が余る、など。固有効果を知らないので、はっきり噛み合わないものだけを外す）で、チャージの目安のいちばん軽い条件にも届く。
+   武器の強さの順位は付けない（固有効果を計算していないため。順番はKQMの並び） */
+const FIT=SKEW, statOf=(n,w)=>wepsOf(n)[w]||LOOK.wpn.star3[w], starOf=w=>LOOK.wpn.star5.includes(w)?5:LOOK.wpn.star3[w]?3:4;
+const baseW=(n,t,x)=>{ prep(t,ELEMENTS[n]); const w0=wepsOf(n)[t.weapon], b={...t.b}; b.ba+=x[0]-w0[0]; b[w0[1]]-=w0[2]; b[x[1]]+=x[2]; return b; };
+function wpnOf(n,eq,sum,b,erl){ const K=LOOK.wpn.by[n]; if(!K) return null; const all=typesOf(n), ty=tysOf(n,b), F=ty.map(t=>[t,spreadOf(t,eq,sum)]).filter(x=>x[1]), names=[...new Set(Array.isArray(K.w)?K.w:all.flatMap(t=>K.w[t.name]||[]).concat(...Object.values(K.w)))];
+  const L=names.map((w,i)=>{ const x=statOf(n,w), q=F.map(([t,f])=>f(baseW(n,t,x))).sort((p,q)=>p.loss-q.loss)[0]||{loss:0,over:''}, loss=q.loss, er=!erl||!erl.lo||erl.bare+(x[1]==='er'?x[2]:0)>=erl.lo-5e-4; return {w,i,st:starOf(w),loss,over:q.over,er}; });
+  const E=L.filter(x=>x.er), lo=Math.min(...E.map(x=>x.loss)); for(const x of L) x.ok=x.er&&x.loss<=Math.max(FIT,lo+.03);   /* ぴったりがなければ、いちばん近いもの */
+  return {L,fit:F.length>0,near:E.length>0&&lo>FIT,er:E.length<L.length,none:!E.length,ver:K.ver,slug:K.slug}; }
+/* 合う武器を見る装備：替える子は替えたあと、揃う子は揃えたあと。5つ揃って強化も終わった形にならなければ、まだ言わない */
+function wearOf(r){ const mv=r.plan?r.plan.mv:r.sw?[r.sw.a]:[], eq={...r.eq}; mv.forEach(a=>eq[a.slot]=a); if(SLOTS.some(s=>!eq[s]||lvOf(eq[s])<LVOK||mainBad(r.n,eq[s]))) return null; const b=bonusOf(eq); if(setNote(r.n,b)==='4セットなし') return null;
+  const sum=SLOTS.reduce((o,s)=>addV(o,put({...K0},eq[s],ELEMENTS[r.n])),{...K0}), E=typesOf(r.n).map(t=>{ prep(t,ELEMENTS[r.n]); return erLook(r.n,t,addV(new S(t.b),sum),b); }), erl=E.length?E.reduce((p,x)=>x.bare>p.bare?x:p):null, ty=tysOf(r.n,b), W=wpnOf(r.n,eq,sum,b,erl);
+  return {W,lean:ty.length?leanOf(r.n,ty,sum):null,sum,aft:mv.length>0}; }
 /* 武器の向き：基礎攻撃力608で、伸びる項目だけを替えて比べる。型が2つある子は、どちらの型でも一番と5%以内のものだけを残す */
 const KIND={cr:['会心率',.331],cd:['会心ダメージ',.662],atkp:['攻撃力%',.496],em:['元素熟知',198],er:['元素チャージ効率',.551],hpp:['HP%',.496],defp:['防御力%',.62]};
 function leanOf(n,ty,sum){ let keep=null,all=0; for(const t of ty){ if(t.sup||!t.st.includes('cr')) return null; prep(t,ELEMENTS[n]); const w0=wepsOf(n)[t.weapon], q=t.st.filter(k=>KIND[k]).map(k=>{ const b={...t.b}; b.ba+=608-w0[0]; b[w0[1]]-=w0[2]; b[k]+=KIND[k][1]; return [k,valOf(t,b,sum)]; }), m=Math.max(...q.map(x=>x[1]));
@@ -355,7 +372,7 @@ function look(inv){ const by=new Map(); for(const a of inv.arts) if(a.loc){ if(!
   for(const [r] of todo) if(!r.plan&&!r.junk){ const busy=a=>used.has(a)||!free(a), p=plan(r,()=>true); if(p&&p.mv.length&&p.mv.some(busy)) set(r,p,p.mv.filter(busy).map(a=>[a,used.get(a)||a.loc])); }
   /* 替える候補：対象外の子と倉庫から。ほかの対象の子が使っている1個は、押した先でだけ見せる（一覧で取り合いを起こさない）。最適な分け方は解かない */
   const want=new Map(); for(const r of R) if(r.k===5&&!r.need){ const er=r.erl?r.erl.bare:9, x=swapOf(r.n,r.eq,r.b,r.ty,inv.arts,a=>free(a)&&!used.has(a),er); r.sw=x.best; r.near=x.near; r.tried=x.tried; if(r.sw) want.set(r.sw.a,[...(want.get(r.sw.a)||[]),r.n]); else r.held=swapOf(r.n,r.eq,r.b,r.ty,inv.arts,a=>!free(a),er).best; }
-  for(const r of R){ if(r.sw) r.sw.also=want.get(r.sw.a).filter(n=>n!==r.n); r.dig=digOf(r); r.box=!r.k?'none':r.fix.length?'fix':r.sw?'swap':r.dig&&r.dig.all>=DIG?'dig':'stay'; if(r.rk) r.gem=SLOTS.reduce((b,s)=>r.rk.slots[s].age>r.rk.slots[b].age?s:b,'flower'); }
+  for(const r of R){ if(r.sw) r.sw.also=want.get(r.sw.a).filter(n=>n!==r.n); r.dig=digOf(r); r.box=!r.k?'none':r.fix.length?'fix':r.sw?'swap':r.dig&&r.dig.all>=DIG?'dig':'stay'; r.wear=r.k?wearOf(r):null; if(r.rk) r.gem=SLOTS.reduce((b,s)=>r.rk.slots[s].age>r.rk.slots[b].age?s:b,'flower'); }
   return R; }
 
 /* ================= 描画 ================= */
@@ -388,27 +405,41 @@ function strip(P){ const W=320, L=P.L, hi=Math.max(P.hi,.001)*1.06, lo=Math.min(
   const dots=L.map(([nm,v])=>`<circle cx="${X(v).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6"><title>${esc(nm)} ${p1(v)}%</title></circle>`).join('');
   return `<svg class="strip" viewBox="0 0 ${W} 62" role="img" aria-label="${esc(LOOK.weapon_of[P.n]||'武器')}${L.length}本それぞれの伸び。いちばん低い${esc(L[0][0])}で${p1(L[0][1])}%、いちばん高い${esc(L[L.length-1][0])}で${p1(L[L.length-1][1])}%"><line x1="4" x2="${W-4}" y1="46" y2="46" class="ax"/><line x1="${X(0).toFixed(1)}" x2="${X(0).toFixed(1)}" y1="8" y2="50" class="zero"/><g class="dots">${dots}</g><text x="${Math.max(2,X(0)-6).toFixed(1)}" y="60">いまのまま</text><text x="${W-4}" y="60" text-anchor="end">伸びる →</text></svg>`; }
 const what=t=>t&&t.sup?t.eff:'火力';
-function whyHtml(r,sw,full){ const P=proofOf(r,sw), me=r.eq[sw.s]; if(P) P.n=r.n;
-  return `<p class="gain">${P?`${esc(what(P.t))} <b class="num">${span(P.lo,P.hi)}<small class="pct">%</small></b>`:'<b>どの伸びも同じか上</b>'}</p>
-    ${P?`${strip(P)}<p class="nt">${LOOK.weapon_of[r.n]}の★4・★5、${P.L.length}本を1本ずつ持たせて計算。いちばん伸びない「${esc(P.L[0][0])}」でも${p1(P.lo)}%${P.lo<P.L[0][1]-5e-4?'（味方の攻撃力・熟知バフがある場合も含む）':''}。</p>`:`<p class="nt">${r.all.length?'いまのセットに合う計算の式がないので、火力は計算していません。':'計算の式がまだない子なので、火力は計算していません。'}メインOPが同じで、${effOf(r.n).map(k=>SUBJ[k]==='率'?'会心率':SUBJ[k]==='ダメ'?'会心ダメージ':mainJ(k)).join('・')}がどれも同じか上です。</p>`}
-    <p class="diff">${diffHtml(sw,P&&P.t)}</p>${full?'':`<ul class="ch"><li>${relIc(me)}<span>${esc(mainJ(me.p.main))}<small>${subTxt(me)}</small></span></li><li>${relIc(sw.a)}<span>${esc(mainJ(sw.a.p.main))}<small>${subTxt(sw.a)}</small></span></li></ul>`}${dropTxt(r,sw)}`; }
+const OVER={cr:'会心率が余る',cd:'会心ダメージが余る',atkp:'攻撃力%が余る',em:'元素熟知が余る',er:'チャージが余る',hpp:'HP%が余る',defp:'防御力%が余る'};
+/* 合う武器の表。gain＝その武器で替えたときの伸び（替える子だけ） */
+function wpnHtml(r,gain){ const X=r.wear, h=t=>`<h4>${t}</h4>`, aft=r.sw?'替えたあとに':X&&X.aft?'揃えたあとに':''; if(!X) return `<div class="wp">${h('合う武器')}<p class="nt">まだ決まりません。聖遺物が5つ揃って強化も終わると、ここに出ます。</p></div>`;
+  const W=X.W; if(!W) return X.lean?`<div class="wp">${h(aft+'合う武器')}<p class="nt">${X.lean.free?'武器の種類は選びません':`${X.lean.keep.map(k=>KIND[k][0]).join('か')}の伸びる武器`}。KQMのガイドがまだない子なので、名前は出せません。</p></div>`:'';
+  const ok=W.L.filter(x=>x.ok), row=st=>{ const L=ok.filter(x=>x.st===st), n=gain?2:3; return L.length?`<li><span class="s${st}">★${st}</span><span>${L.slice(0,n).map(x=>`<b>${esc(x.w)}</b>${gain&&gain[x.w]!=null?`<small class="num">${p1(gain[x.w])}%</small>`:''}`).join('、')}${L.length>n?`<small class="mo">ほか${L.length-n}本</small>`:''}</span></li>`:''; };
+  return `<div class="wp">${h(aft+(W.fit||W.er?'合う武器':'おすすめの武器'))}${W.none?`<p class="nt">チャージが足りず、KQMのおすすめのどの武器でも目安に届きません。</p>`:`<ul>${row(5)}${row(4)}${ok.some(x=>x.st===3&&x.i<3)||!ok.some(x=>x.st>3)?row(3):''}</ul>${W.near?'<p class="nt">ぴったり合う武器はなく、これがいちばん近いものです。</p>':''}${W.er?'<p class="nt">チャージが足りないので、補える武器だけにしています。</p>':''}`}</div>`; }
+/* 押した先：KQMのおすすめ全部と、合わないものはその理由 */
+function wpnFull(r){ const X=r.wear, W=X&&X.W; if(!W) return wpnHtml(r); const q=x=>`<li><span class="s${x.st}">★${x.st}</span><span><b>${esc(x.w)}</b></span></li>`, ok=W.L.filter(x=>x.ok), no=W.L.filter(x=>!x.ok), le=X.lean;
+  return `${le&&!W.near?`<p class="nt">${r.sw?'替えたあとの':X.aft?'揃えたあとの':''}会心率${Math.round(5+100*X.sum.cr)}%・会心ダメージ${Math.round(50+100*X.sum.cd)}%（武器と突破の分を除く）。${le.free?'どの種類の武器でも大きな差はありません。':`${le.keep.map(k=>KIND[k][0]).join('か')}の伸びる武器で、火力がよく伸びます。`}</p>`:''}
+    <div class="wp"><ul>${ok.map(q).join('')||'<li>KQMのおすすめのどの武器でも、チャージの目安に届きません。</li>'}</ul>${W.near?'<p class="nt">ぴったり合う武器はなく、これがいちばん近いものです。</p>':''}
+    ${no.length?`<details><summary>おすすめのうち、いまは合わない${no.length}本</summary><ul>${no.map(x=>`<li><span class="s${x.st}">★${x.st}</span><span>${esc(x.w)}<small>${x.er?OVER[x.over]||'サブOPと噛み合わない':'チャージが足りない'}</small></span></li>`).join('')}</ul></details>`:''}</div>
+    <p class="nt"><a href="https://keqingmains.com/q/${esc(W.slug)}-quickguide/" target="_blank" rel="noopener">KQMのガイド</a>（${esc(W.ver||'')}版）のおすすめ${W.fit?'から、この聖遺物と噛み合うものを選びました':W.er?'から、チャージが足りるものを選びました':'です'}。並びはKQMの順。武器の固有効果との相性は計算していません。非公式の写しです。</p>`; }
+const effTxt=r=>effOf(r.n).map(k=>SUBJ[k]==='率'?'会心率':SUBJ[k]==='ダメ'?'会心ダメージ':mainJ(k)).join('・');
+function whyHtml(r,sw,full){ const P=proofOf(r,sw), me=r.eq[sw.s]; if(P) P.n=r.n; const g=P&&Object.fromEntries(P.L);
+  const it=(a,h,c)=>`<li class="${c}"><em>${h}</em>${relIc(a)}<span>${esc(mainJ(a.p.main))}<small>${subTxt(a)}</small></span></li>`;
+  return `${P?`<p class="gain">${esc(what(P.t))} <b class="num">${span(P.lo,P.hi)}<small class="pct">%</small></b></p>`:''}<p class="sayit">${sw.a.loc?`${esc(sw.a.loc)}が付けている`:'倉庫にある'}${SJ[sw.s]}に替えると、${P?`どの武器を持っていても${esc(what(P.t))}が上がります。`:`${effTxt(r)}が、どれも今と同じか上になります。`}</p>
+    <ul class="ch">${it(me,'いま','old')}${it(sw.a,'替える','new')}</ul>${full?`<p class="diff">${diffHtml(sw,P&&P.t)}</p>`:''}${dropTxt(r,sw)}${full?P?`<details><summary>「どの武器でも」の確かめ方</summary>${strip(P)}<p class="nt">点1つが武器1本。${LOOK.weapon_of[r.n]}の★4・★5を${P.L.length}本とも持たせて計算し、いちばん伸びない「${esc(P.L[0][0])}」でも${p1(P.lo)}%でした${P.lo<P.L[0][1]-5e-4?'（味方のバフがある場合も含む）':''}。武器の固有効果は入れていません。</p><table class="er"><tbody>${P.L.slice().reverse().map(([w,v])=>`<tr><th scope="row">${esc(w)}</th><td>${p1(v)}%</td></tr>`).join('')}</tbody></table></details>`:'<p class="nt">このセットでの火力の式がないので、何%上がるかは出せません。</p>':wpnHtml(r,g)}`; }
 function dropTxt(r,sw){ const e=rankOf(r.n,{...r.eq,[sw.s]:sw.a},r.b); return e&&r.rk&&e.age<r.rk.age*.95?`<p class="nt">珍しさは下がります（${RANK.fmt(r.rk.age)}→${RANK.fmt(e.age)}）。${sw.a.p.main!==r.eq[sw.s].p.main?`${esc(mainJ(sw.a.p.main))}のほうが${esc(what(sw.F[0]))}に効くためです。`:`サブOPの数より、効くものが伸びるためです。`}</p>`:''; }
-const whoTxt=(a,also)=>`<p class="own">${from(a)}<span>から${also&&also.length?`。${also.map(esc).join('・')}にも合います`:''}</span></p>`;
+const whoTxt=(a,also)=>also&&also.length?`<p class="nt">この${SJ[a.slot]}は、${also.map(esc).join('・')}にも合います。</p>`:'';
 const gemTxt=r=>r.gem?`<span class="gem">${SJ[r.gem]}は、秘境${RANK.fmt(r.rk.slots[r.gem].age)}ぶんの1個</span>`:'';
 /* 1人ぶん：立ち絵・名前・希少ランク・いちばんの1個。その下に、次にすること */
 const stage=(r,ttl,body)=>`<article class="st" style="--el:${ELC[ELEMENTS[r.n]]||'#e9d39a'}"><button class="sth" data-n="${esc(r.n)}">${artOf(r.n,230,74)||`<span class="art0">${face(r.n)}</span>`}<span class="nm">${elIc(ELEMENTS[r.n])}${esc(r.n)}</span>${r.rk?`<span class="rk">${ageHtml(r.rk)}</span>${gemTxt(r)}`:`<span class="gem">${esc(r.b.txt||'')}</span>`}<strong>${ttl}</strong></button><div class="stb">${body}</div></article>`;
 function fixHtml(r){ const p=r.plan, vs=p&&p.vs&&[...p.vs.reduce((m,[a,w])=>m.set(w,(m.get(w)||'')+SJ[a.slot]),new Map())];
-  return stage(r,r.need?(p?`あと${p.mv.length}個で揃う`:'まだ揃っていない'):r.low?'強化の途中':'効かない1個がある',`<p class="sayit">${r.fix.map(esc).join('')}</p>${p?`<p class="nt">${esc(p.set)}に${p.rk?`揃えると、希少ランクは${ageHtml(p.rk)}`:'揃えられます'}</p><ul class="take">${bySlot(p.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>${vs?`<p class="clash">${vs.map(([w,s])=>s.length>=4?`${esc(w)}と一式を使い回し`:`${s}は${esc(w)}も使う`).join('、')}</p>`:''}`:r.need?`<p class="nt">${r.junk?`${esc(r.junk.set)}に揃えること自体はできますが、中身が弱すぎる（希少ランク0.1か月未満）ので、すすめません。`:'手持ちの+16以上だけでは揃いません。'}</p>`:''}`); }
+  return stage(r,r.need?(p?`あと${p.mv.length}個で揃う`:'まだ揃っていない'):r.low?'強化の途中':'効かない1個がある',`<p class="sayit">${r.fix.map(esc).join('')}</p>${p?`<p class="nt">${esc(p.set)}に${p.rk?`揃えると、希少ランクは${ageHtml(p.rk)}`:'揃えられます'}</p><ul class="take">${bySlot(p.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>${vs?`<p class="clash">${vs.map(([w,s])=>s.length>=4?`${esc(w)}と一式を使い回し`:`${s}は${esc(w)}も使う`).join('、')}</p>`:''}`:r.need?`<p class="nt">${r.junk?`${esc(r.junk.set)}に揃えること自体はできますが、中身が弱すぎる（希少ランク0.1か月未満）ので、すすめません。`:'手持ちの+16以上だけでは揃いません。'}</p>`:''}${wpnHtml(r)}`); }
 const swapHtml=r=>stage(r,`${SJ[r.sw.s]}を替える`,whyHtml(r,r.sw)+whoTxt(r.sw.a,r.sw.also));
 const pct0=x=>x>=.995?'99%':x<.01?'1%未満':Math.round(x*100)+'%';
 const barsHtml=d=>`<div class="bars">${SLOTS.map((s,i)=>`<span><em>${SJ[s]}</em><u><i style="width:${Math.max(1,100*d.p[i]).toFixed(0)}%"></i></u><b class="num">${pct0(d.p[i])}</b></span>`).join('')}</div>`, digWay=d=>d.box?'廻聖10回':'秘境7日';
-const digNote=d=>`<p class="nt">${esc(d.set)}を${digWay(d)}まわして、いまより有効OPの伸び1回ぶん以上良い1個が出る見込み。${d.box?'':'廻聖ではまだ選べないセットです。'}</p>`;
-const digHtml=r=>stage(r,'もっと良くなれる',`<p class="gain">${digWay(r.dig)}で <b class="num">${pct0(r.dig.all).replace('%','')}<small class="pct">%</small></b></p>${barsHtml(r.dig)}${digNote(r.dig)}${triedTxt(r)}`);
-const triedTxt=r=>r.tried?`<p class="nt">手持ちの${r.tried}個${r.ty.some(t=>!t.sup||t.eff)?`に${LOOK.weapon_of[r.n]}${gridOf(r.n,r.ty[0]).length/2}本を掛け合わせて`:'と'}見比べて、確実に良くなる1個はありませんでした。${r.near&&r.near.F.length&&r.near.g>-.03?`いちばん惜しかったのは${SJ[r.near.s]}で、武器しだいで${span(proofOf(r,r.near).lo,proofOf(r,r.near).hi)}%。`:''}</p>`:'';
+const digNote=d=>`<p class="nt">${esc(d.set)}を${d.box?'廻聖で10回つくった':'秘境で7日集めた'}とき、いまより良い1個が出る見込み。いちばん出やすいのは${SJ[SLOTS[d.p.indexOf(Math.max(...d.p))]]}です。${d.box?'':'廻聖ではまだ選べないセットです。'}</p>`;
+const digHtml=r=>stage(r,'もっと良くなれる',`<p class="gain">${digWay(r.dig)}で <b class="num">${pct0(r.dig.all).replace('%','')}<small class="pct">%</small></b></p>${digNote(r.dig)}${barsHtml(r.dig)}${wpnHtml(r)}`);
+const triedTxt=r=>`<p class="nt">${r.tried?`付け替えられる手持ちは${r.tried}個。はっきり良くなるものは、ありませんでした。`:'付け替えられる聖遺物が、手持ちにありませんでした。'}</p>`;
 /* 廻聖で作るセット：同じセットを使う子をまとめて数える。1つに決めず、3つまで */
 function boxSets(){ const m={}; for(const r of RES) if(r.dig&&r.dig.box) (m[r.dig.set]=m[r.dig.set]||[]).push(r); const L=Object.entries(m).map(([s,l])=>({s,l:l.sort((a,b)=>b.dig.all-a.dig.all),p:1-l.reduce((a,r)=>a*(1-r.dig.all),1)})).filter(x=>x.p>=DIG).sort((a,b)=>b.p-a.p).slice(0,3);
   return L.length?`<div class="bx"><h3>廻聖でつくるなら<small>10回で、今月の誰かが良くなる見込み。選ぶのはあなた</small></h3>${L.map(x=>`<div class="ln"><span class="bxi">${relIc({set:x.s,slot:'flower'})}<span>${esc(x.s)}<small>${x.l.slice(0,3).map(r=>`${esc(r.n)}の${SJ[SLOTS[r.dig.p.indexOf(Math.max(...r.dig.p))]]}など ${pct0(r.dig.all)}`).join('、')}</small></span></span><b class="num">${pct0(x.p)}</b></div>`).join('')}</div>`:''; }
-const poster=r=>`<button class="po" data-n="${esc(r.n)}" style="--el:${ELC[ELEMENTS[r.n]]||'#e9d39a'}">${artOf(r.n,190,50)||`<span class="art0">${face(r.n)}</span>`}<span class="nm">${esc(r.n)}</span>${r.rk?ageHtml(r.rk):''}${r.tried?`<small>${r.tried}個と見比べて、替えなし</small>`:''}</button>`;
+const postW=r=>{ const W=r.wear&&r.wear.W; if(!W) return ''; const ok=W.L.filter(x=>x.ok), g=st=>{ const x=ok.find(x=>x.st===st); return x?`<span><i class="s${st}">★${st}</i>${esc(x.w)}</span>`:''; }; return ok.length?`<small class="pw"><em>${W.fit||W.er?'合う武器':'おすすめの武器'}</em>${g(5)}${g(4)}${ok.some(x=>x.st>3)?'':g(3)}</small>`:''; };
+const poster=r=>`<button class="po" data-n="${esc(r.n)}" style="--el:${ELC[ELEMENTS[r.n]]||'#e9d39a'}">${artOf(r.n,190,50)||`<span class="art0">${face(r.n)}</span>`}<span class="nm">${esc(r.n)}</span>${r.rk?ageHtml(r.rk):''}${postW(r)}</button>`;
 const erLow=r=>r.t&&!r.t.sup&&r.t.need&&r.er<r.t.need-5e-4, erTxt=r=>`チャージ ${Math.floor(r.er*100+.05)}%`; // アタッカー：KQMのガイドの目安に届いていないときだけ知らせる
 const pc=x=>Math.min(999,Math.floor(x+1e-6))+'%';
 const tileHtml=r=>`<button class="tile" data-n="${esc(r.n)}">${face(r.n)}<span class="nm">${esc(r.n)}</span></button>`, tiles=L=>`<div class="tiles">${L.map(tileHtml).join('')}</div>`;
@@ -421,11 +452,12 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
     ${ST.off.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${ST.off.map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
     <div class="how"><p>1人は1か所にだけ、上から順に当てはめて入れています。合格・不合格は付けません（「このまま舞台へ」も、強さの合格ではなく「手持ちに替える1個がない」の意味）。</p>
     <p><b>聖遺物をととのえる</b>：空き（★4を含む）、4セット効果が出ていない、+${LVOK}未満、その子に効かないメインOP。揃え方は、KQMのガイドにあるセットの中から、動かす数が少なく有効OPが多い順。</p>
-    <p><b>聖遺物を替える</b>：<b>最高の1個ではなく、どの武器を持っていても${Math.round(SAFE*100)}%以上伸びる1個</b>。同じ種類の★4・★5の武器を1本ずつ持たせて計算し、点で見せる。武器しだいで損になりうるものは出さない。サポーターは、火力ではなくバフや回復の元になる値で見て、メインOPは変えない。サポーターとKQMのチャージの目安がある子には、チャージが減るものを出さない（余っているぶんは別）。</p>
-    <p><b>聖遺物を探す</b>：手持ちには替える1個がなく、廻聖10回（廻聖で選べないセットは秘境7日）で良くなる見込みが五分以上。</p>
+    <p><b>聖遺物を替える</b>：<b>最高の1個ではなく、どの武器を持っていても${Math.round(SAFE*100)}%以上伸びる1個</b>。同じ種類の★4・★5の武器を1本ずつ持たせて計算する。武器しだいで損になりうるものは出さない。サポーターは、火力ではなくバフや回復の元になる値で見て、メインOPは変えない。サポーターとKQMのチャージの目安がある子には、チャージが減るものを出さない（余っているぶんは別）。</p>
+    <p><b>聖遺物を探す</b>：手持ちには替える1個がなく、廻聖10回（廻聖で選べないセットは秘境7日）で良くなる見込みが五分以上。「良くなる」は、有効OPの伸び1回ぶん以上。</p>
+    <p><b>合う武器</b>：KQMのガイドがすすめる武器のうち、サブOPの配分の無駄が${Math.round(FIT*100)}%以内になるもの。たとえば会心率が高い子に会心率の武器を持たせると、会心率が余るので外す。サポーターは、チャージの目安に届くかだけを見る。武器の強さの順位は付けていない（並びはKQMの順）。</p>
     <p><b>このまま舞台へ</b>：手持ちに替える1個がなく、廻聖でも良くなりにくい子。</p>
     <p><b>希少ランク</b>：いまの聖遺物と同じだけのサブOPを、秘境だけで揃えるのにかかる平均の期間。命ノ星座カードと同じ計算。どれだけ珍しいかで、強さではない。</p>
-    <p><b>このアプリが決めた線</b>：伸び${Math.round(SAFE*100)}%、強化+${LVOK}、配分の偏り${Math.round(SKEW*100)}%、見込みの五分。どれもKQMの基準ではない。武器の固有効果は計算に入れていないので、決めるのは自分で。</p>
+    <p><b>このアプリが決めた線</b>：伸び${Math.round(SAFE*100)}%、強化+${LVOK}、配分の偏りと武器の無駄${Math.round(SKEW*100)}%、見込みの五分。どれもKQMの基準ではない。武器の固有効果は計算に入れていないので、決めるのは自分で。</p>
     <p>★4の聖遺物は数えない。武器の数値はLv90・固有効果なし。キャラのLv・天賦・武器は分からないので、キャラを押して自分で印を付ける。</p>
     <p>元素・特別招待・人数は<a href="${esc(SEASON.source)}">Game8</a>（${esc(SEASON.checked)}に確認）。開幕キャスト（${SEASON.opening.map(esc).join('・')}）はお試しでも人数に入る。</p></div></div></details>`; }
 
@@ -439,7 +471,7 @@ function render(){ $('title').textContent=SEASON.title; $('els').innerHTML=ST.el
     <p class="fresh">${DEMO?'見本の手持ちです。実際の装備ではありません。':`${mo&&da?`${mo}月${da}日に`:''}取り込んだ手持ち。装備を動かしたら<a href="../">取り込み直す</a>`}</p>
     <nav class="go">${[['s0','このまま',stay],['s1','ととのえる',fix],['s2','替える',sws],['s3','探す',dig]].map(([i,t,l])=>l.length?`<a href="#${i}"><b class="num">${l.length}</b>${t}</a>`:'').join('')}</nav>
     ${sec('このまま舞台へ',stay,'手持ちに、替えたい1個はなし',`<div class="pos">${stay.map(poster).join('')}</div>`,'','s0')}
-    ${sec('聖遺物をととのえる',fix,'空き・セット・強化のし忘れ',`<div class="sts">${fix.map(fixHtml).join('')}</div>`,'','s1')}
+    ${sec('聖遺物をととのえる',fix,'空き・セット・強化',`<div class="sts">${fix.map(fixHtml).join('')}</div>`,'','s1')}
     ${sec('聖遺物を替える',sws,'手持ちに、もっと良い1個がある',`<div class="sts">${sws.map(swapHtml).join('')}</div>`,'','s2')}
     ${sec('聖遺物を探す',dig,'廻聖や秘境で、まだ良くなる',boxSets()+`<div class="sts">${dig.map(digHtml).join('')}</div>`,'','s3')}
     ${sec('装備なし',none,'持っていない子は、押して外せます',tiles(none),'dim')}
@@ -465,12 +497,12 @@ function erHtml(t,r,has){ const K=t.kqm, st=has?eState(t,r.er):'', say={no:'KQM�
 const favP=(cr,q,n)=>1-(1-Math.min(1,Math.max(0,cr))*q)**n;
 function favHtml(r,has){ if(!has) return ''; const H=[1,2,3,4,5];
   return `<details class="fav"><summary>西風武器が発動する確率（会心率${Math.floor(r.cr*100+.05)}%のとき）</summary><table class="er"><thead><tr><th scope="row">出場中のヒット数</th>${H.map(n=>`<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${[['精錬5',1],['精錬1',.6]].map(([l,q])=>`<tr><th scope="row">${l}</th>${H.map(n=>`<td>${Math.floor(favP(r.cr,q,n)*100+1e-6)}%</td>`).join('')}</tr>`).join('')}</tbody></table><p class="nt">1回以上発動する確率。敵2体に同時に当たれば2ヒット。控えにいる間のヒットは数えない。会心が出たときの発動率は、精錬5で100%、精錬1で60%。</p></details>`; }
-function detail(n){ const r=RES.find(x=>x.n===n); if(!r) return; const d=$('dlg'), p=r.plan, mv=Object.fromEntries((p?p.mv:r.sw?[r.sw.a]:[]).map(a=>[a.slot,a])), le=r.lean, job=(h,x)=>`<section class="job"><h3>${h}</h3>${x}</section>`;
-  const why=[...r.lb,...r.nt].map(([h,x])=>`<div class="ln"><span>${esc(h)}<small>${esc(x)}</small></span></div>`).join('')+(le?`<div class="ln"><span>${le.free?'武器は選ばない':`${le.keep.map(k=>KIND[k][0]).join('か')}の武器向き`}<small>${le.free?'会心率・会心ダメージなど、どれが伸びる武器でも、火力の差は小さめです。':'この聖遺物で火力がよく伸びる武器の種類。固有効果は入れていません。'}</small></span></div>`:'');
-  const P=r.sw&&proofOf(r,r.sw);
+function detail(n){ const r=RES.find(x=>x.n===n); if(!r) return; const d=$('dlg'), p=r.plan, mv=Object.fromEntries((p?p.mv:r.sw?[r.sw.a]:[]).map(a=>[a.slot,a])), job=(h,x)=>`<section class="job"><h3>${h}</h3>${x}</section>`;
+  const why=[...r.lb,...r.nt].map(([h,x])=>`<div class="ln"><span>${esc(h)}<small>${esc(x)}</small></span></div>`).join('');
   d.innerHTML=`<div class="pt" style="--el:${ELC[ELEMENTS[n]]||'#e9d39a'}">${artOf(n,300,60)}<div class="nm" id="dnm">${elIc(ELEMENTS[n])}${esc(n)}</div><button class="x" data-x aria-label="閉じる"></button></div>
     <div class="db"><p class="ty">${r.rk?ageHtml(r.rk)+' ':''}${gemTxt(r)}<small>${r.rk?'希少ランク：同じだけのサブOPを、秘境だけで揃えるのにかかる平均の期間':''}</small></p><p class="say">${esc(r.b.txt||(r.k?'':'装備がありません。'))}</p>
-    ${r.sw?job(`${SJ[r.sw.s]}を替える`,whyHtml(r,r.sw,1)+(P?`<details><summary>武器${P.L.length}本の内訳</summary><table class="er"><tbody>${P.L.slice().reverse().map(([w,v])=>`<tr><th scope="row">${esc(w)}</th><td>${p1(v)}%</td></tr>`).join('')}</tbody></table><p class="nt">Lv90の基礎攻撃力と、伸びる項目だけ。武器の固有効果は入れていません。味方のバフなし。</p></details>`:'')):r.k===5&&!r.need?job('手持ちで替えるなら',(triedTxt(r)||'<p class="nt">見比べられる聖遺物が、手持ちにありませんでした。</p>')+(r.held?`<p class="nt">${esc(r.held.a.loc)}が使っている${SJ[r.held.s]}なら、良くなります。どちらに付けるかはお好みで。</p>`:'')):''}
+    ${r.sw?job(`${SJ[r.sw.s]}を替える`,whyHtml(r,r.sw,1)+whoTxt(r.sw.a,r.sw.also)):r.k===5&&!r.need?job('手持ちに、替えるものは？',triedTxt(r)+(r.held?`<p class="nt">${esc(r.held.a.loc)}が使っている${SJ[r.held.s]}なら、良くなります。どちらに付けるかはお好みで。</p>`:'')):''}
+    ${r.k?job((r.sw?'替えたあとに':r.wear&&r.wear.aft?'揃えたあとに':'')+(r.wear&&r.wear.W&&!r.wear.W.fit&&!r.wear.W.er?'おすすめの武器':'合う武器'),wpnFull(r)):''}
     ${why?`<section class="job">${why}</section>`:''}${r.dig?job(`${digWay(r.dig)}まわすと ${pct0(r.dig.all)}`,barsHtml(r.dig)+digNote(r.dig)):''}
     <ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b><small class="sb">${subTxt(a)}</small>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:r.rk?`<span class="fr">${ageHtml(r.rk.slots[s])}</span>`:'<span></span>'}</li>`; }).join('')}</ul>
     ${deepHtml(n,r)}<div class="act">${pk(ST.tal[n],'data-m="tal"','天賦OK')}${pk(ST.wpn[n],'data-m="wpn"','武器OK')}<button class="pk off" data-off>${r.k?'今回は出さない':'持っていない・出さない'}</button></div></div>`;

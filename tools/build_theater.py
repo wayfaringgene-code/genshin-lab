@@ -72,6 +72,11 @@ look = json.loads(rd(SRC, 'theater', 'look.json'))
 for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig')):
     assert r['武器'] in look['weapons'][look['weapon_of'][r['キャラ']]], f'src/theater/look.json に {r["キャラ"]} の武器「{r["武器"]}」がない'
 look.pop('about')
+wpn = json.loads(rd(SRC, 'theater', 'wpn_kqm.json')); wpn.pop('about')     # KQMのおすすめ武器（非公式の写し）
+for n, r in wpn['by'].items():
+    for L in r['w'].values() if isinstance(r['w'], dict) else [r['w']]:
+        for x in L: assert x in look['weapons'][look['weapon_of'][n]] or x in wpn['star3'], f'src/theater/wpn_kqm.json：{n} の「{x}」が look.json にない'
+look['wpn'] = wpn
 
 s = rd(SRC, 'theater', 'index.html')
 for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
