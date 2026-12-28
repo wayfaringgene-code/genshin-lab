@@ -15,6 +15,7 @@
 #   og.png               X などにURLを貼ったときの画像（src/og.png があれば）
 #   lab/index.html       聖遺物ラボ：キャラ（LAB_MODE='chars'）
 #   theater/check/       火力の%の検算（build_check.py。試作で神里綾華・スカーク・荒瀧一斗）
+#   theater/next/        新しい判定の確認用（src/theater/next.html の写し。期間限定）
 #   card/index.html      以前の /card/ からトップへの転送
 #   theater/index.html   幻想シアターの支度（build_theater.py。試作。どこからもリンクしていない）
 import os, re, shutil, subprocess, sys, tempfile
@@ -87,6 +88,17 @@ write(os.path.join(OUT, 'lab', 'index.html'), chars.replace(ARTIFACT_CARD_URL, '
 subprocess.run([sys.executable, os.path.join(TOOLS, 'build_theater.py'), os.path.join(OUT, 'index.html'), os.path.join(OUT, 'theater', 'index.html')], check=True)
 # 検算のページ（/theater/check/、試作。神里綾華・スカーク・荒瀧一斗）。値は src/check/ の5つの表
 subprocess.run([sys.executable, os.path.join(TOOLS, 'build_check.py'), os.path.join(OUT, 'theater', 'check', 'index.html')], check=True)
+
+# 新しい判定の確認用（/theater/next/、期間限定。どこからもリンクしない）。src/theater/next.html は作業ブランチで組み立てたシアターの写し。
+# 1つ深い場所に置くので、リンクと画像の場所だけ直す。本番のシアターを差し替えたら、このかたまりと next.html を消す
+nxt = os.path.join(SRC, 'theater', 'next.html')
+if os.path.exists(nxt):
+    s = read(nxt).replace('../', '../../').replace('href="check/#', 'href="../check/#')
+    for a, b in (('</head>', '<meta name="robots" content="noindex">\n</head>'), ('<title>幻想シアターの支度', '<title>確認用：幻想シアターの支度'),
+                 ('<main', '<p style="margin:0 0 16px;padding:10px 12px;border-radius:4px;text-align:center;font-size:12px;line-height:1.6;color:#1c2740;background:#b6c6e2">新しい判定の確認用ページです。この端末に取り込んだ、あなたの手持ちで計算します。<br><a href="../" style="color:inherit">いまのシアターへ</a></p>\n<main')):
+        assert s.count(a) == 1, a
+        s = s.replace(a, b)
+    write(os.path.join(OUT, 'theater', 'next', 'index.html'), s)
 
 # 以前の /card/ は、トップへ転送する（ブックマーク・共有済みのリンクのため）
 write(os.path.join(OUT, 'card', 'index.html'), '<!doctype html>\n<html lang="ja"><head><meta charset="utf-8"><title>命ノ星座カード</title>\n'

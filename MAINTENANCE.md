@@ -98,6 +98,7 @@ flowchart LR
 - 画面と判定は `src/theater/index.html`、組み立ては `tools/build_theater.py`。使えるセット・メインOPは `src/builds.csv`（カードと共通）
 - 「出せる」の判定に使う型ごとの基準の装備は `src/types.csv`。持ち主が書くのは「使う」の列だけで、残りは `python3 tools/build_types.py` が作る。100%はKQM標準のお手本、95%以上で「出せる」。必要チャージは `src/er_kqm.csv`（`python3 tools/kqm_er.py` でKQMのガイドと照らす）。型の式を変えたら `node tools/make_farm.mjs` で「秘境〇日ぶん」の表（`src/theater/farm.json`）も作り直す。見方は **[docs/TYPES_BASE.md](docs/TYPES_BASE.md)**。サポートの画面に出すKQMのチャージの表は `src/theater/er_kqm.json`（日本語の写し。合否には使わない）。ゲームの更新のたびに1回 `python3 tools/kqm_er.py` で、ガイドの版と数字が変わっていないか見る
 - 火力の%の検算（試作、神里綾華・スカーク・荒瀧一斗）：`/theater/check/#ayaka`・`#skirk`・`#itto`。キャラを足すときも `src/check/` の表だけを直す：`chars.csv`＝キャラの一覧、`scope.csv`＝入れるもの・入れないものの決まり（全キャラ共通）、`premises.csv`＝前提の選択肢と型の名前の略、`hits.csv`＝何が何発当たるか、`terms.csv`＝1行に1項。ページは `src/check/check.html` を `tools/build_check.py` が組み立てる。書き忘れた区分や、`tools/types_def.py` の式との食い違いがあると組み立てが止まる。直したら `node tools/verify_check.mjs` で、別に書いた計算と突き合わせる
+- **新しい判定の確認用ページ**（2026-12-28から、期間限定）：`/theater/next/`。`src/theater/next.html` は作業ブランチで組み立てたシアターの写しで、直接は直さない（直すときは作業ブランチで組み立て、`_site/theater/index.html` を写す）。どこからもリンクしない。本番のシアターを差し替えたら、`next.html` と `tools/build_pages.py` のかたまりを消す
 - 見本は URL の末尾に `#demo`（端末には何も保存しない）。端末に残すもの（保存名 `lab:theater`）：今月の元素・特別招待、出さない子、天賦・武器の印
 
 ### 取り込んだあとの演出を確かめる・直す
