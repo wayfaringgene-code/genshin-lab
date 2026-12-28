@@ -50,8 +50,30 @@ def types_js():
         out.setdefault(t['char'], []).append(dump(d)[:-1] + ',"f":s=>' + js + '}')
     return '{' + ','.join(f'{json.dumps(k, ensure_ascii=False)}:[{",".join(v)}]' for k, v in out.items()) + '}'
 
+def rank_js():
+    """カードの希少ランクの計算を、組み立て済みのカードからそのまま抜き出して1つの関数に包む（二重に書かない）"""
+    L, out = card.replace('\r', '').split('\n'), []
+    def grab(head):
+        hit = [i for i, x in enumerate(L) if x.startswith(head)]
+        assert len(hit) == 1, f'カードの中の「{head}」が {len(hit)} か所'
+        i = hit[0] + 1
+        while not re.match(r'(async )?function |const |let |var |/\*|//|if\(|\(function|\$\(|for\(|document\.|[A-Z]+\.', L[i]): i += 1
+        out.append('\n'.join(L[hit[0]:i]))
+    for h in ('const SUBS=', 'const FLAT=', 'const WEIGHT=', 'const ROLL=', 'const ELEMS=', 'const SLOTS=', 'const MAINS=', 'const DROP5=', 'const TIER=', 'function conv(', 'const TCONV=', 'const binom=',
+              'function kDist(', 'function rvDist(', 'const MODEL_CACHE=', 'function model(', 'const MATCH_CACHE=', 'function matches(', 'function setKeyOf(', 'function effKeyOf(', 'function estPiece(', 'function exactPiece(',
+              'function charMainKeys(', 'function ageOf(', 'const STYPES=', 'function scoreType(', 'function pieceScore(', 'function charStats(', 'function fmtMonths('): grab(h)
+    bonus = re.search(r'SET_BONUS2=(\{.*?\})', card.replace('\r', ''), re.S).group(1)
+    tiers = re.search(r'karat:\{name:.*?tiers:(\[\[.*?\]\])\}', card).group(1)
+    return ("(()=>{ const LS=store.get('settings',null)||{}, S={p4:LS.p4||.2,runsPerDay:LS.runsPerDay||9,target:{}}, SET_BONUS2=" + dump(json.loads(bonus)) + ', TIERS=' + tiers + ";\n" + '\n'.join(out) +
+            "\nreturn { stats:charStats, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), ROLL, MAINS, SET_BONUS2, model }; })()").replace('</', '<\\/')
+
+look = json.loads(rd(SRC, 'theater', 'look.json'))
+for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig')):
+    assert r['武器'] in look['weapons'][look['weapon_of'][r['キャラ']]], f'src/theater/look.json に {r["キャラ"]} の武器「{r["武器"]}」がない'
+look.pop('about')
+
 s = rd(SRC, 'theater', 'index.html')
-for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
+for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
     assert s.count(key) == 1, key
     s = s.replace(key, val)
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)

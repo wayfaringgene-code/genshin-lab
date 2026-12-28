@@ -87,13 +87,17 @@ h2{margin:0; font-size:18px; font-weight:800; color:var(--cream)}
 
 /* 出せる・それ以外：顔を並べて一目で */
 .tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:8px}
-.tile{position:relative; display:block; width:100%; height:100%; padding:12px 6px 10px; text-align:center; border-radius:0 0 7px 0; background:linear-gradient(140deg,rgba(255,255,255,.015),rgba(233,211,154,.05)); box-shadow:inset 0 0 0 1px var(--hair)}
+.tile{position:relative; display:flex; flex-direction:column; align-items:center; width:100%; height:100%; padding:12px 6px 10px; text-align:center; border-radius:0 0 7px 0; background:linear-gradient(140deg,rgba(255,255,255,.015),rgba(233,211,154,.05)); box-shadow:inset 0 0 0 1px var(--hair)}
 .tile .face{width:56px; height:56px}
 .tile .nm{display:block; margin-top:6px; font-size:13px; font-weight:700; line-height:1.3; color:var(--cream)}
 .tile .sub{display:block; font-size:11px; line-height:1.4; color:var(--muted)}
 .pc b{color:var(--gold-hi); font-weight:800; font-size:14px} .dim .pc b{color:var(--ink2)}
 .cmp{display:flex; flex-wrap:wrap; gap:0 18px; margin:8px 0 0; font-size:13px; color:var(--ink2)}
 .tile .rib{width:40px; height:40px; top:auto; bottom:0}
+.lb{display:block; width:fit-content; margin:4px auto 0; padding:0 6px; border-radius:3px; box-shadow:inset 0 0 0 1px rgba(240,164,140,.5); font-size:11px; line-height:18px; color:#f0b8a4} .lb.n{box-shadow:inset 0 0 0 1px var(--edge); color:var(--gold-2)} .lb.go{box-shadow:none; background:#1c2740; color:#b6c6e2}
+.take.one li{align-items:flex-start} .take.one li+li{color:var(--cream)} .take small,.eq .sb{display:block; font-size:11px; line-height:1.5; color:var(--ink2)} .take i,.eq .sb i{font-style:normal; white-space:nowrap} .clash.own{display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px} .clash.own .face{width:24px; height:24px; font-size:11px} .clash.own .who{font-size:13px; font-weight:700; color:var(--ink)}
+.ag{white-space:nowrap}
+.deep{margin:0 0 18px} .job .ln:first-child{border-top:0}
 .gh{margin:14px 2px 0; font-size:13px; font-weight:700; color:var(--gold-2)} .gh small{margin-left:8px; font-size:11px; font-weight:400; color:var(--muted)}
 .sup{display:inline-block; margin-top:3px; padding:0 6px; border-radius:3px; box-shadow:inset 0 0 0 1px var(--edge); font-size:11px; line-height:18px; font-style:normal; color:var(--gold-2)}
 .job{margin:10px 0 12px; padding:10px 12px; box-shadow:inset 0 0 0 1px var(--edge); border-radius:4px; font-size:13px; color:var(--ink)} .job h3{margin:0 0 6px; font-size:13px; font-weight:700; color:var(--gold-2)} .job small{display:block; font-size:11px; line-height:1.5; font-weight:400; color:var(--ink2)}
@@ -102,6 +106,7 @@ h2{margin:0; font-size:18px; font-weight:800; color:var(--cream)}
 .er td{white-space:nowrap} .er td.h2{color:var(--gold-hi); font-weight:700} .er td.h1{color:var(--ink)} .er td i{margin-left:3px; font-style:normal}
 .nt{margin:0 0 6px; padding:0; font-size:11px; line-height:1.55; color:var(--muted)} ul.nt{padding-left:1.2em}
 .job details{margin:4px 0 0; border:0; border-top:1px solid var(--hair)} .job summary{padding:12px 0; font-size:12px; color:var(--ink2)}
+.tile .dia{margin-top:auto; padding-top:6px; height:auto}
 .dia{display:flex; justify-content:center; gap:7px; height:8px; margin-top:5px}
 .dia u,.lg u{width:6px; height:6px; transform:rotate(45deg); box-shadow:inset 0 0 0 1px rgba(233,211,154,.5); display:inline-block}
 .dia u.on,.lg u{background:var(--gold); box-shadow:none}
@@ -339,6 +344,137 @@ const LVOK=16; // 倉庫やほかの子から持ってくるのは +16 以上だ
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){ try{ const v=localStorage.getItem('lab:'+k); return v?JSON.parse(v):d; }catch(e){ return d; } },set(k,v){ try{ localStorage.setItem('lab:'+k,JSON.stringify(v)); }catch(e){} }};
 
+const LOOK={"weapons":{"片手剣":{"赦罪":[674.3,"cd",0.441],"天目影打":[454.4,"atkp",0.5513],"風鷹剣":[674.3,"phys",0.4135],"黒蝕":[608.1,"cr",0.3308],"蒼耀":[674.3,"cr",0.2205],"蝶の羽化":[674.3,"cd",0.441],"黒岩の長剣":[564.8,"cd",0.3675],"厄水の災い":[564.8,"atkp",0.2756],"シナバースピンドル":[454.4,"defp",0.6897],"導炎の源":[509.6,"em",165.4],"星鋒の剣":[608.1,"cr",0.3308],"西風剣":[454.4,"er",0.6125],"腐植の剣":[509.6,"er",0.4594],"海淵のフィナーレ":[564.8,"atkp",0.2756],"サーンドルの渡し守":[509.6,"er",0.4594],"エズピツァルの笛":[454.4,"defp",0.6897],"蒼古なる自由への誓い":[608.1,"em",198.5],"波乱月白経津":[608.1,"cr",0.3308],"異端を狩る熔刃":[509.6,"cr",0.2756],"鉄蜂の刺し":[509.6,"em",165.4],"籠釣瓶一心":[509.6,"atkp",0.4135],"聖顕の鍵":[541.8,"hpp",0.6615],"三日月の含光":[541.8,"cd",0.882],"萃光の裁葉":[541.8,"cd",0.882],"匣中龍吟":[509.6,"atkp",0.4135],"霧切の廻光":[674.3,"cd",0.441],"月紡ぎの曙光":[564.8,"atkp",0.2756],"新たなる枝":[509.6,"cd",0.5513],"岩峰を巡る歌":[541.8,"defp",0.8269],"磐岩結緑":[541.8,"cr",0.441],"「一心伝」名刀":[509.6,"atkp",0.4135],"斬岩·試作":[564.8,"phys",0.3449],"旧貴族長剣":[509.6,"atkp",0.4135],"祭礼の剣":[454.4,"er",0.6125],"原木刀":[564.8,"er",0.3063],"静謐の笛":[454.4,"er",0.6125],"銀灯":[509.6,"atkp",0.4135],"天空の刃":[608.1,"er",0.5513],"静水流転の輝き":[541.8,"cd",0.882],"ストロング・ボーン":[564.8,"atkp",0.2756],"斬山の刃":[608.1,"atkp",0.4962],"降臨の剣":[440.2,"atkp",0.3519],"水仙十字の剣":[509.6,"atkp",0.4135],"ダークアレイの閃光":[620.0,"em",55.1],"黒剣":[509.6,"cr",0.2756],"船渠剣":[509.6,"hpp",0.4135],"笛の剣":[509.6,"atkp",0.4135],"東花坊時雨":[509.6,"em",165.4],"有楽御簾切":[541.8,"cd",0.882],"白銀の湖を舞う翼":[674.3,"cr",0.2205],"狼牙":[509.6,"cr",0.2756],"サイフォスの月明かり":[509.6,"em",165.4]},"両手剣":{"惡王丸":[509.6,"atkp",0.4135],"超越の鍵":[674.3,"cd",0.441],"千烈の日輪":[740.6,"cr",0.1103],"葦海の標":[608.1,"cr",0.3308],"黒岩の斬刀":[509.6,"cd",0.5513],"救済の剣":[564.8,"atkp",0.2756],"炎烈獅牙":[509.6,"er",0.4594],"アースシェイカー":[564.8,"atkp",0.2756],"山の王の長牙":[740.6,"cr",0.1103],"西風大剣":[454.4,"er",0.6125],"知恵の溶炎":[509.6,"em",165.4],"森林のレガリア":[564.8,"er",0.3063],"シンフォニーの鋳影":[509.6,"cr",0.2756],"実りの鉤鉈":[564.8,"atkp",0.2756],"狼の武勲詩":[608.1,"cr",0.3308],"桂木斬長正":[509.6,"er",0.4594],"千岩古剣":[509.6,"atkp",0.4135],"銜玉の海皇":[454.4,"atkp",0.5513],"鉄彩の花":[564.8,"em",110.3],"マカイラの水色":[509.6,"em",165.4],"万能の鍵":[454.4,"er",0.6125],"携帯型チェーンソー":[454.4,"hpp",0.5513],"古華·試作":[564.8,"atkp",0.2756],"雨裁":[509.6,"em",165.4],"赤角石塵滅砕":[541.8,"cd",0.882],"旧貴族大剣":[564.8,"atkp",0.2756],"祭礼の大剣":[564.8,"er",0.3063],"螭龍の剣":[509.6,"cr",0.2756],"天空の傲":[674.3,"er",0.3675],"雪葬の星銀":[564.8,"phys",0.3449],"松韻の響く頃":[740.6,"phys",0.2067],"話死合い棒":[564.8,"cr",0.1838],"鐘の剣":[509.6,"hpp",0.4135],"無工の剣":[608.1,"atkp",0.4962],"タイダル·シャドー":[509.6,"atkp",0.4135],"春の水":[740.6,"atkp",0.1654],"「スーパーアルティメット覇王魔剣」":[564.8,"er",0.3063],"裁断":[674.3,"cr",0.2205],"白影の剣":[509.6,"defp",0.5173],"狼の末路":[608.1,"atkp",0.4962]},"弓":{"ダークアレイの狩人":[564.8,"atkp",0.2756],"アモスの弓":[608.1,"atkp",0.4962],"若水":[541.8,"cd",0.882],"星鷲の紅き羽":[608.1,"cd",0.6615],"黒岩の戦弓":[564.8,"cd",0.3675],"風に遊ぶ弦":[509.6,"cr",0.2756],"チェーンブレイカー":[564.8,"atkp",0.2756],"築雲":[509.6,"em",165.4],"リングボウ":[454.4,"phys",0.6897],"霜雪の契":[509.6,"defp",0.5173],"終焉を嘆く詩":[608.1,"er",0.5513],"竭沢":[509.6,"er",0.4594],"落霞":[564.8,"er",0.3063],"西風猟弓":[454.4,"er",0.6125],"花飾りの羽":[509.6,"atkp",0.4135],"霜契の金枝":[541.8,"cd",0.882],"破魔の弓":[454.4,"atkp",0.5513],"狩人の道":[541.8,"cr",0.441],"トキの嘴":[564.8,"atkp",0.2756],"千鈞懸黎":[509.6,"cr",0.2756],"王の近侍":[454.4,"atkp",0.5513],"幽夜のワルツ":[509.6,"phys",0.5173],"曚雲の月":[564.8,"atkp",0.2756],"冬極の白星":[608.1,"cr",0.3308],"プレデター":[509.6,"atkp",0.4135],"澹月·試作":[509.6,"atkp",0.4135],"虹蛇の雨弦":[509.6,"er",0.4594],"レンジゲージ":[564.8,"atkp",0.2756],"旧貴族長弓":[509.6,"atkp",0.4135],"弓蔵":[509.6,"atkp",0.4135],"祭礼の弓":[564.8,"er",0.3063],"烈日の後嗣":[564.8,"cr",0.1838],"冷寂の音":[509.6,"hpp",0.4135],"白銀の夜明け":[674.3,"cd",0.441],"白雨心弦":[541.8,"hpp",0.6615],"天空の翼":[674.3,"cr",0.2205],"羅網の針":[454.4,"er",0.6125],"静寂の唄":[509.6,"atkp",0.4135],"暁を告げる歴史":[674.3,"cd",0.441],"始まりの大魔術":[608.1,"cd",0.6615],"絶弦":[509.6,"em",165.4],"蒼翠の狩猟弓":[509.6,"cr",0.2756],"飛雷の鳴弦":[608.1,"cd",0.6615],"風花の頌歌":[509.6,"em",165.4]},"法器":{"塵と光の七つの誓約":[740.6,"atkp",0.1654],"蒼紋の角杯":[509.6,"hpp",0.4135],"千夜に浮かぶ夢":[541.8,"em",264.6],"果てなき紺碧の唄":[564.8,"er",0.3063],"黒岩の緋玉":[509.6,"cd",0.5513],"烏髄の孤灯":[454.4,"em",220.5],"凛流の監視者":[674.3,"cr",0.2205],"諸王の対局":[509.6,"cr",0.2756],"鶴鳴の余韻":[740.6,"atkp",0.1654],"霜辰":[509.6,"cd",0.5513],"ドドコの物語":[454.4,"atkp",0.5513],"胸中の谺":[564.8,"atkp",0.2756],"天光のリュート":[509.6,"er",0.4594],"不滅の月華":[608.1,"hpp",0.4962],"昭心":[454.4,"atkp",0.5513],"西風秘典":[509.6,"er",0.4594],"純水流華":[564.8,"atkp",0.2756],"冬忍びの実":[509.6,"atkp",0.4135],"満悦の実":[509.6,"er",0.4594],"白辰の輪":[564.8,"er",0.3063],"旋流の讃美歌":[541.8,"hpp",0.6615],"碧落の瓏":[608.1,"hpp",0.4962],"神楽の真意":[608.1,"cd",0.6615],"四風原典":[608.1,"cr",0.3308],"万国諸海の図譜":[564.8,"em",110.3],"浮世の錠":[608.1,"atkp",0.4962],"夜を紡ぐ天鏡":[541.8,"em",264.6],"帳の夜曲":[541.8,"cd",0.882],"誓いの明瞳":[564.8,"atkp",0.2756],"金珀·試作":[509.6,"hpp",0.4135],"真言の匣":[541.8,"cd",0.882],"ヤシュチェの環":[509.6,"hpp",0.4135],"旧貴族秘法録":[564.8,"atkp",0.2756],"祭礼の断片":[454.4,"em",220.5],"古祠の瓏":[454.4,"cr",0.3675],"天空の巻":[674.3,"atkp",0.3308],"匣中日月":[509.6,"cr",0.2756],"祭星者の眺め":[541.8,"em",264.6],"秘星の聖典":[541.8,"cd",0.882],"寝正月の初晴":[541.8,"em",264.6],"サーフィンタイム":[541.8,"cd",0.882],"流浪楽章":[509.6,"cd",0.5513],"久遠流転の大典":[541.8,"cd",0.882],"トゥライトゥーラの記憶":[674.3,"cd",0.441],"ヴィヴィッド・ハート":[674.3,"cd",0.441],"彷徨える星":[509.6,"em",165.4],"波乗りの旋回":[454.4,"er",0.6125],"ダークアレイの酒と詩":[564.8,"er",0.3063],"雪に沈む心":[509.6,"cd",0.5513]},"長柄武器":{"フィヨルドの歌":[509.6,"cr",0.2756],"黒岩の突槍":[509.6,"cd",0.5513],"血染めの荒れ地":[674.3,"cr",0.2205],"息災":[740.6,"atkp",0.1654],"流月の針":[564.8,"phys",0.3449],"赤月のシルエット":[674.3,"cr",0.2205],"死闘の槍":[454.4,"cr",0.3675],"砂中の賢者達の問答":[509.6,"hpp",0.4135],"災憾":[674.3,"cr",0.2205],"匣中滅龍":[454.4,"em",220.5],"ドラゴンスピア":[454.4,"phys",0.6897],"草薙の稲光":[608.1,"er",0.5513],"西風長槍":[564.8,"er",0.3063],"虹の行方":[509.6,"defp",0.5173],"砕け散る光輪":[608.1,"cd",0.6615],"氷の吐息":[509.6,"er",0.4594],"喜多院十文字槍":[564.8,"em",110.3],"千岩長槍":[564.8,"atkp",0.2756],"ルミドゥースの挽歌":[608.1,"cr",0.3308],"風信の矛":[509.6,"atkp",0.4135],"ムーンピアサー":[564.8,"em",110.3],"鎮山の釘":[564.8,"er",0.3063],"和璞鳶":[674.3,"cr",0.2205],"プロスペクタードリル":[564.8,"atkp",0.2756],"金掘りのシャベル":[509.6,"atkp",0.4135],"星鎌·試作":[509.6,"er",0.4594],"正義の報酬":[564.8,"hpp",0.2756],"旧貴族猟槍":[564.8,"atkp",0.2756],"聖祭者の輝杖":[620.0,"cr",0.0919],"天空の脊":[674.3,"er",0.3675],"遠望の歌":[564.8,"em",110.3],"護摩の杖":[608.1,"cd",0.6615],"赤砂の杖":[541.8,"cr",0.441],"香りのシンフォニスト":[608.1,"cd",0.6615],"玉響停の御噺":[564.8,"er",0.3063],"「漁獲」":[509.6,"er",0.4594],"破天の槍":[608.1,"atkp",0.4962],"斬波のひれ長":[620.0,"atkp",0.1378]}},"weapon_of":{"レザー":"両手剣","北斗":"両手剣","フィッシュル":"弓","刻晴":"片手剣","雷電将軍":"長柄武器","九条裟羅":"弓","八重神子":"法器","セノ":"長柄武器","久岐忍":"片手剣","セトス":"弓","イアンサ":"長柄武器","ヴァレサ":"法器","オロルン":"弓","イネファ":"長柄武器","フリンズ":"長柄武器","アリョーシャ":"長柄武器","神里綾華":"片手剣","七七":"片手剣","重雲":"両手剣","甘雨":"弓","ディオナ":"弓","申鶴":"長柄武器","シャルロット":"法器","シトラリ":"法器","エスコフィエ":"長柄武器","スカーク":"片手剣","サンドローネ":"両手剣","オデット":"片手剣","ジン":"片手剣","ウェンティ":"弓","スクロース":"法器","楓原万葉":"片手剣","ファルザン":"弓","チャスカ":"弓","夢見月瑞希":"法器","イファ":"法器","ヴェスナ":"片手剣","シロネン":"片手剣","アイノ":"両手剣","ドゥリン":"片手剣"},"er_min":{"北斗":110,"雷電将軍":130,"神里綾華":120},"sets":{"レザー":{"slug":"razor","ver":"4.1","sets":["ファントムハンター","剣闘士のフィナーレ","楽園の絶花","蒼白の炎","金メッキの夢","雷のような怒り","雷を鎮める尊者"],"newer":["創始の遺物","在りし日の歌","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","残響の森で囁かれる夜話","深廊の終曲","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心","紅血の証","諧律奇想の断章","遂げられなかった想い","遥天奉翠華引","長き夜の誓い","風立ちの日","黒曜の秘典"]},"北斗":{"slug":"beidou","ver":"5.8","sets":["旧貴族のしつけ","絶縁の旗印","雷のような怒り","雷を鎮める尊者"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"フィッシュル":{"slug":"fischl","ver":"4.0","sets":["千岩牢固","蒼白の炎","金メッキの夢","雷のような怒り","雷を鎮める尊者","黄金の劇団"],"newer":["創始の遺物","在りし日の歌","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","残響の森で囁かれる夜話","深廊の終曲","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心","紅血の証","諧律奇想の断章","遂げられなかった想い","遥天奉翠華引","長き夜の誓い","風立ちの日","黒曜の秘典"]},"刻晴":{"slug":"keqing","ver":"Luna I","sets":["天穹の顕現せし夜","金メッキの夢","雷のような怒り","雷を鎮める尊者"],"newer":["創始の遺物","天からの贈り物","影に沈む幻","暁の星と月の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"雷電将軍":{"slug":"raiden","ver":"5.7","sets":["ファントムハンター","千岩牢固","灰燼の都に立つ英雄の絵巻","絶縁の旗印","金メッキの夢"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"九条裟羅":{"slug":"sara","ver":"3.2","sets":["千岩牢固","旧貴族のしつけ","絶縁の旗印","雷のような怒り"],"newer":["ファントムハンター","創始の遺物","在りし日の歌","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","楽園の絶花","残響の森で囁かれる夜話","水仙の夢","深廊の終曲","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心","砂上の楼閣の史話","紅血の証","花海甘露の光","諧律奇想の断章","遂げられなかった想い","遥天奉翠華引","長き夜の誓い","風立ちの日","黄金の劇団","黒曜の秘典"]},"八重神子":{"slug":"yae","ver":"7.0","sets":["影に沈む幻","炉炎溶錬の心","金メッキの夢","黄金の劇団"],"newer":["創始の遺物","遥天奉翠華引"]},"セノ":{"slug":"cyno","ver":"4.2","sets":["剣闘士のフィナーレ","楽園の絶花","金メッキの夢","雷のような怒り"],"newer":["創始の遺物","在りし日の歌","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","残響の森で囁かれる夜話","深廊の終曲","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心","紅血の証","諧律奇想の断章","遂げられなかった想い","遥天奉翠華引","長き夜の誓い","風立ちの日","黒曜の秘典"]},"久岐忍":{"slug":"shinobu","ver":"5.4","sets":["楽園の絶花","深林の記憶","砂上の楼閣の史話","金メッキの夢","雷のような怒り"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","深廊の終曲","炉炎溶錬の心","紅血の証","遥天奉翠華引","長き夜の誓い","風立ちの日"]},"セトス":{"slug":"sethos","ver":"4.7","sets":["ファントムハンター","大地を流浪する楽団","砂上の楼閣の史話","金メッキの夢","雷のような怒り"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","深廊の終曲","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心","紅血の証","遥天奉翠華引","長き夜の誓い","風立ちの日","黒曜の秘典"]},"イアンサ":{"slug":"iansan","ver":"Luna II","sets":["旧貴族のしつけ","灰燼の都に立つ英雄の絵巻"],"newer":["創始の遺物","天からの贈り物","影に沈む幻","暁の星と月の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"ヴァレサ":{"slug":"varesa","ver":"7.1","sets":["ファントムハンター","灰燼の都に立つ英雄の絵巻","絶縁の旗印","長き夜の誓い","雷のような怒り","黒曜の秘典"],"newer":["創始の遺物","遥天奉翠華引"]},"オロルン":{"slug":"ororon","ver":"5.8","sets":["旧貴族のしつけ","灰燼の都に立つ英雄の絵巻"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"イネファ":{"slug":"ineffa","ver":"Luna V","sets":["千岩牢固","天穹の顕現せし夜","旧貴族のしつけ","暁の星と月の歌","月を紡ぐ夜の歌","楽園の絶花","深林の記憶","灰燼の都に立つ英雄の絵巻","金メッキの夢","雷のような怒り","黄金の劇団"],"newer":["創始の遺物","天からの贈り物","影に沈む幻","炉炎溶錬の心","紅血の証","遥天奉翠華引"]},"フリンズ":{"slug":"flins","ver":"Luna V","sets":["ファントムハンター","天穹の顕現せし夜","金メッキの夢","雷のような怒り"],"newer":["創始の遺物","天からの贈り物","影に沈む幻","炉炎溶錬の心","紅血の証","遥天奉翠華引"]},"アリョーシャ":{"slug":"alyosha","ver":"7.0","sets":["在りし日の歌","悠久の磐岩","旧貴族のしつけ","月を紡ぐ夜の歌","海染硨磲","深林の記憶","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心"],"newer":["創始の遺物","遥天奉翠華引"]},"神里綾華":{"slug":"ayaka","ver":"5.8","sets":["ファントムハンター","氷風を彷徨う勇士"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"七七":{"slug":"qiqi","ver":"Luna VIII","sets":["千岩牢固","在りし日の歌","旧貴族のしつけ","海染硨磲","灰燼の都に立つ英雄の絵巻"],"newer":["創始の遺物","炉炎溶錬の心","紅血の証","遥天奉翠華引"]},"重雲":{"slug":"chongyun","ver":"3.5","sets":["旧貴族のしつけ","氷風を彷徨う勇士","深林の記憶","烈火を渡る賢者","燃え盛る炎の魔女","絶縁の旗印","金メッキの夢"],"newer":["ファントムハンター","創始の遺物","在りし日の歌","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","残響の森で囁かれる夜話","水仙の夢","深廊の終曲","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心","紅血の証","花海甘露の光","諧律奇想の断章","遂げられなかった想い","遥天奉翠華引","長き夜の誓い","風立ちの日","黄金の劇団","黒曜の秘典"]},"甘雨":{"slug":"ganyu","ver":"Luna IV","sets":["ファントムハンター","大地を流浪する楽団","旧貴族のしつけ","氷風を彷徨う勇士","灰燼の都に立つ英雄の絵巻","絶縁の旗印","追憶のしめ縄","遂げられなかった想い"],"newer":["創始の遺物","天からの贈り物","影に沈む幻","炉炎溶錬の心","紅血の証","遥天奉翠華引"]},"ディオナ":{"slug":"diona","ver":"7.1","sets":["千岩牢固","在りし日の歌","旧貴族のしつけ","深林の記憶","灰燼の都に立つ英雄の絵巻"],"newer":["創始の遺物","遥天奉翠華引"]},"申鶴":{"slug":"shenhe","ver":"5.6","sets":["旧貴族のしつけ","氷風を彷徨う勇士","灰燼の都に立つ英雄の絵巻"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"シャルロット":{"slug":"charlotte","ver":"4.7","sets":["千岩牢固","愛される少女","旧貴族のしつけ","氷風を彷徨う勇士","海染硨磲","黄金の劇団"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","深廊の終曲","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心","紅血の証","遥天奉翠華引","長き夜の誓い","風立ちの日","黒曜の秘典"]},"シトラリ":{"slug":"citlali","ver":"5.4","sets":["千岩牢固","悠久の磐岩","旧貴族のしつけ","灰燼の都に立つ英雄の絵巻"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","深廊の終曲","炉炎溶錬の心","紅血の証","遥天奉翠華引","長き夜の誓い","風立ちの日"]},"エスコフィエ":{"slug":"escoffier","ver":"7.1","sets":["千岩牢固","旧貴族のしつけ","氷風を彷徨う勇士","灰燼の都に立つ英雄の絵巻","黄金の劇団"],"newer":["創始の遺物","遥天奉翠華引"]},"スカーク":{"slug":"skirk","ver":"7.1","sets":["ファントムハンター","剣闘士のフィナーレ","氷風を彷徨う勇士","深廊の終曲"],"newer":["創始の遺物","遥天奉翠華引"]},"サンドローネ":{"slug":"sandrone","ver":"7.1","sets":["影に沈む幻","金メッキの夢","風立ちの日"],"newer":["創始の遺物","遥天奉翠華引"]},"オデット":{"slug":"odette","ver":"7.0","sets":["千岩牢固","影に沈む幻","氷風を彷徨う勇士","炉炎溶錬の心","風立ちの日"],"newer":["創始の遺物","遥天奉翠華引"]},"ジン":{"slug":"jean","ver":"4.0","sets":["旧貴族のしつけ","海染硨磲","翠緑の影"],"newer":["創始の遺物","在りし日の歌","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","残響の森で囁かれる夜話","深廊の終曲","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心","紅血の証","諧律奇想の断章","遂げられなかった想い","遥天奉翠華引","長き夜の誓い","風立ちの日","黒曜の秘典"]},"ウェンティ":{"slug":"venti","ver":"Luna V","sets":["灰燼の都に立つ英雄の絵巻","翠緑の影","金メッキの夢"],"newer":["創始の遺物","天からの贈り物","影に沈む幻","炉炎溶錬の心","紅血の証","遥天奉翠華引"]},"スクロース":{"slug":"sucrose","ver":"Luna VI","sets":["月を紡ぐ夜の歌","深林の記憶","灰燼の都に立つ英雄の絵巻","翠緑の影"],"newer":["創始の遺物","天からの贈り物","影に沈む幻","炉炎溶錬の心","紅血の証","遥天奉翠華引"]},"楓原万葉":{"slug":"kazuha","ver":"7.1","sets":["砂上の楼閣の史話","翠緑の影","長き夜の誓い","雷のような怒り"],"newer":["創始の遺物","遥天奉翠華引"]},"ファルザン":{"slug":"faruzan","ver":"4.6","sets":["千岩牢固","旧貴族のしつけ","絶縁の旗印","翠緑の影","黄金の劇団"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","深廊の終曲","灰燼の都に立つ英雄の絵巻","炉炎溶錬の心","紅血の証","遥天奉翠華引","長き夜の誓い","風立ちの日","黒曜の秘典"]},"チャスカ":{"slug":"chasca","ver":"5.8","sets":["ファントムハンター","大地を流浪する楽団","砂上の楼閣の史話","翠緑の影","追憶のしめ縄","黒曜の秘典"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"夢見月瑞希":{"slug":"mizuki","ver":"7.0","sets":["炉炎溶錬の心","紅血の証","翠緑の影","金メッキの夢"],"newer":["創始の遺物","遥天奉翠華引"]},"イファ":{"slug":"ifa","ver":"Luna I","sets":["灰燼の都に立つ英雄の絵巻","翠緑の影","金メッキの夢"],"newer":["創始の遺物","天からの贈り物","影に沈む幻","暁の星と月の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"シロネン":{"slug":"xilonen","ver":"5.4","sets":["悠久の磐岩","旧貴族のしつけ","灰燼の都に立つ英雄の絵巻"],"newer":["創始の遺物","天からの贈り物","天穹の顕現せし夜","影に沈む幻","暁の星と月の歌","月を紡ぐ夜の歌","深廊の終曲","炉炎溶錬の心","紅血の証","遥天奉翠華引","長き夜の誓い","風立ちの日"]},"アイノ":{"slug":"aino","ver":"Luna I","sets":["旧貴族のしつけ","月を紡ぐ夜の歌","楽園の絶花","深林の記憶","灰燼の都に立つ英雄の絵巻","金メッキの夢"],"newer":["創始の遺物","天からの贈り物","影に沈む幻","暁の星と月の歌","炉炎溶錬の心","紅血の証","遥天奉翠華引","風立ちの日"]},"ドゥリン":{"slug":"durin","ver":"7.1","sets":["ファントムハンター","天からの贈り物","悠久の磐岩","旧貴族のしつけ","月を紡ぐ夜の歌","楽園の絶花","深林の記憶","灰燼の都に立つ英雄の絵巻","燃え盛る炎の魔女","絶縁の旗印","金メッキの夢","風立ちの日"],"newer":["創始の遺物","遥天奉翠華引"]}}}; // 武器の数値と、KQMのガイドに出てくるセット（src/theater/look.json）
+const RANK=(()=>{ const LS=store.get('settings',null)||{}, S={p4:LS.p4||.2,runsPerDay:LS.runsPerDay||9,target:{}}, SET_BONUS2={"ファントムハンター":"通常攻撃と重撃ダメージ+15%","亡命者":"元素チャージ効率+20%","冒険者":"HP上限+1000","剣闘士のフィナーレ":"攻撃力+18%","勇士の心":"攻撃力+18%","医者":"受ける治療効果+20%","千岩牢固":"HP+20%","博徒":"元素スキルのダメージ+20%","在りし日の歌":"与える治療効果+15%","大地を流浪する楽団":"元素熟知+80","天からの贈り物":"元素チャージ効率+20%","天穹の顕現せし夜":"元素熟知+80","奇跡":"全ての元素耐性+20%","学者":"元素チャージ効率+20%","守護の心":"防御力+30%","幸運":"防御力+100","影に沈む幻":"攻撃力+18%","悠久の磐岩":"岩元素ダメージ+15%","愛される少女":"与える治療効果+15%","教官":"元素熟知+80","旅人の心":"攻撃力+18%","旧貴族のしつけ":"元素爆発のダメージ+20%","暁の星と月の歌":"元素熟知+80","月を紡ぐ夜の歌":"元素チャージ効率+20%","来歆の余響":"攻撃力+18%","楽園の絶花":"元素熟知+80","武人":"通常攻撃と重撃ダメージ+15%","残響の森で囁かれる夜話":"攻撃力+18%","水仙の夢":"水元素ダメージ+15%","氷風を彷徨う勇士":"氷元素ダメージ+15%","沈淪の心":"水元素ダメージ+15%","海染硨磲":"与える治療効果+15%","深廊の終曲":"氷元素ダメージ+15%","深林の記憶":"草元素ダメージ+15%","炉炎溶錬の心":"攻撃力+18%","烈火を渡る賢者":"炎元素耐性+40%","燃え盛る炎の魔女":"炎元素ダメージ+15%","狂戦士":"会心率+12%","砂上の楼閣の史話":"風元素ダメージ+15%","紅血の証":"攻撃力+18%","絶縁の旗印":"元素チャージ効率+20%","翠緑の影":"風元素ダメージ+15%","花海甘露の光":"HP+20%","華館夢醒形骸記":"防御力+30%","蒼白の炎":"物理ダメージ+25%","血染めの騎士道":"物理ダメージ+25%","諧律奇想の断章":"攻撃力+18%","辰砂往生録":"攻撃力+18%","追憶のしめ縄":"攻撃力+18%","逆飛びの流星":"シールド強化+35%","遂げられなかった想い":"攻撃力+18%","金メッキの夢":"元素熟知+80","長き夜の誓い":"落下攻撃の与えるダメージ+25%","雷のような怒り":"雷元素ダメージ+15%","雷を鎮める尊者":"雷元素耐性+40%","風立ちの日":"攻撃力+18%","黄金の劇団":"元素スキルのダメージ+20%"}, TIERS=[[0,'★1','#9aa3b2'],[7,'★2','#cfd4dc'],[30,'★3','#6d8cc4'],[90,'★4','#d9cf7a'],[365,'★5','#f2c64a'],[1095,'★5+','#ffa63a']];
+const SUBS=['HP','ATK','DEF','HP%','ATK%','DEF%','ER','EM','CR','CD'];
+const FLAT=new Set(['HP','ATK','DEF','EM']);
+const WEIGHT={'HP':6,'ATK':6,'DEF':6,'HP%':4,'ATK%':4,'DEF%':4,'ER':4,'EM':4,'CR':3,'CD':3};
+const ROLL={'HP':[209.13,239.00,268.88,298.75],'ATK':[13.62,15.56,17.51,19.45],'DEF':[16.20,18.52,20.83,23.15],'HP%':[4.08,4.66,5.25,5.83],'ATK%':[4.08,4.66,5.25,5.83],'DEF%':[5.10,5.83,6.56,7.29],'ER':[4.53,5.18,5.83,6.48],'EM':[16.32,18.65,20.98,23.31],'CR':[2.72,3.11,3.50,3.89],'CD':[5.44,6.22,6.99,7.77]};
+const ELEMS=['炎','水','氷','雷','風','岩','草'];
+const SLOTS=['flower','plume','sands','goblet','circlet'];
+const MAINS={
+  flower:[['HP',1]], plume:[['ATK',1]],
+  sands:[['HP%',.2668],['ATK%',.2666],['DEF%',.2666],['ER',.10],['EM',.10]],
+  goblet:[['HP%',.1925],['ATK%',.1925],['DEF%',.19],['EM',.025]].concat(ELEMS.map(e=>['DMG_'+e,.05]),[['PHYS',.05]]),
+  circlet:[['HP%',.22],['ATK%',.22],['DEF%',.22],['CR',.10],['CD',.10],['HEAL',.10],['EM',.04]],
+};
+const DROP5=1.065, SET_SHARE=0.5;
+
+const TIER=[0,0,0,0,0,0,0,.25,.25,.25,.25];
+function conv(a,b){const r=new Array(a.length+b.length-1).fill(0);for(let i=0;i<a.length;i++){if(!a[i])continue;for(let j=0;j<b.length;j++)r[i+j]+=a[i]*b[j];}return r;}
+const TCONV=[[1]]; for(let n=1;n<=9;n++) TCONV.push(conv(TCONV[n-1],TIER));
+const binom=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r;};
+
+function kDist(main,eff){
+  const pool=SUBS.filter(s=>s!==main); const pk=[0,0,0,0,0]; const tot0=pool.reduce((a,s)=>a+WEIGHT[s],0);
+  (function rec(depth,used,tot,p,k){
+    if(depth===4){pk[k]+=p;return;}
+    for(const s of pool){ if(used.includes(s)) continue; const w=WEIGHT[s];
+      rec(depth+1,used.concat(s),tot-w,p*w/tot,k+(eff.has(s)?1:0)); }
+  })(0,[],tot0,1,0);
+  return pk;
+}
+function rvDist(main,eff,p4){
+  const pk=kDist(main,eff), out=new Array(100).fill(0);
+  for(const [U,pu] of [[5,p4],[4,1-p4]]) for(let k=0;k<=4;k++){ if(!pk[k]) continue;
+    for(let j=0;j<=U;j++){ const pj=binom(U,j)*Math.pow(k/4,j)*Math.pow(1-k/4,U-j); const d=TCONV[k+j];
+      for(let r=0;r<d.length;r++) out[r]+=pu*pk[k]*pj*d[r]; } }
+  return out;
+}
+const MODEL_CACHE=new Map();
+function model(slot,mainKeys,effList){ // effList：キャラごとの有効OP（省略時は共通設定）
+  const effS=effList?new Set(effList):effSet();
+  const key=[slot,mainKeys.join('+'),[...effS].sort().join(','),S.p4,S.runsPerDay].join('|');
+  if(MODEL_CACHE.has(key)) return MODEL_CACHE.get(key);
+  const eff=effS; const mains=MAINS[slot].filter(([m])=>mainKeys.includes(m)); const pm=mains.reduce((a,[,p])=>a+p,0);
+  const dist=new Array(100).fill(0);
+  for(const [m,p] of mains){ const d=rvDist(m,eff,S.p4); for(let r=0;r<100;r++) dist[r]+=d[r]*p/pm; }
+  const T=new Array(101).fill(0); for(let r=99;r>=0;r--) T[r]=T[r+1]+dist[r];
+  let ceiling=0; for(let r=0;r<100;r++) if(dist[r]>1e-15) ceiling=r;
+  const lam=S.runsPerDay*DROP5*SET_SHARE*0.2*pm;
+  const M={slot,mainKeys,dist,T,ceiling,lam,
+    pge(r,d){return 1-Math.exp(-lam*d*T[r]);},
+    mean(d){let s=0;for(let r=1;r<=ceiling;r++) s+=this.pge(r,d);return s*10;},
+    q(d,q){for(let r=0;r<100;r++) if(Math.exp(-lam*d*T[r+1])>=q) return r*10; return ceiling*10;},
+    pUpdate(day){const prev=day-1, none=Math.exp(-lam*prev); let t=none*(1-Math.exp(-lam));
+      for(let r=0;r<=ceiling;r++){const lo=r>0?Math.exp(-lam*prev*T[r]):none; const pr=Math.exp(-lam*prev*T[r+1])-lo; t+=pr*(1-Math.exp(-lam*T[r+1]));} return t;},
+    wait(r){return T[r]>0?1/(lam*T[r]):Infinity;},
+    ei(r){let s=0;for(let k=r+1;k<=100;k++) s+=T[k]; return lam*s*10;},
+    pct(r){return T[r];}, // 新品1個がRV≥rになる確率
+    sampleMax(d){const u=Math.random(); for(let r=0;r<100;r++) if(Math.exp(-lam*d*T[r+1])>=u) return r; return ceiling;},
+  };
+  MODEL_CACHE.set(key,M); return M;
+}
+const MATCH_CACHE=new Map();
+function matches(s,valStr){
+  const key=s+'|'+valStr; if(MATCH_CACHE.has(key)) return MATCH_CACHE.get(key);
+  const target=parseFloat(valStr); const res=[]; // res[n]={cnt, rv:Map(units->cnt)}
+  const tv=ROLL[s].map(v=>Math.round(v*100));
+  let d=new Map([['0|0',1]]); // sum|units -> count
+  for(let n=1;n<=6;n++){ const nd=new Map();
+    for(const [k,c] of d){ const [sum,u]=k.split('|').map(Number); for(let t=0;t<4;t++){ const kk=(sum+tv[t])+'|'+(u+7+t); nd.set(kk,(nd.get(kk)||0)+c); } }
+    d=nd; let cnt=0; const rv=new Map();
+    for(const [k,c] of d){ const [sum,u]=k.split('|').map(Number); const disp=FLAT.has(s)?Math.round(sum/100):Math.round(sum/10)/10; if(Math.abs(disp-target)<1e-6){ cnt+=c; rv.set(u,(rv.get(u)||0)+c); } }
+    res[n]={cnt,rv,L:cnt/Math.pow(4,n)};
+  }
+  MATCH_CACHE.set(key,res); return res;
+}
+function setKeyOf(set){ const parts=String(set||'').split('＋').map(x=>x.trim()).filter(Boolean); if(!parts.length) return '';
+  const four=parts.map(x=>/^(.+?)4$/.exec(x)).find(Boolean); if(four) return four[1];
+  return parts.map(x=>{ const m=/^(.+?)2$/.exec(x); return m?(SET_BONUS2[m[1]]||m[1]+'2'):x; }).sort().join('＋'); }
+function effKeyOf(c){ return String(c&&c.name||'').trim()+'｜'+setKeyOf(c&&c.set); }
+function estPiece(main,subs,lv){ // 1個：表示値からロール数を逆算 → {ok, four, det:[{s,n,u}], lv, up, pend}（uは10%単位の推定）
+  // lv＝レベル（省略は+20）。subs[i].off＝まだ付いていないサブOP（+0の3OPの4つ目）：種類だけ持ち、数えない
+  lv=(lv==null||lv==='')?20:Math.max(0,Math.min(20,Math.floor(+lv/4)*4)); const k=lv/4;
+  if(!main||subs.length!==4) return {ok:false,msg:'未入力'};
+  const act=subs.filter(x=>!x.off), pend=4-act.length;
+  if(pend>1||(pend&&lv>0)) return {ok:false,msg:'未発動のサブOPは、+0のときの4つ目だけです'};
+  if(act.some(x=>x.v===''||isNaN(parseFloat(x.v)))) return {ok:false,msg:'サブOPの値が未入力'};
+  if(new Set(subs.map(x=>x.s)).size<4||subs.some(x=>x.s===main)) return {ok:false,msg:'サブOPが重複'};
+  const nS=act.length, MA=act.map(x=>matches(x.s,x.v)); let best=null;
+  // 仮説：[初期4OPか, 付いているサブOPに入ったロールの合計, 事前確率]。+0で4つ付いていれば4OP、未発動があれば3OP
+  const hyps=pend?[[false,3,1]]:lv===0?[[true,4,1]]:[[true,4+k,S.p4],[false,3+k,1-S.p4]];
+  for(const [four,R,pw] of hyps){ const U=R-nS;
+    (function rec(i,left,ns){
+      if(i===nS){ if(left!==0) return; let fact=1; for(let q=1;q<=U;q++) fact*=q; let den=1; for(const n of ns) for(let q=1;q<=n-1;q++) den*=q;
+        let sc=fact/den/Math.pow(4,U)*pw; for(let q=0;q<nS;q++) sc*=MA[q][ns[q]].L; if(!best||sc>best.sc) best={sc,ns:ns.slice(),four,R}; return; }
+      for(let n=1;n<=Math.min(6,left-(nS-1-i));n++){ if(!MA[i][n].cnt) continue; ns.push(n); rec(i+1,left-n,ns); ns.pop(); }
+    })(0,R,[]); }
+  if(!best) return {ok:false,msg:lv<20?`+${lv}でこの値になる伸び方がない（レベルを確かめてください）`:'この値になる伸び方がない'};
+  const det=act.map((x,i)=>{ const m=MA[i][best.ns[i]]; let eu=0,c=0; for(const [uu,cc] of m.rv){ eu+=uu*cc; c+=cc; } return {s:x.s,n:best.ns[i],u:eu/c}; });
+  return {ok:true,four:best.four,det,lv,up:best.R-nS,pend:pend>0};
+}
+function exactPiece(p){ // ロールの内訳が分かっている1個（Enka から取り込んだもの）：p.rolls={OP:[段,…]}（段0〜3＝70〜100%）。合わなければ null（推定に戻す）
+  const R=p&&p.rolls; if(!R||!p.subs) return null; const lv=p.lv==null?20:+p.lv;
+  const act=p.subs.filter(x=>x.s&&!x.off), det=act.map(x=>{ const t=R[x.s]||[]; return {s:x.s,n:t.length,u:t.reduce((a,v)=>a+7+v,0)}; });
+  if(!act.length||det.some(d=>!d.n)) return null;
+  const tot=det.reduce((a,d)=>a+d.n,0), init=tot-Math.floor(lv/4);
+  return {ok:true,four:init>=4,det,lv,up:tot-act.length,pend:p.subs.some(x=>x.off),exact:true};
+}
+function charMainKeys(c,slot){ const p=c.pieces[slot]; if(p&&p.main&&(p.subs||[]).some(x=>x.v!=='')) return [p.main]; if(slot==='flower') return ['HP']; if(slot==='plume') return ['ATK']; return S.target[slot].split(','); }
+function ageOf(meanFn,r){ // r（%）に平均が届く日数
+  if(r<=0) return 0; let lo=1e-3, hi=1; if(meanFn(lo)>=r) return lo;
+  while(meanFn(hi)<r){ hi*=4; if(hi>1e10) return Infinity; }
+  for(let i=0;i<48;i++){ const mid=Math.sqrt(lo*hi); if(meanFn(mid)<r) lo=mid; else hi=mid; } return hi;
+}
+const STYPES={'ATK%':['攻撃力%型','攻撃力%',1],'HP%':['HP%型','HP%',1],'DEF%':['防御力%型','防御力%',1],'EM':['元素熟知型','元素熟知×0.25',0.25],'ER':['元素チャージ効率型','元素チャージ効率',1],'CRIT':['会心のみ','',0]};
+function scoreType(c){ if(c.stype&&STYPES[c.stype]) return c.stype; const e=c.eff||[]; if(e.includes('ATK%')) return 'ATK%'; for(const k of ['HP%','DEF%','EM','ER']) if(e.includes(k)) return k; return 'ATK%'; }
+function pieceScore(p,type){ let t=0; for(const x of p.subs){ if(x.off) continue; const v=parseFloat(x.v); if(isNaN(v)) continue; if(x.s==='CR') t+=v*2; else if(x.s==='CD') t+=v; else if(type!=='CRIT'&&x.s===type) t+=v*STYPES[type][2]; } return t; }
+function charStats(c){ // 部位ごと・合計の有効RV、年齢、1日の価値
+  const eff=new Set(c.eff), slots={}; let tot=0, ei=0, ceil=0, score=0; const Ms=[], stype=scoreType(c);
+  for(const slot of SLOTS){ const M=model(slot,charMainKeys(c,slot),c.eff), p=c.pieces[slot];
+    let rv=null, est=null;
+    if(p&&p.main&&p.subs&&p.subs.length===4&&p.subs.some(x=>x.v!=='')){ est=exactPiece(p)||estPiece(p.main,p.subs,p.lv); if(est.ok) rv=est.det.filter(d=>eff.has(d.s)).reduce((a,d)=>a+d.u,0)*10; }
+    const r=rv==null?0:rv, ru=Math.round(r/10);
+    const sc=rv==null?null:pieceScore(p,stype); if(sc!=null) score+=sc;
+    const s={M,rv,sc,est,age:ageOf(d=>M.mean(d),r),ei:M.ei(ru),wait:M.wait(ru),upw:ru>=M.ceiling?Infinity:M.wait(ru+1)};
+    slots[slot]=s; tot+=r; ei+=s.ei; ceil+=M.ceiling*10; Ms.push(M); }
+  const meanTot=d=>Ms.reduce((a,M)=>a+M.mean(d),0);
+  return {slots,tot,score,stype,ei,ceil,meanTot,age:ageOf(meanTot,tot),filled:SLOTS.filter(s=>slots[s].rv!=null).length};
+}
+function fmtMonths(d){ if(!isFinite(d)) return '上限'; const m=Math.max(0,d)/30.4; if(m<.95) return m.toFixed(1)+'か月'; const M=Math.round(m), y=Math.floor(M/12); return y?`${y.toLocaleString('en-US')}年${M-y*12}か月`:`${M}か月`; }
+return { stats:charStats, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), ROLL, MAINS, SET_BONUS2, model }; })(); // カードの希少ランクの計算（組み立てのときに、カードからそのまま入れる）
+
 /* ---- 端末に残すもの（lab:theater）：今月の元素・特別招待（月が替わったら season.json に戻す）、出さない子、天賦・武器の印 ---- */
 let DEMO=location.hash==='#demo';
 let ST=Object.assign({off:[],tal:{},wpn:{}},DEMO?{}:store.get('theater',{}));
@@ -360,8 +496,6 @@ function patterns(opt){ const out=[], pair=(A,B)=>{ for(let i=0;i<5;i++) for(let
   else if(named.length===2) pair(named[0],named[1]); else if(named.length===1) pair(named[0],null); else out.push(Array(5).fill(null));
   return out; }
 const optTxt=o=>o.length===1?`${o[0]} 4セット`:o.map(x=>x==='どれでも'?'自由':x).join('＋');
-function setBonusOn(eq){ const c={}; for(const s of SLOTS) if(eq[s]) c[eq[s].set]=(c[eq[s].set]||0)+1; const v=Object.entries(c).sort((a,b)=>b[1]-a[1]);
-  if(v[0]&&v[0][1]>=4) return `${v[0][0]} 4セット`; const t=v.filter(x=>x[1]>=2); return t.length>=2?t.map(x=>x[0]).join('＋'):''; }
 /* いちばん動かす数が少なく、有効OPの伸びが多い組み合わせ。cost(a)＝その1個を使うときの重み（null＝使えない） */
 function solve(n,eq,arts,cost){ const eff=effOf(n), pool={};
   for(const s of SLOTS) pool[s]=[]; for(const a of arts){ if(a.loc===n||lvOf(a)<LVOK||!mainOk(n,a)) continue; const c=cost(a); if(c!=null) pool[a.slot].push({a,c,v:rv(a,eff)}); }
@@ -371,8 +505,7 @@ function solve(n,eq,arts,cost){ const eff=effOf(n), pool={};
       const p=pool[s].find(x=>!R||x.a.set===R); if(!p){ c=Infinity; break; } c+=p.c; v+=p.v; mv.push(p.a); }
     if(c<Infinity&&(!best||c<best.c||(c===best.c&&v>best.v))) best={c,v,mv,opt}; }
   return best; }
-/* ---- 型ごとの基準との比（docs/TYPES_BASE.md）。KQM標準のお手本の式の値を100%とし、LINE% 以上なら「出せる」。武器・天賦は基準と同じとみなす ---- */
-const LINE=95;
+/* ---- 型ごとの基準との比（docs/TYPES_BASE.md）。KQM標準のお手本の式の値を100%とする。武器・天賦は基準と同じとみなす。一覧では使わず、キャラを押した先の「KQM標準とくらべる」だけに出す ---- */
 const KEYS=['cr','cd','atkp','hpp','defp','em','er','ele','phys','heal','fatk','fhp','fdef'], K0=Object.fromEntries(KEYS.map(k=>[k,0]));
 const S2K={CR:'cr',CD:'cd','ATK%':'atkp','HP%':'hpp','DEF%':'defp',EM:'em',ER:'er',HEAL:'heal',PHYS:'phys',ATK:'fatk',HP:'fhp',DEF:'fdef'};
 const MAINV={cr:.311,cd:.622,atkp:.466,hpp:.466,defp:.583,em:186.5,er:.518,ele:.466,phys:.583,heal:.359};
@@ -388,10 +521,6 @@ const cap100=x=>Math.min(100,x), eRng=x=>{ const m=/(\d{3})(?:〜(\d{3}))?/.exec
 const eAll=t=>t.eAll||(t.eAll=t.kqm.tables.flatMap(b=>b.rows.flatMap(w=>w.slice(1).map(eRng))).filter(Boolean)), eTop=t=>Math.max(0,...eAll(t).map(x=>x[1]))/100;
 /* 欄ごと：2＝幅の上まで届く、1＝幅の中、0＝届かない。全体：'no'＝どの欄にも届かない、'all'＝どの欄も上まで届く、'some'＝条件しだい、''＝表がない */
 const eHit=(er,x)=>er*100>=x[1]-.05?2:er*100>=x[0]-.05?1:0, eState=(t,er)=>{ const L=eAll(t).map(x=>eHit(er,x)); return !L.length?'':L.every(x=>x===2)?'all':L.every(x=>!x)?'no':'some'; };
-const DAYS=[7,14,30,60,120,240];
-/* 秘境だけで回ったとき何日ぶんか（表のあいだは日数の対数でつなぐ）。サポートと会心を使わない型は、日数にならないので出さない */
-function daysTxt(t,pct){ if(t.sup) return ''; const P=DAYS.map((d,i)=>[d,t.farm&&t.farm[i]]).filter(x=>x[1]), v=pct; if(!t.st.includes('cr')||P.length<2) return ''; if(v<P[0][1]-1e-6) return `${P[0][0]}日未満`; if(v>=P[P.length-1][1]-1e-6) return '8か月以上';
-  const i=P.findIndex(x=>x[1]>v+1e-6), [a,x]=P[i-1], [b,y]=P[i], d=a*Math.pow(b/a,(v-x)/(y-x)); return d<29.5?`${Math.round(d)}日ぶん`:`${(d/30).toFixed(1).replace('.0','')}か月ぶん`; }
 function prep(t,el){ if(t.b) return t; t.b={...K0,ba:0,bd:0,bh:0,...t.base}; t.b.cr+=.05; t.b.cd+=.5; t.b.er+=1; for(const o of [t.show,t.buff]) for(const k in o) t.b[k]+=o[k];
   const full={...t.b}; t.main.forEach(m=>{ const k=keyOf(m,el); full[k]+=MAINV[k]; }); for(const k in t.roll) full[k]+=t.roll[k]; t.full=full; t.ref=score(t,new S(full)); t.b.fatk-=311; t.b.fhp-=4780; // 羽・花が付いていない分
   t.dim=KEYS.filter(k=>{ const lo={...full}; lo[k]-=k==='em'?20:k[0]==='f'?200:.03; return score(t,new S(lo))<t.ref*(1-1e-9)||k==='er'&&(t.sup||t.need); }); return t; }
@@ -423,28 +552,79 @@ function nowOf(n,eq){ if(SLOTS.some(s=>!eq[s])) return null; return fitAll(n,eq,
 /* お手本の装備の同じ部位に替えたとき、いちばん伸びる（または、いちばん下がらない）部位 */
 function weakOf(n,eq,t){ const el=ELEMENTS[n], vs=SLOTS.map(s=>put({...K0},eq[s],el)); let b=null; SLOTS.forEach((s,i)=>{ const r={...K0}; if(i===0) r.fhp=4780; else if(i===1) r.fatk=311; else { const k=keyOf(t.main[i-2],el); r[k]+=MAINV[k]; } for(const k in t.roll) r[k]+=t.roll[k]/5;
     const o=vs[i]; vs[i]=r; const q=pctOf(t,vs); vs[i]=o; if(!b||q>b.q) b={q,s}; }); return b.s; }
-function judge(inv){ const line=LINE, by=new Map(); for(const a of inv.arts) if(a.loc){ if(!by.has(a.loc)) by.set(a.loc,{}); by.get(a.loc)[a.slot]=a; }
-  const names=[...new Set([...Object.keys(BUILDS),...by.keys()])].filter(isTarget);
-  const R={ready:[],take:[],clash:[],low:[],rest:[]}, todo=[];
-  for(const n of names){ const eq=by.get(n)||{}, k=SLOTS.filter(s=>eq[s]).length, sets=(BUILDS[n]||{}).sets||[], ty=typesOf(n).length>0, low=SLOTS.filter(s=>eq[s]&&lvOf(eq[s])<LVOK).length, r={n,eq,k,low};
-    if(ty){ const now=nowOf(n,eq); r.ty=true; r.now=now; if(now&&now.pct>=line){ r.set=optTxt(now.opt); r.pct=now.pct; r.t=now.t; r.er=now.er; r.v=now.v; r.cr=now.cr; R.ready.push(r); continue; }
-      r.first=fitAll(n,eq,inv.arts,a=>!a.loc||!isTarget(a.loc),line); todo.push(r); continue; }
-    if(!sets.length){ const b=k===5&&setBonusOn(eq); r.blank=true; if(b){ r.set=b; R.ready.push(r); } else R.rest.push(r); continue; } // 使えるセットが空欄：いま付けているものを使う（docs/BUILDS.md と同じ約束）
-    const free=a=>!a.loc||!isTarget(a.loc)?1:null, s0=solve(n,eq,inv.arts,free);
-    if(s0&&!s0.mv.length){ r.set=optTxt(s0.opt); R.ready.push(r); continue; }
-    r.first=s0; todo.push(r); }
-  /* 対象外の子と倉庫から、動かす数の少ない子から順に割り当てる。同じ1個は2人に渡さない */
-  const used=new Map(), byMove=(x,y)=>(x.first?x.first.mv.length:9)-(y.first?y.first.mv.length:9); todo.sort((x,y)=>(y.first&&y.first.reach!==false)-(x.first&&x.first.reach!==false)||byMove(x,y));
-  const take=(r,s,L)=>{ r.mv=s.mv; r.set=optTxt(s.opt); r.pct=s.pct; r.t=s.t; r.er=s.er; r.v=s.v; r.cr=s.cr; L.push(r); };
-  for(const r of todo){ if(r.ty){ const s=r.first&&r.first.reach&&fitAll(r.n,r.eq,inv.arts,a=>!used.has(a)&&(!a.loc||!isTarget(a.loc)),line); if(s&&s.reach){ s.mv.forEach(a=>used.set(a,r.n)); take(r,s,R.take); } else r.left=true; continue; }
-    const s=r.first&&solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?null:1);
-    if(s){ s.mv.forEach(a=>used.set(a,r.n)); r.mv=s.mv; r.set=optTxt(s.opt); R.take.push(r); } else r.left=true; }
-  /* 残り：ほかの対象の子が使う1個まで含めれば揃うなら「取り合い」（どちらを優先するかは決めない） */
-  for(const r of todo.filter(x=>x.left)){ if(r.ty){ if(r.now){ Object.assign(r,{mv:[],set:optTxt(r.now.opt),pct:r.now.pct,t:r.now.t,er:r.now.er,v:r.now.v,cr:r.now.cr,weak:weakOf(r.n,r.eq,r.now.t)}); R.low.push(r); continue; } // セットは揃っているが、基準に届かない
-      const s=fitAll(r.n,r.eq,inv.arts,a=>true,line), busy=a=>used.has(a)||(a.loc&&isTarget(a.loc)); if(s&&s.reach&&s.mv.some(busy)){ take(r,s,R.clash); r.vs=s.mv.filter(busy).map(a=>[a,used.get(a)||a.loc]); } else R.rest.push(r); continue; }
-    const s=solve(r.n,r.eq,inv.arts,a=>used.has(a)||(a.loc&&isTarget(a.loc))?10:1);
-    if(s&&s.mv.length){ r.mv=s.mv; r.set=optTxt(s.opt); r.vs=s.mv.filter(a=>used.has(a)||(a.loc&&isTarget(a.loc))).map(a=>[a,used.get(a)||a.loc]); R.clash.push(r); } else R.rest.push(r); }
-  R.low.sort((a,b)=>b.pct-a.pct); R.rest.sort((a,b)=>b.k-a.k); return R; }
+
+/* ================= 一覧（docs/THEATER_LOOK.md） =================
+   合否も%も出さない。ラベルは「武器や編成を選ばなくても言えること」だけ。替える候補は、最高の1個ではなく「どの武器で考えても良くなる1個」だけ。なければ黙る */
+const SAFE=.03, SKEW=.10; // 替える候補：どの武器でも火力がこれ以上伸びる。偏り：どの武器でもこれより多く損をしている
+const addV=(o,v,g=1)=>{ for(const k of KEYS) o[k]+=g*v[k]; return o; }, valOf=(t,b,v)=>score(t,addV(new S(b),v));
+function bonusOf(eq){ const c={}; for(const s of SLOTS) if(eq[s]) c[eq[s].set]=(c[eq[s].set]||0)+1; const v=Object.entries(c).sort((a,b)=>b[1]-a[1]), four=v[0]&&v[0][1]>=4?v[0][0]:'', two=four?[]:v.filter(x=>x[1]>=2).map(x=>x[0]).sort();
+  return {four,two,on:!!four||two.length===2,key:four?four+'4':two.map(x=>x+'2').join('＋'),txt:four?four+' 4セット':two.map(x=>x+' 2セット').join('＋')}; }
+/* セット：4セットの名前がKQMのガイドにも表にもなければ「ふだんと違う」。ガイドより新しいセットと、ガイドのない子には言わない */
+function setNote(n,b){ const known=[...((BUILDS[n]||{}).sets||[]),...(TYPES[n]||[]).map(t=>t.set)], K=LOOK.sets[n];
+  if(b.four) return !K||[...K.sets,...K.newer,...known.flat()].includes(b.four)?'':'ふだんと違うセット';
+  if(b.two.length&&known.some(o=>o.length===2&&o.every(x=>x==='どれでも'||b.two.includes(x)))) return '';
+  return b.two.length===2?(known.length?'2＋2':''):'4セットなし'; }
+/* メインOP：その子の式で1つも効かないものだけ。表にあるもの・チャージは言わない。式がない子は、違う元素の杯だけ */
+function mainBad(n,a){ const i=SLOTS.indexOf(a.slot)-2, m=a.p.main, el=ELEMENTS[n], T=TYPES[n]||[]; if(i<0||m==='ER'||(((BUILDS[n]||{}).main||{})[a.slot]||[]).includes(m)||T.some(t=>t.ok[i].includes(m))) return false;
+  if(/^DMG_/.test(m)&&m!=='DMG_'+el) return el!=='*'; if(!T.length||(T.some(t=>t.sup)&&!['HP%','DEF%','PHYS','HEAL'].includes(m))) return false;
+  return !T.some(t=>{ prep(t,el); const k=keyOf(m,el), hi={...t.full}; hi[k]+=MAINV[k]; return score(t,new S(hi))>t.ref*1.001; }); }
+const wepsOf=n=>LOOK.weapons[LOOK.weapon_of[n]]||{};
+/* チャージ：武器の分を除いた値と、KQMの表のいちばん軽い条件。チャージの武器を持っても届かなければ「不足」、武器しだいなら「要チャージ武器」 */
+const setEr=L=>L.reduce((a,x)=>{ const m=/元素チャージ効率\+(\d+)/.exec(RANK.SET_BONUS2[x]||''); return a+(m?m[1]/100:0); },0);
+function erLook(n,t,o,b){ const W=wepsOf(n), w0=W[t.weapon], L=t.sup?(t.kqm.quiet?[]:eAll(t).map(x=>x[0])):[LOOK.er_min[n]||0], lo=L.length?Math.min(...L)/100:0;
+  const bare=erOf(t,o)-(w0[1]==='er'?w0[2]:0)-setEr(t.set)+setEr(b.four?[b.four]:b.two), top=Math.max(0,...Object.values(W).filter(w=>w[1]==='er').map(w=>w[2])); return {bare,lo,st:!lo||bare>=lo-5e-4?'':bare+top<lo-5e-4?'no':'wep'}; }
+/* 同じ武器種の★4・★5を1本ずつ当てた土台（伸びる項目と基礎攻撃力だけ。固有効果は入れない）。味方のバフあり・なしの2通り */
+function gridOf(n,t){ if(t.grid) return t.grid; prep(t,ELEMENTS[n]); const W=wepsOf(n), w0=W[t.weapon], seen=new Set(), G=[];
+  for(const w of Object.values(W)){ const id=[Math.round(w[0]/40),w[1],w[2].toFixed(2)].join(); if(seen.has(id)) continue; seen.add(id);
+    const b={...t.b}; b.ba+=w[0]-w0[0]; b[w0[1]]-=w0[2]; b[w[1]]+=w[2]; if(b.cr<.05-1e-9||b.cd<.5-1e-9) continue; G.push(b,{...b,fatk:b.fatk+800,em:b.em+100}); }
+  return t.grid=G; }
+/* 配分の偏り：サブOPの同じ伸びの量を、いちばん良く配り直した火力と比べる（冠は会心率・会心ダメージの良いほう）。どの武器でも SKEW を超えて損なら true */
+const ROLLV=Object.fromEntries(Object.entries(RVMAX).filter(([k])=>!['HP','ATK','DEF'].includes(k)).map(([k,v])=>[S2K[k],k==='EM'?v:v/100]));
+function skewed(n,t,eq,sum){ if(t.sup||!t.st.includes('cr')||!t.st.includes('cd')) return false; const ks=t.st.filter(k=>ROLLV[k]), sub=Object.fromEntries(ks.map(k=>[k,0])), cm=S2K[eq.circlet.p.main];
+  for(const s of SLOTS) for(const x of eq[s].p.subs||[]){ const k=S2K[x.s]; if(k in sub&&!x.off) sub[k]+=(parseFloat(x.v)||0)*(k==='em'?1:.01); }
+  const U=ks.reduce((a,k)=>a+sub[k]/ROLLV[k],0), bare={...sum}; for(const k of ks) bare[k]-=sub[k];
+  return gridOf(n,t).every(b=>{ const now=valOf(t,b,sum); let top=0; for(const o of cm==='cr'||cm==='cd'?['cr','cd']:['']){ const y=addV(new S(b),bare); if(o){ y[cm]-=MAINV[cm]; y[o]+=MAINV[o]; }
+      for(let u=U;u>1e-6;){ const d=Math.min(2,u); let bk='',bv=-1; for(const k of ks){ y[k]+=d*ROLLV[k]; const v=score(t,y); y[k]-=d*ROLLV[k]; if(v>bv){ bv=v; bk=k; } } y[bk]+=d*ROLLV[bk]; u-=d; } top=Math.max(top,score(t,y)); if(1-now/top>SKEW) return true; }
+    return false; }); }
+/* 武器の向き：基礎攻撃力608で、伸びる項目だけを替えて比べる。型が2つある子は、どちらの型でも一番と5%以内のものだけを残す */
+const KIND={cr:['会心率',.331],cd:['会心ダメージ',.662],atkp:['攻撃力%',.496],em:['元素熟知',198],er:['元素チャージ効率',.551],hpp:['HP%',.496],defp:['防御力%',.62]};
+function leanOf(n,ty,sum){ let keep=null,all=0; for(const t of ty){ if(t.sup||!t.st.includes('cr')) return null; prep(t,ELEMENTS[n]); const w0=wepsOf(n)[t.weapon], q=t.st.filter(k=>KIND[k]).map(k=>{ const b={...t.b}; b.ba+=608-w0[0]; b[w0[1]]-=w0[2]; b[k]+=KIND[k][1]; return [k,valOf(t,b,sum)]; }), m=Math.max(...q.map(x=>x[1]));
+    const L=q.filter(x=>x[1]>=m*.95).map(x=>x[0]); all=Math.max(all,q.length); keep=keep?keep.filter(k=>L.includes(k)):L; } return keep&&{keep,free:!keep.length||keep.length===all}; }
+/* 替える候補：セットの発動は変えない。式のある子は「どの型・どの武器でも SAFE 以上伸びる」1個。式のない子（と、聖遺物で仕事の強さが変わらないサポーター）は、有効OPがどれも同じか上の1個だけ。
+   チャージ：サポーターと、KQMの目安がある子は、減るものを出さない（武器の分なしで目安を超えて余っているぶんは別）。強化途中の部位は、先に強化するかどうかなので出さない */
+function swapOf(n,eq,b,ty,arts,ok,bare){ const el=ELEMENTS[n], F=ty.filter(t=>!t.sup||t.eff), sup=ty.some(t=>t.sup&&!t.kqm.quiet), vs=SLOTS.map(s=>put({...K0},eq[s],el)), sum=vs.reduce((o,v)=>addV(o,v),{...K0}); const want=Math.max(0,...ty.map(t=>!t.sup&&t.need||0)); let best=null;
+  const cur=F.map(t=>gridOf(n,t).map(g=>valOf(t,g,sum))), rolls=a=>{ const o={}; for(const x of a.p.subs||[]) if(!x.off) o[x.s]=(parseFloat(x.v)||0)/(RVMAX[x.s]||1); return o; }, eff=[...new Set([...effOf(n),...(sup?['ER']:[])])];
+  SLOTS.forEach((s,i)=>{ const me=eq[s]; if(lvOf(me)<LVOK) return; const rest=addV({...sum},vs[i],-1), mine=rolls(me);
+    for(const a of arts){ if(a.slot!==s||a.loc===n||lvOf(a)<LVOK||!ok(a)) continue; if(F.length?i>1&&!F.some(t=>t.ok[i-2].includes(a.p.main)):a.p.main!==me.p.main||lvOf(a)<lvOf(me)) continue;
+      if(a.set!==me.set&&bonusOf({...eq,[s]:a}).key!==b.key) continue; const v=put({...K0},a,el), er=v.er-vs[i].er; if(er<-5e-4&&(sup||bare+er<want)) continue; let g=Infinity;
+      if(F.length){ const x=addV({...rest},v); F.every((t,j)=>gridOf(n,t).every((w,q)=>(g=Math.min(g,valOf(t,w,x)/cur[j][q]-1))>=SAFE)); if(g<SAFE) continue; }
+      else { const r=rolls(a), d=eff.map(k=>(r[k]||0)-(mine[k]||0)); if(!eff.length||d.some(x=>x<-.05)) continue; g=d.reduce((p,x)=>p+x,0)/100; if(g<.01) continue; }
+      if(!best||g>best.g) best={a,s,g,er}; } }); return best; }
+function rankOf(n,eq,b){ if(SLOTS.some(s=>!eq[s]||(eq[s].p.subs||[]).length!==4||!RANK.MAINS[s].some(m=>m[0]===eq[s].p.main))) return null; /* 読み取りが欠けた1個があれば出さない */ const c={name:n,set:b.key,pieces:Object.fromEntries(SLOTS.map(s=>[s,eq[s].p]))}, m=(store.get('effMap',{})||{})[RANK.key(c)]; c.eff=m&&Array.isArray(m.eff)&&m.eff.length?m.eff:effOf(n); if(!c.eff.length) return null; const st=RANK.stats(c); return st.filled===5?st:null; }
+function look(inv){ const by=new Map(); for(const a of inv.arts) if(a.loc){ if(!by.has(a.loc)) by.set(a.loc,{}); by.get(a.loc)[a.slot]=a; }
+  const names=[...new Set([...Object.keys(BUILDS),...by.keys()])].filter(isTarget), free=a=>!a.loc||!isTarget(a.loc), used=new Map();
+  const R=names.map(n=>{ const eq=by.get(n)||{}, k=SLOTS.filter(s=>eq[s]).length, b=bonusOf(eq), ty=typesOf(n), r={n,eq,k,b,ty,lb:[],nt:[]}; if(!k) return Object.assign(r,{need:true}); const L=(t,why)=>r.lb.push([t,why]);
+    if(k<5) L(`空き ${5-k}部位`,`${SLOTS.filter(s=>!eq[s]).map(s=>SJ[s]).join('・')}が空いているか、★4です。`);
+    const low=SLOTS.filter(s=>eq[s]&&lvOf(eq[s])<LVOK), bad=SLOTS.filter(s=>eq[s]&&mainBad(n,eq[s])), sn=setNote(n,b); r.low=low.length; r.need=k<5||sn==='4セットなし';
+    if(sn) L(sn,sn==='4セットなし'?'4セット効果が発動していません。':sn==='2＋2'?'4セットではなく、2セットが2つです。':`KQMのガイド（${LOOK.sets[n].ver}版）にも、このアプリの表にも出てこないセットです。わざとなら、このままで大丈夫。`);
+    if(low.length) L(`強化途中 ${low.length}`,`${low.map(s=>`${SJ[s]}が+${lvOf(eq[s])}`).join('、')}です。`);
+    if(bad.length) L(`メインOP違い ${bad.map(s=>SJ[s]).join('・')}`,bad.map(s=>`${SJ[s]}の${mainJ(eq[s].p.main)}は、この子の${ty.some(t=>t.sup)?'仕事':'火力'}に効きません。`).join(''));
+    if(k===5){ r.sum=SLOTS.reduce((o,s)=>addV(o,put({...K0},eq[s],ELEMENTS[n])),{...K0}); r.rk=rankOf(n,eq,b);
+      if(ty.length){ const E=ty.map(t=>{ prep(t,ELEMENTS[n]); return erLook(n,t,addV(new S(t.b),r.sum),b); }); r.erl=E.reduce((p,x)=>x.bare>p.bare?x:p);
+        if(E.every(x=>x.st==='no')) L('チャージ不足',`チャージは武器を除いて${Math.floor(r.erl.bare*100+.05)}%。チャージの武器を持っても、KQMの目安のいちばん軽い条件（${Math.round(r.erl.lo*100)}%）に届きません。`);
+        else if(E.every(x=>x.st)) r.nt.push(['要チャージ武器',`チャージは武器を除いて${Math.floor(r.erl.bare*100+.05)}%。KQMの目安のいちばん軽い条件（${Math.round(r.erl.lo*100)}%）に届かせるには、チャージの伸びる武器が要ります。`]);
+        if(!low.length&&ty.every(t=>skewed(n,t,eq,r.sum))) L('配分の偏り',`どの武器を持っても、サブOPの配分のせいで火力を1割より多く損しています。会心率${Math.round((5+100*r.sum.cr))}%・会心ダメージ${Math.round(50+100*r.sum.cd)}%（武器と突破の分を除く）。`);
+        r.lean=leanOf(n,ty,r.sum); } }
+    r.ok=k===5&&!r.need&&!low.length; return r; });
+  /* 揃えられる：5部位か4セット効果が欠けている子だけ。対象外の子と倉庫から、動かす数の少ない子の順に。同じ1個は2人に渡さない */
+  const plan=(r,ok)=>r.ty.length?fitAll(r.n,r.eq,inv.arts,ok,0):((BUILDS[r.n]||{}).sets||[]).length?solve(r.n,r.eq,inv.arts,a=>ok(a)?1:null):null, set=(r,p,vs)=>{ r.plan={mv:p.mv,set:optTxt(p.opt),vs}; const eq={...r.eq}; p.mv.forEach(a=>eq[a.slot]=a); r.plan.rk=rankOf(r.n,eq,bonusOf(eq)); };
+  const todo=R.filter(r=>r.need).map(r=>[r,plan(r,free)]).sort((x,y)=>(x[1]?x[1].mv.length:9)-(y[1]?y[1].mv.length:9));
+  for(const x of todo){ const p=x[1]&&plan(x[0],a=>free(a)&&!used.has(a)); if(p&&p.mv.length){ p.mv.forEach(a=>used.set(a,x[0].n)); set(x[0],p); } }
+  for(const [r] of todo) if(!r.plan){ const busy=a=>used.has(a)||!free(a), p=plan(r,()=>true); if(p&&p.mv.length&&p.mv.some(busy)) set(r,p,p.mv.filter(busy).map(a=>[a,used.get(a)||a.loc])); }
+  /* 替える候補：まず対象外の子と倉庫から。なければ、ほかの対象の子が使っているものを、使用中と断って見せる。最適な分け方は解かない */
+  const want=new Map(); for(const r of R) if(r.k===5&&!r.need){ r.sw=swapOf(r.n,r.eq,r.b,r.ty,inv.arts,a=>free(a)&&!used.has(a),r.erl?r.erl.bare:9); if(!r.sw){ const h=swapOf(r.n,r.eq,r.b,r.ty,inv.arts,a=>!free(a),r.erl?r.erl.bare:9); if(h) r.sw={...h,held:h.a.loc}; } if(r.sw) want.set(r.sw.a,[...(want.get(r.sw.a)||[]),r.n]); }
+  for(const r of R) if(r.sw) r.sw.also=want.get(r.sw.a).filter(n=>n!==r.n);
+  return R; }
 
 /* ================= 描画 ================= */
 const face=n=>ICONS[n]?`<span class="face" style="background-image:url(../icons/${encodeURI(ICONS[n])})"></span>`:`<span class="face">${esc(String(n).slice(0,1))}</span>`;
@@ -453,13 +633,13 @@ const relIc=a=>RELICS[a.set]?`<img class="rel" src="../icons/relic/${RELICS[a.se
 /* 角にかかるリボン（カードの TAPE と同じ寸法の比：帯27・45°、角の三角は空ける。字はリボンを暗くした同系色） */
 const RB={gold:['#f2c64a','#5c4b1c','#f9e3a5'],blue:['#6d8cc4','#1c2740','#b6c6e2']}; let RID=0;
 function ribbon(kind,txt,w,h,k,dash){ const [c,ink,li]=RB[kind], id='rb'+(++RID), q=w+h-63.5*k, b=19.1*k, P=t=>`${t-h},${h} ${t},0`, tx=w-34*k, ty=h-29.5*k, cx=q/2;
-  const m=/^(\D*)(\d+)$/.exec(txt||''), T=txt==='ok'?`<path d="M${-8*k},${0} l${5.5*k},${6*k} L${8*k},${-7*k}" fill="none" stroke="${ink}" stroke-width="${3.6*k}"/>`
+  const m=/^(\D*)(\d*)$/.exec(txt||''), T=txt==='ok'?`<path d="M${-8*k},${0} l${5.5*k},${6*k} L${8*k},${-7*k}" fill="none" stroke="${ink}" stroke-width="${3.6*k}"/>`
     :`<text text-anchor="middle" y="${8.4*k}" font-weight="800" ${dash?`fill="${li}"`:`fill="${ink}"`}><tspan font-size="${14*k}">${m[1]}</tspan><tspan font-size="${25*k}" dx="1">${m[2]}</tspan></text>`;
   return `<svg class="rib" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><clipPath id="${id}c"><path d="M0,0H${w}V${h-7}Q${w},${h} ${w-7},${h}H0Z"/></clipPath><linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="${tx-42*k}" y1="${ty+42*k}" x2="${tx+42*k}" y2="${ty-42*k}"><stop stop-color="${c}" stop-opacity="${dash?.08:.9}"/><stop offset="1" stop-color="${c}" stop-opacity="${dash?.04:.55}"/></linearGradient><radialGradient id="${id}r" gradientUnits="userSpaceOnUse" cx="${w}" cy="${h}" r="${w*.95}"><stop stop-color="${c}" stop-opacity="${dash?.12:.3}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>
     <g clip-path="url(#${id}c)"><rect width="${w}" height="${h}" fill="url(#${id}r)"/><polygon points="${P(q-b)} ${q+b},0 ${q+b-h},${h}" fill="url(#${id}g)"${dash?` stroke="${c}" stroke-opacity=".75" stroke-dasharray="4 2.5"`:''}/>${dash?'':`<line x1="${q-b-h}" y1="${h}" x2="${q-b}" y2="0" stroke="${li}" stroke-opacity=".55" stroke-width=".8"/>`}</g><g transform="translate(${tx} ${ty}) rotate(${txt==='ok'?0:-45})">${T}</g></svg>`; }
 /* 人数のゲージ（カードの部位の行の棒と同じ：区切り＝難易度、白い点＝いま、青い点＝持ってきたあと） */
 function gauge(a,b){ const W=Math.max(260,Math.min(880,document.documentElement.clientWidth-32)-38), M=SEASON.modes, top=Math.max(M[M.length-1][1]+4,b), X=v=>+(5+(W-10)*Math.min(v,top)/top).toFixed(1), y=10;
-  return `<svg class="gauge" viewBox="0 0 ${W} 46" role="img" aria-label="出せる ${a}人、持ってくれば ${b}人。必要な人数は${M.map(m=>m[0]+m[1]+'人').join('、')}">
+  return `<svg class="gauge" viewBox="0 0 ${W} 46" role="img" aria-label="揃っている ${a}人、足せば ${b}人。必要な人数は${M.map(m=>m[0]+m[1]+'人').join('、')}">
     <line x1="${X(0)}" x2="${X(top)}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".13" stroke-width="3" stroke-linecap="round"/>
     ${b>a?`<line x1="${X(a)}" x2="${X(b)}" y1="${y}" y2="${y}" stroke="#6d8cc4" stroke-width="3" stroke-linecap="round"/>`:''}
     ${a?`<line x1="${X(0)}" x2="${X(a)}" y1="${y}" y2="${y}" stroke="#e6dfcf" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>`:''}
@@ -467,23 +647,25 @@ function gauge(a,b){ const W=Math.max(260,Math.min(880,document.documentElement.
     ${b>a?`<circle cx="${X(b)}" cy="${y}" r="3.6" fill="#b6c6e2"/>`:''}<circle cx="${X(a)}" cy="${y}" r="4" fill="#fff"/>
     ${M.map((m,i)=>{ const on=a>=m[1], up=!on&&b>=m[1], c=on?'#f6e2a8':up?'#b6c6e2':'#8a93a6'; return `<text x="${X(m[1])}" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="${c}">${m[1]}</text><text x="${X(m[1])}" y="41" text-anchor="middle" font-size="11" fill="${c}">${i<M.length-1&&X(M[i+1][1])-X(m[1])<52?'':m[0]}</text>`; }).join('')}</svg>`; }
 function sayTxt(a,b){ const M=SEASON.modes, nx=M.find(m=>m[1]>a); if(!nx) return `${M[M.length-1][0]}まで足りています。`; const L=[...M].reverse().find(m=>m[1]<=a), got=[...M].reverse().find(m=>m[1]<=b);
-  return `${nx[0]}まで、あと${nx[1]-a}人。`+(got&&got[1]>a?(got===nx?'持ってくれば届きます。':`持ってくれば${got[0]}に届きます。`):b>a?`持ってきても、あと${nx[1]-b}人足りません。`:''); }
+  return `${nx[0]}まで、あと${nx[1]-a}人。`+(got&&got[1]>a?(got===nx?'持ってきて揃えれば届きます。':`持ってきて揃えれば${got[0]}に届きます。`):b>a?`持ってきて揃えても、あと${nx[1]-b}人足りません。`:''); }
 const from=a=>a.loc?face(a.loc)+`<span class="who">${esc(a.loc)}</span>`:'<span class="who bag">倉庫</span>';
 const bySlot=mv=>mv.slice().sort((x,y)=>SLOTS.indexOf(x.slot)-SLOTS.indexOf(y.slot));
-function rowHtml(r){ const vs=r.vs&&[...r.vs.reduce((m,[a,w])=>m.set(w,(m.get(w)||'')+SJ[a.slot]),new Map())];
-  return `<article class="row"><button class="rh" data-n="${esc(r.n)}">${face(r.n)}<span><span class="nm">${esc(r.n)}${elIc(ELEMENTS[r.n])}</span><span class="st">${esc(r.set)}</span>${r.t&&r.t.sup?SUPTAG:''}</span>${ribbon('blue','あと'+r.mv.length,110,68,1,!!vs)}</button>
-    ${r.ty?`<p class="cmp pc">${r.now?`<span>いま　${both(r.now)}</span>`:''}<span>替えると　<b class="num">${both(r)}</b></span>${erLow(r)?`<span>${erTxt(r)}（目安${Math.round(r.t.need*100)}%）</span>`:''}${isSup(r)?`<span>${r.t.eff?`${r.t.eff}で判定・`:''}${erNow(r)}${erNo(r)?'（目安未満）':''}</span>`:''}</p>`:''}<ul class="take">${bySlot(r.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>
+const ageHtml=k=>{ const t=RANK.tier(k.age); return `<span class="num ag"><b style="color:${t[2]}">${t[1]}</b> ${RANK.fmt(k.age)}</span>`; }, erTx=d=>Math.abs(d)<.0005?'':`チャージ${d>0?'+':'−'}${(Math.abs(d)*100).toFixed(1)}%`;
+const head=(r,st,rb)=>`<button class="rh" data-n="${esc(r.n)}">${face(r.n)}<span><span class="nm">${esc(r.n)}${elIc(ELEMENTS[r.n])}</span><span class="st">${st}</span></span>${rb}</button>`;
+function rowHtml(r){ const p=r.plan, vs=p.vs&&[...p.vs.reduce((m,[a,w])=>m.set(w,(m.get(w)||'')+SJ[a.slot]),new Map())];
+  return `<article class="row">${head(r,esc(p.set),ribbon('blue','あと'+p.mv.length,110,68,1,!!vs))}
+    ${p.rk?`<p class="cmp pc">${r.rk?`<span>いま　${ageHtml(r.rk)}</span>`:''}<span>揃えると　${ageHtml(p.rk)}</span></p>`:''}<ul class="take">${bySlot(p.mv).map(a=>`<li>${relIc(a)}<span class="sl">${SJ[a.slot]}</span>${from(a)}</li>`).join('')}</ul>
     ${vs?`<p class="clash">${vs.map(([w,s])=>s.length>=4?`${esc(w)}と一式を使い回し`:`${s}は${esc(w)}も使う`).join('、')}</p>`:''}</article>`; }
+/* 替える候補の1行：いま→候補。火力の伸びは書かない（武器で変わるため）。チャージの増減と、いまの持ち主は必ず書く */
+const swNote=r=>[erTx(r.sw.er),r.sw.held?`いま${esc(r.sw.held)}が使用中`:'',r.sw.also.length?`${r.sw.also.map(esc).join('・')}にも候補`:''].filter(Boolean);
+function swapHtml(r){ const {a,s}=r.sw, N=swNote(r); return `<article class="row">${head(r,r.rk?ageHtml(r.rk):'',ribbon('blue',SJ[s],110,68,1,!!r.sw.held))}
+    <ul class="take one"><li>${relIc(r.eq[s])}<span>${esc(mainJ(r.eq[s].p.main))}<small>${subTxt(r.eq[s])}</small></span></li><li>${relIc(a)}<span>${esc(mainJ(a.p.main))}<small>${subTxt(a)}</small></span></li></ul><p class="clash own">${from(a)}${N.length?`<span>${N.join('　')}</span>`:''}</p></article>`; }
+const subTxt=a=>(a.p.subs||[]).filter(x=>x.s&&!x.off).map(x=>`<i>${esc((SUBJ[x.s]||x.s)+x.v+(['HP','ATK','DEF','EM'].includes(x.s)?'':'%'))}</i>`).join(' '), SUBJ={HP:'HP',ATK:'攻撃',DEF:'防御','HP%':'HP','ATK%':'攻撃','DEF%':'防御',ER:'チャージ',EM:'熟知',CR:'率',CD:'ダメ'};
 const erLow=r=>r.t&&!r.t.sup&&r.t.need&&r.er<r.t.need-5e-4, erTxt=r=>`チャージ ${Math.floor(r.er*100+.05)}%`; // アタッカー：KQMのガイドの目安に届いていないときだけ知らせる
-/* サポーターのチャージ：いまの値だけを出し、KQMの表のどの条件にも届かないときだけ「目安未満」と添える */
-const erNow=r=>`チャージ ${Math.floor(r.er*100+.05)}%`, erNo=r=>!r.t.kqm.quiet&&eState(r.t,r.er)==='no', isSup=r=>!!(r.t&&r.t.sup);
-const SUPTAG='<i class="sup">サポーターの基準</i>';
-const pc=x=>Math.min(999,Math.floor(x+1e-6))+'%', dayOf=r=>erLow(r)?'':daysTxt(r.t,r.pct), both=r=>r.t&&r.t.sup&&!r.t.eff?'セットOK':[dayOf(r),pc(r.pct)].filter(Boolean).join('・'); // 日数の表は必要チャージを満たす装備で作っているので、足りないときは%だけ
-function tileHtml(r,ok){ const n=r.n, mk=ok?`<span class="dia"><u class="${ST.tal[n]?'on':''}"></u><u class="${ST.wpn[n]?'on':''}"></u></span>`:`<span class="sub">${r.weak?`弱いのは${SJ[r.weak]}`:r.k?`${r.k}部位`:'装備なし'}</span>`;
-  return `<button class="tile" data-n="${esc(n)}" aria-label="${esc(n)}${r.pct?`：${both(r)}`:''}${ok?`：出せる。天賦${ST.tal[n]?'確認済み':'未確認'}、武器${ST.wpn[n]?'確認済み':'未確認'}`:''}">${face(n)}<span class="nm">${esc(n)}</span>${r.pct?`<span class="sub pc">${dayOf(r)?`<b class="num">${dayOf(r)}</b><br>`:''}<b class="num">${isSup(r)&&!r.t.eff?'セットOK':pc(r.pct)}</b></span>${isSup(r)&&r.t.eff?`<span class="sub">${r.t.eff}</span>`:''}`:ok?'<span class="sub">基準なし</span>':''}${erLow(r)?`<span class="sub">${erTxt(r)}</span>`:''}${isSup(r)?`<span class="sub">${erNow(r)}${erNo(r)?'<br>目安未満':''}</span>`:''}${ok&&r.low?`<span class="sub">強化途中 ${r.low}</span>`:''}${mk}${ok?ribbon('gold','ok',44,44,.52):''}</button>`; }
-/* 顔の並び。火力で決めた子と、サポーターの基準で決めた子を分けて見せる */
-const GRP=[['火力で判定','アタッカー・サブアタッカー',r=>r.t&&!r.t.sup],['サポーターの基準で判定','バフや回復の元になる値',r=>r.t&&r.t.sup],['基準なし','セットが揃っているかだけ',r=>!r.t]];
-const groups=(L,ok)=>GRP.map(([h,p,f])=>[h,p,L.filter(f)]).filter(g=>g[2].length).map(([h,p,l])=>`<h3 class="gh">${h}<small>${p}</small></h3><div class="tiles">${l.map(r=>tileHtml(r,ok)).join('')}</div>`).join('');
+const pc=x=>Math.min(999,Math.floor(x+1e-6))+'%';
+function tileHtml(r){ const n=r.n, go=r.plan?'揃えられる':r.sw?'替える候補':'', all=[...r.lb.map(x=>x[0]),...r.nt.map(x=>x[0]),go].filter(Boolean);
+  return `<button class="tile" data-n="${esc(n)}" aria-label="${esc([n,r.rk?`希少ランク ${RANK.tier(r.rk.age)[1]} ${RANK.fmt(r.rk.age)}`:'',...all].filter(Boolean).join('、'))}">${face(n)}<span class="nm">${esc(n)}</span><span class="sub pc">${r.rk?ageHtml(r.rk):r.k?'—':'装備なし'}</span>${r.lb.map(x=>`<span class="lb">${esc(x[0])}</span>`).join('')}${r.nt.map(x=>`<span class="lb n">${esc(x[0])}</span>`).join('')}${go?`<span class="lb go">${go}</span>`:''}${r.k?`<span class="dia"><u class="${ST.tal[n]?'on':''}"></u><u class="${ST.wpn[n]?'on':''}"></u></span>`:''}</button>`; }
+const tiles=L=>`<div class="tiles">${L.map(tileHtml).join('')}</div>`;
 const sec=(t,list,note,body,cls)=>list.length?`<section class="${cls||''}"><div class="sh"><h2>${t}</h2><span class="num">${list.length}人</span>${note?`<p>${note}</p>`:''}</div>${body}</section>`:'';
 const pk=(on,at,txt)=>`<button class="pk" aria-pressed="${!!on}" ${at}>${txt}</button>`;
 function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.includes(n)&&!ST.el.includes(ELEMENTS[n])&&ELEMENTS[n]!=='*').sort((a,b)=>a.localeCompare(b,'ja'));
@@ -491,42 +673,46 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
     <div><h3>指定元素</h3><div class="pick">${Object.keys(ELF).map(e=>pk(ST.el.includes(e),`data-el="${e}"`,elIc(e)+e)).join('')}</div></div>
     <div><h3>特別招待（押すと外れます）</h3><div class="pick">${ST.sp.map(n=>pk(1,`data-sp="${esc(n)}"`,esc(n))).join('')}<select id="addsp" aria-label="特別招待を足す"><option value="">足す…</option>${others.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div></div>
     ${ST.off.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${ST.off.map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
-    <div class="how"><p><b>出せる</b>：型のセットが揃っていて、下の基準で${LINE}%以上。100%は、同じ武器で<a href="https://compendium.keqingmains.com/">KQM標準</a>の聖遺物（すべて★5・+20、サブOPの強化が平均の伸びで合計40回）を付けたとき。</p>
-    <p><b>アタッカーの基準</b>：火力だけで決める。サブアタッカーも同じ。チャージは%に入れず、KQMのキャラ別ガイドの目安に届いていない子にだけ知らせる。</p>
-    <p><b>サポーターの基準</b>：本人の火力では決めない。攻撃力バフ・回復・シールドなど、仕事の強さの元になる値（攻撃力・HP・元素熟知など）をお手本と比べ、最高は100%。九条裟羅・ファルザン・アイノは、聖遺物の数値で仕事の強さが変わらないので、セットが揃えば出せる。</p>
-    <p><b>サポーターのチャージ</b>：合否には使わない。必要な量は凸・武器・編成・元素爆発を撃つ頻度で変わるので、KQMのキャラ別ガイドの表をそのまま見せる。どの条件にも届いていない子には「目安未満」と出す。西風武器は、会心率とヒット数ごとの発動確率を見せるだけ。</p>
-    <p><b>30日ぶん・94%</b>：%は火力の計算、日数は「秘境だけなら何日回った装備と同じか」。長く回っても火力は伸びにくくなるので、日数は2倍でも火力は1割ほどしか違わない。サポーターと、会心を使わない子は%だけ出す。</p>
-    <p>無凸・Lv90・天賦Lv10と、型ごとに決めた武器の前提で計算した目安。味方のバフは入れない。型を決めていない子は「基準なし」で、4セットか2＋2が効いていれば出せる。</p>
-    <p><b>アタッカーのチャージの目安</b>：KQMのキャラ別ガイドの値。同じ元素の味方がもう1人いる編成で、元素爆発を毎回撃つときの量。</p>
-    <p><b>持ってくれば出せる</b>：対象外の子の装備か、倉庫の+${LVOK}以上に替えれば届く。同じ1個を2人には渡さない。</p>
-    <p><b>取り合い</b>：届かせるには、ほかの対象の子が使う1個が要る。</p>
-    <p><b>基準に届かない</b>：セットは揃っているが、手持ちのどれに替えても届かない。「弱い」は、基準の装備と差がいちばん大きい部位。</p>
-    <p>★4の聖遺物は数えない。キャラのLv・天賦・武器は分からないので、キャラを押して自分で印を付ける。</p>
+    <div class="how"><p><b>一覧</b>：合格・不合格も、火力の%も出さない。出すのは希少ランクと、武器や編成が何であっても言えることだけ。何も付いていない子は、気になることがなかった子。</p>
+    <p><b>希少ランク</b>：いまの聖遺物と同じだけのサブOPを、秘境だけで揃えるのにかかる平均の期間。命ノ星座カードと同じ計算。<b>どれだけ珍しいか</b>で、強さではない。</p>
+    <p><b>揃っている</b>：5部位とも★5で、4セット（か2＋2）の効果が出ていて、どれも+${LVOK}以上。強さの合否ではない。</p>
+    <p><b>ふだんと違うセット</b>：KQMのキャラ別ガイドにも、このアプリの表にも名前がないセット。</p>
+    <p><b>メインOP違い</b>：その子に効かないメインOP。</p>
+    <p><b>チャージ不足・要チャージ武器</b>：聖遺物だけのチャージを、KQMのガイドの表のいちばん軽い条件と比べる。チャージの武器を持っても届かないときが「不足」、武器しだいで届くときが「要チャージ武器」。</p>
+    <p><b>配分の偏り</b>：同じ種類の★4・★5の武器をすべて当ててみて、いちばん相性の良い武器でも、会心率などの配分のせいで火力を1割より多く損しているとき。</p>
+    <p><b>揃えられる</b>：対象外の子の装備か、倉庫の+${LVOK}以上を持ってくれば、4セットか5部位が揃う。点線は、ほかの対象の子も使うもの。</p>
+    <p><b>替える候補</b>：<b>最高の1個ではなく、どの武器で考えても火力が${Math.round(SAFE*100)}%以上伸びる1個</b>。武器しだいで損になりうるものは出さない。サポーターは、バフや回復の元になる値で見る。サポーターと、KQMのチャージの目安がある子には、チャージが減るものを出さない（余っているぶんは別）。計算の式がまだない子には、有効OPがどれも同じか上のものだけ。武器の固有効果は計算に入れていないので、決めるのは自分で。</p>
+    <p>★4の聖遺物は数えない。武器の数値はLv90・固有効果なし。キャラのLv・天賦・武器は分からないので、キャラを押して自分で印を付ける。</p>
     <p>元素・特別招待・人数は<a href="${esc(SEASON.source)}">Game8</a>（${esc(SEASON.checked)}に確認）。開幕キャスト（${SEASON.opening.map(esc).join('・')}）はお試しでも人数に入る。</p></div></div></details>`; }
 
-let RES=null, INV=null;
+let RES=null, INV=null, CNT=[0,0];
 function render(){ $('title').textContent=SEASON.title; $('els').innerHTML=ST.el.map(elIc).join('');
   INV=DEMO?demoInv():store.get('inv',null); const cfg=$('cfg'), open=!!(cfg&&cfg.open);
   if(!INV||!Array.isArray(INV.arts)||!INV.arts.length){ $('main').innerHTML=`<div class="frame empty"><i></i><i></i><i></i><i></i><h2>まだ手持ちの聖遺物がありません</h2><p>命ノ星座カードの「取り込む」で、聖遺物の一覧を映した動画かGOOD形式のファイルを読み込むと、同じ端末のこのページで全員まとめて確認できます。</p><a class="btn" href="../">取り込みに行く</a><button class="btn" id="demo">見本で見る</button></div>`;
     $('demo').onclick=()=>{ DEMO=true; ST=Object.assign(ST,{off:[]}); render(); }; return; }
-  RES=judge(INV); const a=RES.ready.length, b=a+RES.take.length, [,mo,da]=String(INV.at||'').split('-').map(Number);
-  $('main').innerHTML=`<div class="frame"><i></i><i></i><i></i><i></i><div class="sum"><div class="l"><span class="chip">出せる</span><b class="num">${a}<span>人</span></b></div>${b>a?`<div class="r">持ってくれば<span class="plus num">+${b-a}<span>人</span></span></div>`:''}</div>${gauge(a,b)}<p class="say">${sayTxt(a,b)}</p></div>
-    <p class="fresh">${DEMO?'見本の手持ちです。実際の装備ではありません。':`${mo&&da?`${mo}月${da}日に`:''}取り込んだ手持ちで判定。装備を動かしたら<a href="../">取り込み直す</a>`}</p>
-    ${sec('持ってくれば出せる',RES.take,'',`<div class="rows">${RES.take.map(rowHtml).join('')}</div>`)}
-    ${sec('取り合い',RES.clash,'どちらに付けるか決める',`<div class="rows">${RES.clash.map(rowHtml).join('')}</div>`)}
-    ${sec('出せる',RES.ready,'<span class="lg">左<u></u>天賦　右<u></u>武器</span>',groups(RES.ready,1))}
-    ${sec('基準に届かない',RES.low,'セットは揃っている',groups(RES.low,0))}
-    ${sec('それ以外',RES.rest,'持っていない子は、押して外せます',`<div class="tiles">${RES.rest.map(r=>tileHtml(r,0)).join('')}</div>`,'dim')}
+  RES=look(INV); const have=RES.filter(r=>r.k).sort((x,y)=>(x.rk?x.rk.age:-1)-(y.rk?y.rk.age:-1)), eye=have.filter(r=>r.lb.length), fine=have.filter(r=>!r.lb.length), none=RES.filter(r=>!r.k), plans=RES.filter(r=>r.plan).sort((x,y)=>!!x.plan.vs-!!y.plan.vs||x.plan.mv.length-y.plan.mv.length), sws=RES.filter(r=>r.sw).sort((x,y)=>!!x.sw.held-!!y.sw.held||y.sw.g-x.sw.g), [a,b]=CNT=[RES.filter(r=>r.ok).length,RES.filter(r=>r.ok||r.plan&&!r.plan.vs).length], [,mo,da]=String(INV.at||'').split('-').map(Number);
+  $('main').innerHTML=`<div class="frame"><i></i><i></i><i></i><i></i><div class="sum"><div class="l"><span class="chip">揃っている</span><b class="num">${a}<span>人</span></b></div>${b>a?`<div class="r">持ってきて揃えれば<span class="plus num">+${b-a}<span>人</span></span></div>`:''}</div>${gauge(a,b)}<p class="say">${sayTxt(a,b)}</p></div>
+    <p class="fresh">${DEMO?'見本の手持ちです。実際の装備ではありません。':`${mo&&da?`${mo}月${da}日に`:''}取り込んだ手持ち。装備を動かしたら<a href="../">取り込み直す</a>`}</p>
+    ${sec('気になることがある',eye,'希少ランクの低い順',tiles(eye))}
+    ${sec('そのほか',fine,'<span class="lg">左<u></u>天賦　右<u></u>武器</span>',tiles(fine))}
+    ${sec('揃えられる',plans,'点線は、ほかの子も使うもの',`<div class="rows">${plans.map(rowHtml).join('')}</div>`)}
+    ${sec('替える候補',sws,'どの武器で考えても良くなるもの',`<div class="rows">${sws.map(swapHtml).join('')}</div>`)}
+    ${sec('装備なし',none,'持っていない子は、押して外せます',tiles(none),'dim')}
     ${settings(open)}`;
   $('addsp').onchange=e=>{ if(e.target.value){ ST.sp.push(e.target.value); save(); render(); } }; }
-/* 何で判定したか。サポーターは、合否に使う値・チャージとKQMの表・西風の確率を並べる（替える提案があるときは、替えたあとの値） */
-function basis(t,r,after){ if(!t.sup) return '<p class="fresh">アタッカーの基準（火力）で判定しています。</p>'; const has=r.er!=null;
-  return `<section class="job"><h3>サポーターの基準で判定<small>${t.eff?`本人の火力では決めず、${t.eff}で決めます。`:'この子の仕事は、聖遺物の数値では強さが変わりません。セットが揃っていれば出せます。'}${after?'数字は替えたあとのもの。':''}</small></h3>
-    ${t.eff&&has?`<div class="ln"><span>${t.eff}<small>${Math.floor(r.v+.01).toLocaleString()}。お手本は${Math.round(t.ref).toLocaleString()}（自分のバフ込み${t.kqm.ref?`。チャージ${Math.round(t.need*100)}%を満たす組み方なので、チャージの砂`:''}）</small></span><b class="num${r.pct<LINE-1e-6?' ng':''}">${pc(100*r.v/t.ref)}</b></div>`:''}${erHtml(t,r,has)}${favHtml(r,has)}</section>`; }
+/* 奥：基準の武器を持っているとして、KQM標準のお手本と比べる。サポーターは、仕事の強さの元になる値・チャージとKQMの表・西風の確率を並べる */
+function deepHtml(n,r){ const t0=r.ty[0]; if(!t0) return ''; const now=r.k===5?nowOf(n,r.eq):null, t=now?now.t:t0, wk=now&&(t.eff||!t.sup)&&now.pct<100?weakOf(n,r.eq,t):'';
+  return `<details class="deep"><summary>くわしく：KQM標準とくらべる</summary><p class="ty">${esc(t.name)}<small>武器は${esc(t.weapon)}とみなす。無凸・Lv90・天賦Lv10</small></p>
+    ${!now?`<p class="fresh">この比較は、${esc(t0.set.length===1?t0.set[0]+'の4セット':t0.set.join('＋'))}が揃っているときだけ出せます。</p>`:t.sup?'':`<div class="ln"><span>火力<small>100%は、同じ武器でKQM標準の聖遺物（サブOPの強化が平均の伸びで合計40回）を付けたとき</small></span><b class="num">${pc(now.pct)}</b></div>`}
+    ${wk?`<p class="nt">お手本と差がいちばん大きい部位：${SJ[wk]}</p>`:''}${now&&erLow(now)?`<p class="nt">${erTxt(now)}。KQMのガイドの目安は${Math.round(t.need*100)}%（同じ元素の味方がもう1人いて、元素爆発を毎回撃つとき）。</p>`:''}
+    ${t.sup?basis(t,now||{}):''}${CHECK[n]?'<p class="nt"><a href="check/#'+CHECK[n]+'">KQM標準のお手本と1項ずつ比べる（試作）</a></p>':''}<p class="nt">武器が違えば、この数字は変わります。一覧の希少ランクは「どれだけ珍しいか」、こちらは「この武器ならどれだけ強いか」なので、食い違うことがあります。</p></details>`; }
+function basis(t,r){ const has=r.er!=null;
+  return `<section class="job"><h3>${t.eff?esc(t.eff):'チャージ'}<small>${t.eff?`サポーターは、本人の火力ではなく${t.eff}で見ます。`:'この子の仕事は、聖遺物の数値では強さが変わりません。'}</small></h3>
+    ${t.eff&&has?`<div class="ln"><span>${t.eff}<small>${Math.floor(r.v+.01).toLocaleString()}。お手本は${Math.round(t.ref).toLocaleString()}（自分のバフ込み${t.kqm.ref?`。チャージ${Math.round(t.need*100)}%を満たす組み方なので、チャージの砂`:''}）</small></span><b class="num">${pc(100*r.v/t.ref)}</b></div>`:''}${erHtml(t,r,has)}${favHtml(r,has)}</section>`; }
 /* KQMのチャージの表。日本語に写しただけで、行は選ばない（写し：src/theater/er_kqm.json） */
 function erHtml(t,r,has){ const K=t.kqm, st=has?eState(t,r.er):'', say={no:'KQMの目安の、どの条件にも届いていません。',some:'条件によっては足りません。',all:'KQMの目安の、どの条件でも足ります。'}[st]||'';
   const cell=x=>{ const g=has&&eRng(x), h=g?eHit(r.er,g):0; return `<td class="${h?'h'+h:''}">${esc(x)}${h===2?'<i aria-label="届いている">✓</i>':h===1?'<i aria-label="幅の中">△</i>':''}</td>`; };
-  return `<div class="ln"><span>チャージ<small>合否には使いません。${K.lead?esc(K.lead)+'。':say}</small></span><b class="num info">${has?Math.floor(r.er*100+.05)+'%':'—'}</b></div>
+  return `<div class="ln"><span>チャージ<small>${K.lead?esc(K.lead)+'。':say}</small></span><b class="num info">${has?Math.floor(r.er*100+.05)+'%':'—'}</b></div>
     ${K.tables.map(b=>`<table class="er">${b.cap?`<caption>${esc(b.cap)}</caption>`:''}<thead><tr><td></td>${b.cols.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(w=>`<tr><th scope="row">${esc(w[0])}</th>${w.slice(1).map(cell).join('')}</tr>`).join('')}</tbody></table>`).join('')}
     ${has&&K.tables.length?'<p class="nt">✓ 届いている　△ 幅の中</p>':''}${K.note.length?`<ul class="nt">${K.note.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     <p class="nt">出どころ：<a href="https://keqingmains.com/q/${K.slug}-quickguide/" target="_blank" rel="noopener">KQMのガイド（英語）</a>の表を日本語に写したもの（非公式）。ガイドは${esc(K.ver)}版${K.calc?`、計算は${esc(K.calc)}版`:''}、${K.read.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1年$2月$3日')}に写した。</p>`; }
@@ -534,13 +720,14 @@ function erHtml(t,r,has){ const K=t.kqm, st=has?eState(t,r.er):'', say={no:'KQM�
 const favP=(cr,q,n)=>1-(1-Math.min(1,Math.max(0,cr))*q)**n;
 function favHtml(r,has){ if(!has) return ''; const H=[1,2,3,4,5];
   return `<details class="fav"><summary>西風武器が発動する確率（会心率${Math.floor(r.cr*100+.05)}%のとき）</summary><table class="er"><thead><tr><th scope="row">出場中のヒット数</th>${H.map(n=>`<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${[['精錬5',1],['精錬1',.6]].map(([l,q])=>`<tr><th scope="row">${l}</th>${H.map(n=>`<td>${Math.floor(favP(r.cr,q,n)*100+1e-6)}%</td>`).join('')}</tr>`).join('')}</tbody></table><p class="nt">1回以上発動する確率。敵2体に同時に当たれば2ヒット。控えにいる間のヒットは数えない。会心が出たときの発動率は、精錬5で100%、精錬1で60%。</p></details>`; }
-function detail(n){ const g=['ready','take','clash','low','rest'].find(k=>RES[k].some(r=>r.n===n)); if(!g) return; const r=RES[g].find(x=>x.n===n), mv=Object.fromEntries((r.mv||[]).map(a=>[a.slot,a]));
-  const say=r.ty?(g==='ready'?`${both(r)}。このまま出せます。`:g==='low'?`${both(r)}。セットは揃っていますが、手持ちのどれに替えても${LINE}%に届きません。${isSup(r)?`足りないのは${r.t.eff}。`:''}いちばん弱い部位は${SJ[r.weak]}です。`:g==='rest'?(r.first?`${optTxt(r.first.opt)}を揃えても、${both(r.first)}までです。`:'手持ちだけではセットが揃いません。'):`${r.mv.length}個替えると、${r.now?`${both(r.now)}から、${both(r)}になります。`:`${r.set}が揃って、${both(r)}になります。`}${g==='clash'?'ほかの対象の子と取り合いです。':''}`)
-    :g==='ready'?`${r.set}が揃っています。`:g==='take'?`${r.set}にするには、あと${r.mv.length}個。`:g==='clash'?`${r.set}にするには、あと${r.mv.length}個。ほかの対象の子と取り合いです。`:r.blank?'「使えるセット」の表が空欄です。':'持ってくるだけでは揃いません。';
-  const d=$('dlg'), art=PORTRAITS[n], ty=r.ty&&(r.t||r.first&&r.first.t||typesOf(n)[0]);
+function detail(n){ const r=RES.find(x=>x.n===n); if(!r) return; const d=$('dlg'), art=PORTRAITS[n], p=r.plan, mv=Object.fromEntries((p?p.mv:r.sw?[r.sw.a]:[]).map(a=>[a.slot,a])), le=r.lean;
+  const say=[r.b.txt,r.k?'':'装備がありません。'].filter(Boolean).join('');
+  const why=[...r.lb,...r.nt].map(([h,x])=>`<div class="ln"><span>${esc(h)}<small>${esc(x)}</small></span></div>`).join('')+(le?`<div class="ln"><span>${le.free?'武器は選ばない':`${le.keep.map(k=>KIND[k][0]).join('か')}の武器向き`}<small>${le.free?'会心率・会心ダメージなど、どれが伸びる武器でも、火力の差は小さめです。':'この聖遺物で火力がよく伸びる武器の種類。固有効果は入れていません。'}</small></span></div>`:'')
+    +(p?`<div class="ln"><span>${esc(p.set)}に揃えられる<small>あと${p.mv.length}個。${p.vs?'ほかの対象の子も使うものが入っています。':'対象外の子と倉庫から持ってこられます。'}</small></span>${p.rk?`<span>${ageHtml(p.rk)}</span>`:''}</div>`:r.sw?`<div class="ln"><span>${SJ[r.sw.s]}に替える候補<small>${[r.ty.some(t=>!t.sup||t.eff)?'どの武器で考えても良くなる1個です。':'有効OPがどれも同じか上の1個です。',...swNote(r)].join('　')}</small></span></div>`:'');
   d.innerHTML=`<div class="pt">${art?`<img class="art" src="../portraits/${encodeURI(art)}" alt="">`:''}<div class="nm" id="dnm">${elIc(ELEMENTS[n])}${esc(n)}</div><button class="x" data-x aria-label="閉じる"></button></div>
-    <div class="db">${ty?`<p class="ty">${esc(ty.name)}<small>基準の武器：${esc(ty.weapon)}</small></p>`:''}<p class="say">${esc(say)}</p>${erLow(r)?`<p class="fresh">${erTxt(r)}。KQMのガイドの目安は${Math.round(r.t.need*100)}%。元素爆発が溜まりきらないことがあるけれど、このままで大丈夫？</p>`:''}${ty?basis(ty,r,g==='take'||g==='clash'):''}${CHECK[n]?'<p class="fresh"><a href="check/#'+CHECK[n]+'">KQM標準のお手本と1項ずつ比べる（試作）</a></p>':''}<ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:'<span></span>'}</li>`; }).join('')}</ul>
-    <div class="act">${pk(ST.tal[n],'data-m="tal"','天賦OK')}${pk(ST.wpn[n],'data-m="wpn"','武器OK')}<button class="pk off" data-off>${g==='rest'?'持っていない・出さない':'今回は出さない'}</button></div></div>`;
+    <div class="db"><p class="ty">${r.rk?ageHtml(r.rk)+' ':''}<small>${r.rk?'希少ランク：同じだけのサブOPを、秘境だけで揃えるのにかかる平均の期間':''}</small></p><p class="say">${esc(say)}</p>${why?`<section class="job">${why}</section>`:''}
+    <ul class="eq">${SLOTS.map(s=>{ const m=mv[s], a=m||r.eq[s]; return `<li>${a?relIc(a):'<span class="rel"></span>'}<span>${a?`<small>${SJ[s]}　${esc(a.set)}</small><b>${esc(mainJ(a.p.main))}${lvOf(a)<20?` <small style="display:inline">+${lvOf(a)}</small>`:''}</b><small class="sb">${subTxt(a)}</small>`:`<small>${SJ[s]}</small><b style="color:var(--muted)">空き（または★4）</b>`}</span>${m?`<span class="fr">${from(m)}から</span>`:r.rk?`<span class="fr">${ageHtml(r.rk.slots[s])}</span>`:'<span></span>'}</li>`; }).join('')}</ul>
+    ${deepHtml(n,r)}<div class="act">${pk(ST.tal[n],'data-m="tal"','天賦OK')}${pk(ST.wpn[n],'data-m="wpn"','武器OK')}<button class="pk off" data-off>${r.k?'今回は出さない':'持っていない・出さない'}</button></div></div>`;
   d.dataset.n=n; if(!d.open) d.showModal(); }
 document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.target===$('dlg')){ $('dlg').close(); return; } if(!t) return; const D=t.dataset, d=$('dlg');
   if(D.n) detail(D.n);
@@ -550,14 +737,15 @@ document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.
   else if(D.on){ ST.off=ST.off.filter(x=>x!==D.on); save(); render(); }
   else if(D.sp){ ST.sp=ST.sp.filter(x=>x!==D.sp); save(); render(); }
   else if(D.el){ ST.el=ST.el.includes(D.el)?ST.el.filter(x=>x!==D.el):[...ST.el,D.el]; save(); render(); } });
-let RW=0; window.addEventListener('resize',()=>{ clearTimeout(RW); RW=setTimeout(()=>{ const g=document.querySelector('.gauge'); if(g&&RES) g.outerHTML=gauge(RES.ready.length,RES.ready.length+RES.take.length); },120); });
+let RW=0; window.addEventListener('resize',()=>{ clearTimeout(RW); RW=setTimeout(()=>{ const g=document.querySelector('.gauge'); if(g&&RES) g.outerHTML=gauge(...CNT); },120); });
 window.addEventListener('storage',e=>{ if(e.key==='lab:inv') render(); });
 
 /* ---- 見本（実在の誰かの手持ちではなく、乱数で作ったもの） ---- */
 let DEMO_INV=null;
 function demoInv(){ if(DEMO_INV) return DEMO_INV; let s=11; const rnd=()=>{ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }, pickR=a=>a[Math.floor(rnd()*a.length)], arts=[], subsAll=Object.keys(RVMAX);
   const mk=(set,slot,loc,n,lv)=>{ const b=BUILDS[n]||{}, m=slot==='flower'?'HP':slot==='plume'?'ATK':pickR(((b.main||{})[slot]||[]).concat((b.main||{})[slot]&&b.main[slot].length?[]:['ATK%'])), eff=b.eff||[], subs=[];
-    while(subs.length<4){ const k=rnd()<.6&&eff.length?pickR(eff):pickR(subsAll); if(k!==m&&!subs.some(x=>x.s===k)) subs.push({s:k,v:String(+(RVMAX[k]*(1+rnd()*2)).toFixed(1))}); } arts.push({set,slot,lk:true,loc,p:Object.assign({main:m,subs},lv<20?{lv}:{})}); };
+    while(subs.length<4){ const k=rnd()<.6&&eff.length?pickR(eff):pickR(subsAll); if(k!==m&&!subs.some(x=>x.s===k)) subs.push({s:k,v:0}); }
+    const up=x=>{ x.v+=RANK.ROLL[x.s][Math.floor(rnd()*4)]; }; subs.forEach(up); for(let i=Math.floor(lv/4)-(rnd()<.8?1:0);i-->0;){ const g=subs.filter(x=>eff.includes(x.s)); up(g.length&&rnd()<.55?pickR(g):pickR(subs)); } subs.forEach(x=>{ const q=['HP','ATK','DEF','EM'].includes(x.s)?1:10; x.v=(Math.round(x.v*q+1e-6)/q).toFixed(q>1?1:0); }); arts.push({set,slot,lk:true,loc,p:Object.assign({main:m,subs},lv<20?{lv}:{})}); };
   Object.keys(BUILDS).filter(n=>BUILDS[n].sets.length&&ICONS[n]).forEach((n,i)=>{ const o=pickR(BUILDS[n].sets), tg=inCast(n), hole=tg?[0,0,0,1,0,2,0,3,0,5][i%10]:0; let left=hole;
     SLOTS.forEach((sl,j)=>{ const set=o.length===1?o[0]:(j<2?o[0]:j<4?(o[1]==='どれでも'?'剣闘士のフィナーレ':o[1]):'剣闘士のフィナーレ'); if(left>0&&(5-j<=left||rnd()<.5)){ left--; if(rnd()<.35) mk(set,sl,'',n,20); return; } mk(set,sl,n,n,rnd()<.06?12:20); }); });
   return DEMO_INV={at:'2026-12-23',src:'demo',arts}; }
