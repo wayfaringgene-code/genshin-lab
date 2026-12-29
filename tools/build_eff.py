@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 有効OPの下書き（src/eff_draft.csv。全キャラ×役割・型）を、似た変更ごとにまとめた見比べ表にする。まだどのアプリにもつないでいない（docs/EFF_ALL.md）
-#   使い方：python3 tools/build_eff.py <出力先.html> [--ok 名前・名前…]。--ok は持ち主がOKした子を src/eff_ok.json に記録する（案が変わると、その子は自動で「まだ」に戻る）。
+#   使い方：python3 tools/build_eff.py <出力先.html> [--ok '名前、名前［役割・型］、…']。--ok は持ち主がOKした型を src/eff_ok.json に記録する（名前だけなら、その子の全部の型。案が変わった型は、自動で「まだ」に戻る）。1つの型を1行にした表で、計算と理由は小窓に出す。
 #   ランクの動きは src/eff_days.json（node tools/make_eff_days.mjs で作り直す）
 import base64, csv, hashlib, html, json, sys
 from pathlib import Path
@@ -12,16 +12,13 @@ OPS = ['会心率', '会心ダメージ', '攻撃力%', 'HP%', '防御力%', '�
 # 影響度（src/impact_all.csv。python3 tools/build_impact_rough.py で作り直す）
 IMP = {(r['キャラ'], r['仕事'], r['型']): {k: int(r[k].split('/')[0]) for k in OPS} for r in csv.DictReader(open(SRC / 'impact_all.csv', encoding='utf-8'))}
 g = lambda v: '大' if v >= 60 else '中' if v >= 30 else '小' if v >= 5 else 'なし'
-def chip(x, r, c=''):
-  if x not in OPS: return f'<i class="{c}">{SH[x]}</i>'
-  if r['兼ねる仕事'].startswith(x + '='): return f'<i class="{c}">{SH[x]}<s>{r["兼ねる仕事"].split("=")[1]}</s></i>'
-  if x == '会心率' and r['型'] == '西風武器': return f'<i class="{c}">{SH[x]}<s>西風用</s></i>'
-  if x == ER and r['仕事'] != '本人の火力': return f'<i class="{c}">{SH[x]}<s>必要量まで</s></i>'
-  v = IMP[r['キャラ'], r['仕事'], r['型']][x]; return f'<i class="{c} {dict(大="v3", 中="v2", 小="v1", なし="v1")[g(v)]}">{SH[x]}<b>{v}</b><s>{g(v)}</s></i>'
-def rest(r):
-  """入れていないOPのうち、影響度が10以上のもの"""
-  L = [x for x in OPS if x not in r['有効OPの案'].split('・') and IMP[r['キャラ'], r['仕事'], r['型']][x] >= 10]
-  return '<div class="r"><span>入れない</span>' + ''.join(chip(x, r) for x in L) + '</div>' if L else ''
+def cell(x, r, now, new):
+  """OP1つ分のます。緑＝今回足す、赤の取り消し線＝外す、枠だけ＝いまのまま、薄い数字＝入れない"""
+  v = IMP[r['キャラ'], r['仕事'], r['型']][x]; on = x in r['有効OPの案'].split('・')
+  why = r['兼ねる仕事'].split('=')[1] if r['兼ねる仕事'].startswith(x + '=') else '西風用' if x == '会心率' and r['型'] == '西風武器' else '必要量まで' if x == ER and r['仕事'] != '本人の火力' else ''
+  if on: return f'<td class="v"><i class="{"" if x in now else "p "}{"v0" if why else dict(大="v3", 中="v2").get(g(v), "v1")}" title="{SH[x]}：{why or f"{v}（{g(v)}）"}">{"○" if why else v}</i></td>'
+  if x in now and x not in new: return f'<td class="v"><i class="x" title="{SH[x]}：外す（{v}・{g(v)}）">{v}</i></td>'
+  return f'<td class="v"><i class="n" title="{SH[x]}：入れない（{v}・{g(v)}）">{v}</i></td>' if v >= 5 else '<td class="v"></td>'
 def odd(L):
   """数字と案が食い違うところ。境目（25〜35）は、KQMの順番に載っていれば入れる・いなければ外す"""
   o = []
@@ -84,8 +81,8 @@ CHG = {
  'バーバラ': '開花の型（熟知だけ）を足します。',
  'コレイ': '開花の型（熟知だけ）を足します。'}
 NOTE = {k: v for k, v in NOTE.items() if k not in CHG}
-G = [('chg', '今回、案を直した子', 'いただいた返事をもとに、役割・計算・型を見直して変わった子です。名前の下が、その理由です。'),
-     ('note', '1人ずつ見てほしい子', '前に「要計算」としていた子です。計算や天賦で決めました。名前の下が、その理由です。'),
+G = [('chg', '今回、案を直した子', 'いただいた返事をもとに、役割・計算・型を見直して変わった子です。理由は「見る」にあります。'),
+     ('note', '1人ずつ見てほしい子', '前に「要計算」としていた子です。計算や天賦で決めました。理由は「見る」にあります。'),
      ('sup', '支える子：仕事に効くOPにする', '回復・シールド・バフが仕事なのに、会心や攻撃力の仮置きが残っていた子です。仕事に効くOPだけの組と、それにチャージを足した組の両方で計算して、珍しいほうを使います。会心は回復量・シールド・バフを増やさないので、この2つでは数えません。KQMが西風武器をすすめている子には、会心率も入れた「西風武器」の型を足しています（会心が出ると元素エネルギーがたまるため）。'),
      ('hp', 'HPで伸びる子：HP%を入れる', '技のダメージがHPで伸びるのに、HP%が入っていなかった子です。'),
      ('df', '防御力で伸びる子：防御力%を入れる', '技のダメージが防御力で伸びるのに、防御力%が入っていなかった子です。攻撃力%も伸びる子は、両方入れます。'),
@@ -99,21 +96,23 @@ METHOD = {(q['キャラ'], q['仕事'], q['型']): q['出し方'] for q in csv.D
 def calc(r):
   """計算を見る：式（言葉）・数字・お手本・伸び（src/eff_calc.json。build_impact_rough.py が式をそのまま動かして書く）"""
   n, ty, sup = r['キャラ'], r['型'], r['仕事'] != '本人の火力'
-  if ty in ('チャージ込み', '西風武器'): return ''
+  if ty in ('チャージ込み', '西風武器'):
+    b = next((q for q in by[n] if q['仕事'] == r['仕事'] and q['型'] not in ('チャージ込み', '西風武器')), None)
+    return '<p>チャージと西風用の会心率は「技を切らさないため」のOPなので、数字にしていません。ほかのOPの計算は次のとおりです。</p>' + calc(b) if b else ''
   c = CALC.get(f'{n}／{"バフ" if r["仕事"] == "味方を強くする" else "回復"}' if sup else n + ('・' + ty if ty else ''))
-  if not c: return '<p class="r">計算なし：仕事に効くOPが1つだけなので、それが100</p>' if METHOD.get((n, r['仕事'], ty)) == 'これだけ' else ''
+  if not c: return '<p>仕事に効くOPが1つだけなので、それが100です（式はありません）。</p>' if METHOD.get((n, r['仕事'], ty)) == 'これだけ' else ''
   top = max(c['up']) or 1; up = '　'.join(f'{SH[x]} +{v}%（{v / top * 100:.0f}）' for x, v in zip(OPS, c['up']) if v)
-  return (f'<details class="cal"><summary>計算を見る</summary><p><b>式</b>{e(c["w"])}</p><p><b>数字を入れると</b>{e(c["n"])} ＝ 約{c["v"]:,}</p>' + (f'<p><b>数字の意味</b>{e(c["what"])}</p>' if c['what'] else '') +
-          f'<p><b>この例の装備と味方</b>{e(c["arm"])}／メインOP {e(c["m"])}／味方のバフ {e(c["team"])}</p><p><b>サブOPを5回ぶん足した伸び</b>{e(up)}</p><p>カッコは、いちばん伸びるOPを100にした数です。これは1つの例なので、いろいろな武器と味方の真ん中を取った上の数字とは、少しずれます。</p></details>')
-SIG = {n: hashlib.md5('/'.join('|'.join(r[k] for k in ('役割', '型', '有効OPの案', '兼ねる仕事')) for r in L).encode()).hexdigest()[:8] for n, L in by.items()}
+  return (f'<p><b>式</b>{e(c["w"])}</p><p><b>数字を入れると</b>{e(c["n"])} ＝ 約{c["v"]:,}</p>' + (f'<p><b>数字の意味</b>{e(c["what"])}</p>' if c['what'] else '') +
+          f'<p><b>この例の装備と味方</b>{e(c["arm"])}／メインOP {e(c["m"])}／味方のバフ {e(c["team"])}</p><p><b>サブOPを5回ぶん足した伸び</b>{e(up)}</p><p>カッコは、いちばん伸びるOPを100にした数です。これは1つの例なので、いろいろな武器と味方の真ん中を取った表の数字とは、少しずれます。</p>')
+lab = lambda r: r['役割'] + ('・' + r['型'] if r['型'] else ''); key = lambda r: f"{r['キャラ']}［{lab(r)}］"
+sig = lambda r: hashlib.md5('|'.join(r[k] for k in ('役割', '型', '有効OPの案', '兼ねる仕事')).encode()).hexdigest()[:8]
+SIG = {n: hashlib.md5('/'.join('|'.join(r[k] for k in ('役割', '型', '有効OPの案', '兼ねる仕事')) for r in L).encode()).hexdigest()[:8] for n, L in by.items()}      # 1つ前の表（子ごとの印）を引き継ぐため
+assert len({key(r) for r in R}) == len(R) and not any(c in key(r)[:-1].replace('［', '', 1) for r in R for c in '、［］')
 OKF = SRC / 'eff_ok.json'; OK = json.loads(OKF.read_text(encoding='utf-8')) if OKF.exists() else {}
 if '--ok' in sys.argv:
-  new_ok = [x for x in sys.argv[sys.argv.index('--ok') + 1].split('・') if x]; lost = [x for x in new_ok if x not in by]
-  if lost: sys.exit('表にない名前：' + '・'.join(lost))
-  OK.update({x: SIG[x] for x in new_ok}); OKF.write_text('{\n' + ',\n'.join(f'{json.dumps(k, ensure_ascii=False)}:"{v}"' for k, v in OK.items()) + '\n}\n', encoding='utf-8', newline='\n')
-def who(z):
-  ro = '・'.join(dict.fromkeys(a for a, _ in z)); ty = '／'.join(dict.fromkeys(b for _, b in z if b))
-  return f'<u>{ro}</u>' + (f'<q>{e(ty)}</q>' if ty else '')
+  K = {key(r): r for r in R}; ask = [x.strip() for x in sys.argv[sys.argv.index('--ok') + 1].split('、') if x.strip()]; lost = [x for x in ask if x not in by and x not in K]
+  if lost: sys.exit('表にない名前：' + '、'.join(lost))
+  OK.update({key(r): sig(r) for x in ask for r in (by[x] if x in by else [K[x]])}); OKF.write_text('{\n' + ',\n'.join(f'{json.dumps(k, ensure_ascii=False)}:"{v}"' for k, v in OK.items()) + '\n}\n', encoding='utf-8', newline='\n')
 def group(n, L):
   now = set(L[0]['いまの有効OP'].split('・')); s = [set(r['有効OPの案'].split('・')) for r in L]; u = {frozenset(x) for x in s}; add = set().union(*s) - now
   if n in CHG: return 'chg'
@@ -125,47 +124,61 @@ def group(n, L):
   return 'hp' if 'HP%' in add else 'df' if '防御力%' in add else 'em' if '元素熟知' in add else 'at'
 TIER = [(365, 'S'), (90, 'A'), (30, 'B'), (7, 'C'), (0, 'D')]; tier = lambda d: next(t for m, t in TIER if d >= m)
 face = lambda n: (lambda f: f'<img alt="" loading="lazy" src="data:image/webp;base64,{base64.b64encode((SRC / "icons" / f).read_bytes()).decode()}">' if f and (SRC / 'icons' / f).exists() else '<span class="nf"></span>')(next((f for f in (f'{ICON.get(n)}.webp', str(ICON.get(n))) if (SRC / 'icons' / f).exists()), ''))
-rows, cnt = {k: [] for k, _, _ in G}, {}
+rows, cnt, info = {k: [] for k, _, _ in G}, {}, []
 for n, L in by.items():
-  k = group(n, L); cnt[k] = cnt.get(k, 0) + 1; now = L[0]['いまの有効OP'].split('・'); new = {x for r in L for x in r['有効OPの案'].split('・')}; seen, t = {}, ''
-  for r, d in zip(L, DAYS[n]):       # 中身が同じ組は、数字もほぼ同じ（差が5以内）なら1行にまとめる
-    v = IMP[n, r['仕事'], r['型']]; o = r['有効OPの案']
-    k2 = next((x for x in seen if x[0] == o and all(abs(a - v[z]) <= 5 for z, a in zip(OPS, x[1]))), (o, tuple(v.values())))
-    q = seen.setdefault(k2, [[], d, r]); q[0].append((r['役割'], r['型']))
-  for (o, _), (names, d, r) in seen.items():
-    t += (f'<div class="t"><span class="n">{who(names)}</span><span class="o">' + ''.join(chip(x, r, '' if x in now else 'p') for x in o.split('・')) +
-          f'</span><span class="d">{"変わらず " + tier(d[1]) if abs(d[1] - d[0]) <= 5 or tier(d[0]) == tier(d[1]) and d[1] - d[0] < 15 else f"<b>{tier(d[0])}</b> {d[0]}日 → <b>{tier(d[1])}</b> {d[1]}日"}</span></div>' + rest(r) + calc(r))
-  sl = L[0]['ガイド']; a = f'<a href="https://keqingmains.com/q/{sl}-quickguide/" target="_blank" rel="noopener">KQM</a>' if sl else '<span class="ng">ガイドなし</span>'
-  q = '／'.join(dict.fromkeys(r['KQMの優先順'] for r in L if r['KQMの優先順'] and 'ガイド' not in r['KQMの優先順'] and '資料' not in r['KQMの優先順']))
-  rows[k].append(f'<article data-n="{e(n)}" data-s="{SIG[n]}"{" data-ok" if OK.get(n) == SIG[n] else ""}>{face(n)}<div class="b"><h3>{e(n)}</h3>' + (f'<p class="w">{e(NOTE[n])}</p>' if n in NOTE else f'<p class="w">{e(CHG[n])}</p>' if n in CHG else '') + (f'<p class="w">{e(odd(L))}</p>' if odd(L) else '') +
-                 ('' if k == 'same' else f'<div class="t now"><span class="n">いま</span><span class="o">' + ''.join(f'<i class="{"" if x in new else "x"}">{SH[x]}</i>' for x in now) + '</span></div>') + t +
-                 f'<p class="q">{a}{" の順番：" + e(q) if q else ""}</p></div><div class="bt"><button class="k" aria-pressed="false">OK</button><button class="q1" aria-pressed="false">気になる</button></div></article>')
+  k = group(n, L); cnt[k] = cnt.get(k, 0) + 1; now = L[0]['いまの有効OP'].split('・'); new = {x for r in L for x in r['有効OPの案'].split('・')}
+  sl = L[0]['ガイド']; a = f'<a href="https://keqingmains.com/q/{sl}-quickguide/" target="_blank" rel="noopener">KQMのガイド</a>' if sl else 'KQMのガイドはありません'
+  Z = list(zip(L, DAYS[n])); ro = [r['役割'] for r in L]; Z.sort(key=lambda z: ro.index(z[0]['役割']))      # 同じ役割の型を隣どうしに
+  for i, (r, d) in enumerate(Z):
+    q = r['KQMの優先順']; q = '' if 'ガイド' in q or '資料' in q else q; ty = r['型'] or '―'; od = odd([r])
+    same = abs(d[1] - d[0]) <= 5 or tier(d[0]) == tier(d[1]) and d[1] - d[0] < 15
+    rows[k].append(f'<tr class="{"" if i else "h"}" data-k="{e(key(r))}" data-n="{e(n)}" data-s="{sig(r)}" data-o="{SIG[n]}"{" data-ok" if OK.get(key(r)) == sig(r) else ""}><th scope="row">{face(n) if not i else '<span class="nf"></span>'}<span class="nm">{e(n)}</span><small>{e(r["型"] or r["役割"])}</small></th>'
+                   f'<td class="ro">{r["役割"]}</td><td class="ty" title="{e(ty)}">{e(ty)}</td>' + ''.join(cell(x, r, now, new) for x in OPS) +
+                   f'<td class="d">{"変わらず <b>" + tier(d[1]) + "</b>" if same else f"<b>{tier(d[0])}</b>{d[0]} → <b>{tier(d[1])}</b>{d[1]}日"}</td><td><button class="s" aria-label="{e(key(r))}の計算と理由">見る</button></td>'
+                   f'<td><button class="k" aria-pressed="false">OK</button></td><td><button class="q1" aria-pressed="false" aria-label="気になる"><span>気になる</span></button></td><td class="me"><input aria-label="{e(key(r))}のメモ" placeholder="メモ"></td></tr>')
+    why = NOTE.get(n) or CHG.get(n)
+    info.append(f'<template data-k="{e(key(r))}">' + (f'<p><b>理由</b>{e(why)}</p>' if why else '') + (f'<p>{e(od)}</p>' if od else '') + calc(r) +
+                f'<p><b>KQMの順番</b>{e(q) or "―"}（{a}）</p><p><b>いまの有効OP</b>{e("・".join(SH[x] for x in now))}</p><p><b>希少ランクの見積もり</b>いまの表 {tier(d[0])}（{d[0]}日） → この案 {tier(d[1])}（{d[1]}日）</p></template>')
 P = '''<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>有効OPの見比べ表</title><style>
-:root{color-scheme:dark;--g:#e9d39a;--l:#262b3d;--m:#a2a7ba}*{box-sizing:border-box}body{margin:0;background:#0b0d17;color:#ece7da;font:15px/1.65 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}main{max-width:820px;margin:auto;padding:20px 16px 110px}
-h1{font-size:22px;margin:0 0 8px}p{margin:0 0 8px}.lead{color:var(--m);font-size:14px}ul{margin:0 0 14px;padding-left:1.2em;color:var(--m);font-size:14px}
-details.g{border-top:1px solid var(--l)}summary{cursor:pointer;padding:14px 0;font-weight:700;font-size:16px}summary small{color:var(--g);font-size:14px;margin-left:8px;font-weight:400}summary em{font-style:normal;color:#ffb199;font-size:13px;margin-left:8px;font-weight:400}.g>p{color:var(--m);font-size:14px}
-article{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;padding:14px 0;border-top:1px solid #191d2c}article>img,.nf{width:44px;height:44px;border-radius:50%;background:#1b2032}h3{font-size:16px;margin:0 0 2px}.b{min-width:0}.w{font-size:14px;line-height:1.6;color:#d8d4c8}
-.t{display:grid;grid-template-columns:150px 1fr auto;gap:2px 10px;align-items:start;padding:3px 0}.n{font-size:12px;line-height:26px;color:var(--m)}.now .n{color:#7f859b}i{font-style:normal;display:inline-block;padding:1px 8px;margin:1px 4px 1px 0;border-radius:4px;background:#22273a;font-size:13px}i.p{background:#1f4d37;color:#c5f5d9}i.p:before{content:"＋"}i.x{background:none;color:#e59a8f;text-decoration:line-through;box-shadow:inset 0 0 0 1px #6b3a35}
-.d{font-size:12px;line-height:26px;color:var(--m);white-space:nowrap}.d b{color:var(--g);font-size:14px}.q{font-size:12px;color:#8187a0;margin:4px 0 0}a{color:#9cc4ff}.ng{color:#8187a0}
-button{font:inherit;font-size:13px;color:#d9d5c8;background:#151827;border:1px solid #333a55;border-radius:6px;padding:7px 11px;cursor:pointer;align-self:start;min-height:40px}button[aria-pressed=true]{background:#5a2f26;border-color:#c77b68;color:#ffd9cd}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--g);outline-offset:2px}
-footer{position:fixed;inset:auto 0 0;background:#10131f;border-top:1px solid #333a55;padding:10px 16px}footer>div{max-width:788px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px}footer button{background:var(--g);color:#1b1608;border-color:var(--g);font-weight:700;white-space:nowrap}textarea{width:100%;height:90px;margin-top:8px;background:#0b0d17;color:inherit;border:1px solid #333a55;font:inherit;font-size:13px}
-@media(max-width:560px){.t{grid-template-columns:1fr auto}.t .o{grid-column:1/-1;grid-row:2}.now{grid-template-columns:44px 1fr}.now .o{grid-column:2;grid-row:1}article{grid-template-columns:40px 1fr auto;gap:0 10px}article>img,.nf{width:40px;height:40px}.n{line-height:22px}.d{line-height:22px}}
-i b{font-size:15px;margin-left:6px;font-weight:700}i s{font-size:11px;text-decoration:none;margin-left:3px;opacity:.75}.v3 b{color:#ffd873}.v2 b{color:#dfe3f2}.v1 b{color:#8f95ab}
-.r{font-size:12px;color:#8187a0;margin:0 0 4px 160px}.r span{margin-right:8px}.r i{background:none;border:0;padding:0;margin:0 12px 0 0;color:#a2a7ba;font-size:12px}.r i b{font-size:13px;margin-left:4px}@media(max-width:560px){.r{margin-left:0}}
-u{text-decoration:none;color:#ece7da;border:1px solid #3a415c;border-radius:4px;padding:1px 6px;margin-right:6px;white-space:nowrap}q{quotes:none;display:inline-block}.f{font-size:12px;color:var(--m);padding:3px 0}.bt{display:grid;gap:8px;align-content:start}button.k[aria-pressed=true]{background:#1f4d37;border-color:#5fae87;color:#c5f5d9}article.ok .b,article.ok>img{opacity:.5}.all{margin:4px 0 16px}.cal{margin:2px 0 8px;font-size:13px}.cal summary{padding:6px 0;font-size:13px;font-weight:400;color:#9cc4ff}.cal p{margin:0 0 8px;color:#d8d4c8;overflow-wrap:anywhere;line-height:1.7}.cal b{display:block;color:var(--m);font-weight:400;font-size:12px}</style><main><h1>有効OPの見比べ表（__N__人）</h1><p class="lead">似た変更ごとにまとめました。まとまりごとに見て、よければ「OK」、引っかかれば「気になる」を押してください。もう一度押すと取り消せます。まとまりの最後に「残りを全部OK」もあります。印はこの表に残ります。下のボタンで、返事の文をコピーできます。まだアプリにはつないでいません。</p>
-<ul><li>枠の文字が役割です（アタッカー＝場に出て戦う、サブアタッカー＝裏や短い出番で火力を出す、バッファー、ヒーラー、シールド）。火力の役は本人のダメージ、ほかの役は仕事の値に効くOPを数えます。</li><li>30以上のOPを入れます。25〜35の境目だけは、KQMの順番に載っていれば入れ、載っていなければ外しています。</li><li>OPの横の数字は、火力への影響度です。サブOPを同じ回数だけ足したときの伸びで、いちばん伸びるOPが100です。60以上が「大」、30以上が「中」、5以上が「小」です。</li><li>数字は、いろいろな武器と味方の組み合わせの真ん中です。武器と味方しだいで動きます（たとえば攻撃力の71は、57〜97の真ん中）。26人は1人ずつ組んだ式、ほかは天賦の倍率から組んだ概算です。</li><li>支える子の数字は、回復量・シールド・バフの伸びです。チャージは強さではなく「技を切らさないため」なので、数字を付けていません。</li><li><i class="p">足す</i><i class="x">外す</i>は、いまの表との違いです。組が2つ以上ある子は、全部で計算して、いちばん珍しいほうをランクに使います。</li><li>右の日数は、秘境90日ぶんから、その戦い方に合わせて選んだ人の見積もりです（乱数で作った見本の、真ん中の値）。90日ぶんなので、<b>90日前後に出るのが正しい姿</b>です（BとAの境目も90日なので、BかAかは気にしなくて大丈夫）。逆に、外すOPを積んでいた人のランクは下がります。</li><li>KQMの順番は KeqingMains のガイドから写した非公式の訳です。チャージの必要量と固定値は省いています。</li></ul>__ROWS__</main>
-<footer><div><span id="c"></span><button id="cp">返事をコピー</button></div></footer>
-<script>const KEY='eff-look2',Q=(s,r=document)=>[...r.querySelectorAll(s)],A=Q('article'),C=document.getElementById('c'),ST={};
-let old={};try{old=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){}
-/* 印は案の中身（data-s）といっしょに覚える。案が変わった子の印は戻さない */
-A.forEach(a=>{const o=old[a.dataset.n];ST[a.dataset.n]=o&&o[1]===a.dataset.s?o[0]:'ok' in a.dataset?'ok':''});
-const names=z=>A.filter(a=>ST[a.dataset.n]===z).map(a=>a.dataset.n);
-const draw=()=>{A.forEach(a=>{const z=ST[a.dataset.n];a.classList.toggle('ok',z==='ok');a.querySelector('.k').setAttribute('aria-pressed',z==='ok');a.querySelector('.q1').setAttribute('aria-pressed',z==='q')});
- Q('details.g').forEach(d=>{const L=Q('article',d).map(a=>ST[a.dataset.n]),q=L.filter(z=>z==='q').length,m=L.filter(z=>!z).length;d.querySelector('em').textContent=(m?`まだ ${m}`:'確認ずみ')+(q?`・気になる ${q}`:'');d.querySelector('.all').hidden=!m});
- C.textContent=`OK ${names('ok').length}・気になる ${names('q').length}・まだ ${names('').length}`;
- try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(A.map(a=>[a.dataset.n,[ST[a.dataset.n],a.dataset.s]]))))}catch(_){}};
-A.forEach(a=>[['.k','ok'],['.q1','q']].forEach(([s,z])=>a.querySelector(s).onclick=()=>{const n=a.dataset.n;ST[n]=ST[n]===z?'':z;draw()}));
-Q('.all').forEach(b=>b.onclick=()=>{Q('article',b.closest('details')).forEach(a=>{ST[a.dataset.n]||='ok'});draw()});draw();
-const cp=document.getElementById('cp');cp.onclick=async()=>{const k=names('ok'),q=names('q'),m=names('').length,t=`見比べ表の返事\\nOK（${k.length}人）：${k.join('・')||'なし'}\\n気になる（${q.length}人）：${q.join('・')||'なし'}\\nまだ：${m}人`+(q.length?'\\n気になる理由：':'');try{await navigator.clipboard.writeText(t);cp.textContent='コピーしました';setTimeout(()=>cp.textContent='返事をコピー',1800)}catch(_){let a=document.querySelector('textarea');if(!a){a=document.createElement('textarea');a.setAttribute('aria-label','返事の文');document.querySelector('footer').append(a)}a.value=t;a.select()}};</script></html>'''
-body = '\n'.join(f'<details class="g"{" open" if k == "chg" else ""}><summary>{t}<small>{len(rows[k])}人</small><em></em></summary><p>{p}</p>{"".join(rows[k])}<button class="all">このまとまりの残りを全部OK</button></details>' for k, t, p in G if rows[k])
-assert set(NOTE) <= set(by); Path(sys.argv[1]).write_text(P.replace('__ROWS__', body).replace('__N__', str(len(by))), encoding='utf-8', newline='\n'); print(sys.argv[1], {t: len(rows[k]) for k, t, _ in G})
+:root{color-scheme:dark;--g:#e9d39a;--l:#262b3d;--m:#a2a7ba;--h:42px}*{box-sizing:border-box}body{margin:0;background:#0b0d17;color:#ece7da;font:14px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}main{max-width:1300px;margin:auto;padding:20px 16px 110px}
+h1{font-size:22px;margin:0 0 8px}p{margin:0 0 8px}.lead,.g>p,ul{color:var(--m);max-width:820px}ul{margin:0 0 14px;padding-left:1.2em}a{color:#9cc4ff}
+summary{cursor:pointer;padding:14px 0;font-weight:700;font-size:16px}.how summary{font-size:14px;font-weight:400;padding:6px 0 14px;color:#9cc4ff}summary small{color:var(--g);font-size:14px;margin-left:8px;font-weight:400}summary em{font-style:normal;color:#ffb199;font-size:13px;margin-left:8px;font-weight:400}.g{border-top:1px solid var(--l)}
+table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px}thead th{position:sticky;top:0;z-index:1;background:#141828;color:var(--m);font-size:11px;line-height:1.25;font-weight:400;height:36px;padding:0 4px;border-bottom:1px solid #333a55}thead th:nth-child(-n+3){text-align:left}
+td,tbody th{height:var(--h);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;text-align:center}tbody th{text-align:left;font-weight:600;font-size:14px}tr.h>*{border-top:1px solid #2b3148}tr:not(.h)>*{border-top:1px solid #151927}.ro,.ty{text-align:left}.ro{color:var(--m);font-size:12px}tbody th small{display:none}tr:not(.h) .nm{visibility:hidden}
+tbody tr:hover>*{background:#12162a}img,.nf{display:inline-block;width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:8px}
+col.c1{width:172px}col.c2{width:106px}col.c3{width:204px}col.c4{width:46px}col.c5{width:122px}col.c6{width:56px}col.c7{width:52px}col.c8{width:80px}
+i{font-style:normal;display:inline-block;min-width:34px;height:26px;line-height:26px;border-radius:4px;background:#262c42;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}.v{padding:0}i.v3{color:#ffd873}i.v2{color:#e3e6f2}i.v1,i.v0{color:#b9bfd2}i.p{background:#1f5239}i.n{background:none;color:#6f768f;font-weight:400}i.x{background:none;color:#e59a8f;text-decoration:line-through;box-shadow:inset 0 0 0 1px #6b3a35;font-weight:400}
+.d{font-size:12px;color:var(--m)}.d b{color:var(--g);font-size:14px;margin-right:2px}
+button,input,textarea{font:inherit;color:#d9d5c8;background:#151827;border:1px solid #333a55;border-radius:6px}button{font-size:12px;cursor:pointer;white-space:nowrap}td button{width:100%;height:32px;padding:0}.s{color:#9cc4ff}.me input{width:100%;height:32px;padding:0 8px;font-size:13px}.k[aria-pressed=true]{background:#1f5239;border-color:#5fae87;color:#c5f5d9}.q1[aria-pressed=true]{background:#5a2f26;border-color:#c77b68;color:#ffd9cd}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--g);outline-offset:1px}
+tr.ok .nm,tr.ok img,tr.ok .ro,tr.ok .ty,tr.ok .v,tr.ok .d,tr.ok small{opacity:.45}tr.q>*{background:#1d1518}.all{margin:12px 0 20px;padding:9px 14px}
+footer{position:fixed;inset:auto 0 0;z-index:2;background:#10131f;border-top:1px solid #333a55;padding:10px 16px}footer>div{max-width:1268px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:space-between}#cp{background:var(--g);color:#1b1608;border-color:var(--g);font-weight:700;font-size:13px;padding:10px 14px}footer textarea{width:100%;height:90px;margin-top:8px;font-size:13px}
+dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;background:#121626;color:inherit;border:1px solid #3a4260;border-radius:10px;padding:0 20px 20px}dialog::backdrop{background:#05070dbb}.dh{position:sticky;top:0;background:#121626;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px}.dh h2{font-size:16px;margin:0}.dh button{padding:8px 14px}dialog p{overflow-wrap:anywhere;line-height:1.7}dialog p b{display:block;color:var(--m);font-weight:400;font-size:12px}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.act button{height:40px;font-size:13px}#dm{width:100%;height:64px;padding:8px;margin-bottom:12px;font-size:16px}
+@media(max-width:1239px){col.c5,.d,.hd,col.c9,.me,.hm{display:none}col.c1{width:146px}col.c2{width:98px}.ro{font-size:11px}col.c3{width:auto}col.c4{width:40px}.q1.m span:after{content:" ✎"}}
+@media(max-width:759px){:root{--h:50px}main{padding:16px 8px 110px}col.c2,col.c3,.ro,.ty,.h2,.h3,tbody img,tbody .nf{display:none}col.c1{width:auto}col.c4{width:26px}col.c6{width:34px}col.c7{width:34px}col.c8{width:34px}td,tbody th,thead th{padding:0 2px}thead th{font-size:9.5px}.v{padding:0}tbody th{font-size:12px;line-height:1.35}tbody th .nm,tbody th small{display:block;overflow:hidden;text-overflow:ellipsis}tbody th small{color:var(--m);font-weight:400;font-size:10.5px}tr:not(.h) .nm{visibility:visible;font-weight:400;color:var(--m)}i{min-width:24px;font-size:11.5px}td button{height:38px;font-size:11px}.q1 span{font-size:0}.q1 span:before{content:"？";font-size:14px}.q1.m span:after{content:"✎";font-size:11px}}
+</style><main><h1>有効OPの見比べ表（__N__人・__T__型）</h1><p class="lead">1つの型が1行です。よければ「OK」、引っかかれば「気になる」を押して、メモに理由を書けます。もう一度押すと取り消せます。印とメモはこの表に残ります。まだアプリにはつないでいません。</p>
+<p class="lead"><i class="v3">100</i> 有効OPに入れる　<i class="p v3">100</i> 今回足す　<i class="x">20</i> 今回外す　<i class="n">20</i> 入れない　<i class="v0">○</i> 入れるが数字にしない</p>
+<details class="how"><summary>数字の見かた</summary><ul><li>数字は影響度です。サブOPを同じ回数だけ足したときの伸びで、いちばん伸びるOPが100です。60以上が「大」（金色）、30以上が「中」、5以上が「小」です。5より小さいものは空けています。</li><li>30以上のOPを入れます。25〜35の境目だけは、KQMの順番に載っていれば入れ、載っていなければ外しています。</li><li>数字は、いろいろな武器と味方の組み合わせの真ん中です。26人は1人ずつ組んだ式、ほかは天賦の倍率から組んだ概算です。</li><li>火力の役は本人のダメージ、ほかの役は仕事の値（回復量・シールド・バフ）に効くOPを数えます。</li><li>「○」は、支える子のチャージ（必要量まで）、西風用の会心率、火力の型に足した回復用・バフ用などのHPです。</li><li>型が2つ以上ある子は、全部の型で計算して、いちばん珍しいほうをランクに使います。</li><li>ランクの列は、秘境90日ぶんからその型に合わせて選んだ人の見積もりです（乱数で作った見本の、真ん中の値）。90日ぶんなので、<b>90日前後に出るのが正しい姿</b>です。逆に、外すOPを積んでいた人のランクは下がります。</li><li>KQMの順番は KeqingMains のガイドから写した非公式の訳です。チャージの必要量と固定値は省いています。</li></ul></details>__ROWS__</main>
+<footer><div><span id="c"></span><button id="cp">返事をコピー</button></div></footer><dialog aria-labelledby="dt"><div class="dh"><h2 id="dt"></h2><button id="dx">閉じる</button></div><div class="act"><button class="k" aria-pressed="false">OK</button><button class="q1" aria-pressed="false">気になる</button></div><textarea id="dm" aria-label="メモ" placeholder="気になることのメモ"></textarea><div id="db"></div></dialog>__INFO__
+<script>const KEY='eff-look3',Q=(s,r=document)=>[...r.querySelectorAll(s)],$=s=>document.querySelector(s),A=Q('tbody tr'),C=$('#c'),D=$('dialog'),DM=$('#dm'),ST={},rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(_){return {}}};
+/* 印は案の中身（data-s）といっしょに覚える。案が変わった型の印は戻さず、メモだけ残す。1つ前の表（子ごとの印）も引き継ぐ */
+const old=rd(KEY),pre=rd('eff-look2');let cur=null;
+A.forEach(a=>{const d=a.dataset,o=old[d.k],p=pre[d.n];ST[d.k]={z:o?(o[1]===d.s?o[0]:''):p&&p[1]===d.o&&p[0]?p[0]:'ok' in d?'ok':'',m:o&&o[2]||''}});
+const row=k=>A.find(a=>a.dataset.k===k),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(A.map(a=>[a.dataset.k,[ST[a.dataset.k].z,a.dataset.s,ST[a.dataset.k].m]]))))}catch(_){}},n=z=>A.filter(a=>ST[a.dataset.k].z===z).length;
+const paint=(r,t)=>{r.querySelector('.k').setAttribute('aria-pressed',t.z==='ok');const q=r.querySelector('.q1');q.setAttribute('aria-pressed',t.z==='q');q.classList.toggle('m',!!t.m)};
+const draw=()=>{A.forEach(a=>{const t=ST[a.dataset.k],i=a.querySelector('input');a.classList.toggle('ok',t.z==='ok');a.classList.toggle('q',t.z==='q');paint(a,t);if(i.value!==t.m)i.value=t.m});if(cur){paint(D,ST[cur]);if(DM.value!==ST[cur].m)DM.value=ST[cur].m}
+ Q('details.g').forEach(d=>{const L=Q('tbody tr',d).map(a=>ST[a.dataset.k].z),q=L.filter(z=>z==='q').length,m=L.filter(z=>!z).length;d.querySelector('em').textContent=(m?`まだ ${m}`:'確認ずみ')+(q?`・気になる ${q}`:'');d.querySelector('.all').hidden=!m});
+ C.textContent=`OK ${n('ok')}・気になる ${n('q')}・まだ ${n('')}`;save()};
+const set=(k,z)=>{ST[k].z=ST[k].z===z?'':z;draw()},memo=(k,v)=>{ST[k].m=v.replace(/\\s*\\n\\s*/g,' ');if(v&&ST[k].z!=='q')ST[k].z='q';draw()};
+const open=(k,f)=>{cur=k;$('#dt').textContent=k;$('#db').replaceChildren(Q('template').find(t=>t.dataset.k===k).content.cloneNode(true));DM.value=ST[k].m;draw();D.showModal();D.scrollTop=0;f?DM.focus():$('#dx').focus()};
+A.forEach(a=>{const k=a.dataset.k,i=a.querySelector('input');a.querySelector('.k').onclick=()=>set(k,'ok');a.querySelector('.s').onclick=()=>open(k);i.oninput=()=>memo(k,i.value);
+ a.querySelector('.q1').onclick=()=>{set(k,'q');if(ST[k].z==='q'){if(i.offsetParent)i.focus({preventScroll:true});else open(k,true)}}});
+D.querySelector('.k').onclick=()=>set(cur,'ok');D.querySelector('.q1').onclick=()=>set(cur,'q');DM.oninput=()=>{const v=DM.value,m=v.replace(/\\n/g,' '),p=DM.selectionStart;ST[cur].m=m;if(v)ST[cur].z='q';draw();if(m!==v)DM.setSelectionRange(p,p)} /* 日本語の変換中は、欄に触らない */;
+$('#dx').onclick=()=>D.close();D.onclick=e=>{if(e.target===D)D.close()};D.onclose=()=>{cur=null};
+Q('.all').forEach(b=>b.onclick=()=>{Q('tbody tr',b.closest('details')).forEach(a=>{ST[a.dataset.k].z||='ok'});draw()});draw();
+const reply=()=>{const by={};A.forEach(a=>(by[a.dataset.n]||=[]).push(a.dataset.k));const ok=Object.entries(by).flatMap(([c,L])=>L.every(k=>ST[k].z==='ok')?[c]:L.filter(k=>ST[k].z==='ok')),ks=A.map(a=>a.dataset.k),q=ks.filter(k=>ST[k].z==='q'),x=ks.filter(k=>ST[k].z!=='q'&&ST[k].m),li=L=>L.map(k=>`\\n- ${k}${ST[k].m?`：${ST[k].m}`:''}`).join('');
+ return `見比べ表の返事\\nOK（${n('ok')}型。名前だけは全部の型）：${ok.join('、')||'なし'}\\n気になる（${q.length}型）：${li(q)||'なし'}${x.length?`\\n「気になる」ではないがメモあり：${li(x)}`:''}\\nまだ：${n('')}型`};
+const cp=$('#cp');cp.onclick=async()=>{const t=reply();try{await navigator.clipboard.writeText(t);cp.textContent='コピーしました';setTimeout(()=>cp.textContent='返事をコピー',1800)}catch(_){let a=$('footer textarea');if(!a){a=document.createElement('textarea');a.setAttribute('aria-label','返事の文');$('footer').append(a)}a.value=t;a.select()}};</script></html>'''
+HEAD = '<colgroup><col class="c1"><col class="c2"><col class="c3">' + '<col class="c4">' * 7 + '<col class="c5"><col class="c6"><col class="c7"><col class="c8"><col class="c9"></colgroup><thead><tr><th>キャラ</th><th class="h2">役割</th><th class="h3">型</th>' + ''.join(f'<th>{x}</th>' for x in ('会心<br>率', '会心<br>ダメ', '攻撃<br>力%', 'HP<br>%', '防御<br>力%', '元素<br>熟知', 'チャ<br>ージ')) + '<th class="hd">ランク<br>いま → 案</th><th>計算<br>理由</th><th>OK</th><th>気に<br>なる</th><th class="hm">メモ</th></tr></thead>'
+body = '\n'.join(f'<details class="g"{" open" if k == "chg" else ""}><summary>{t}<small>{cnt[k]}人・{len(rows[k])}型</small><em></em></summary><p>{p}</p><table>{HEAD}<tbody>{"".join(rows[k])}</tbody></table><button class="all">このまとまりの残りを全部OK</button></details>' for k, t, p in G if rows[k])
+assert set(NOTE) <= set(by); Path(sys.argv[1]).write_text(P.replace('__ROWS__', body).replace('__INFO__', ''.join(info)).replace('__N__', str(len(by))).replace('__T__', str(len(R))), encoding='utf-8', newline='\n'); print(sys.argv[1], {t: cnt.get(k, 0) for k, t, _ in G})
