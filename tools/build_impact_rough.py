@@ -191,7 +191,7 @@ if __name__ == '__main__':
   print('impact.csv とのずれ（最大）', far); rows, miss, same = [], [], {}
   for r in csv.DictReader((SRC / 'eff_draft.csv').open(encoding='utf-8')):
     n, ty, eff = r['キャラ'], r['型'], r['有効OPの案'].split('・'); sup = r['仕事'] != '本人の火力'; o, how = None, ''
-    if ty in ('チャージ込み', '西風武器') and sup: o, how = same.get((n, r['仕事'])) or same[n, ''], '前の行と同じ'      # 切らさないためのチャージは、強さの数字では測れない
+    if ty in ('チャージ込み', '西風武器', 'まとめ') and sup: o, how = same.get((n, r['仕事'])) or same[n, ''], '前の行と同じ'      # 切らさないためのチャージは、強さの数字では測れない
     elif (n, ty) in a and not sup: o, how = a[n, ty], '式'
     elif not sup and [x for x in eff if x not in r['兼ねる仕事']] == [ONLY]: o, how = {k: (100,) * 3 if k == 'em' else (0,) * 3 for k in OPS}, '反応'
     elif sup and (k := f'{n}／{"バフ" if r["役割"] == "味方を強くする" else "回復"}') in b: o, how = b[k], '概算'
