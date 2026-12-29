@@ -1,37 +1,84 @@
 #!/usr/bin/env python3
-# 有効OPの下書き（src/eff_draft.csv。全キャラ×役割・型）を、見比べるための1ページにする。まだどのアプリにもつないでいない（docs/EFF_ALL.md）
-#   使い方：python3 tools/build_eff.py <出力先.html>
-import csv, html, sys
+# 有効OPの下書き（src/eff_draft.csv。全キャラ×役割・型）を、似た変更ごとにまとめた見比べ表にする。まだどのアプリにもつないでいない（docs/EFF_ALL.md）
+#   使い方：python3 tools/build_eff.py <出力先.html>。ランクの動きは src/eff_days.json（node tools/make_eff_days.mjs で作り直す）
+import base64, csv, html, json, sys
 from pathlib import Path
 SRC = Path(__file__).resolve().parent.parent / 'src'
-R = list(csv.DictReader(open(SRC / 'eff_draft.csv', encoding='utf-8'))); e = html.escape
-SH = {'会心率': '会心率', '会心ダメージ': '会心ダメ', '攻撃力%': '攻撃力', 'HP%': 'HP', '防御力%': '防御力', '元素熟知': '熟知', '元素チャージ効率': 'チャージ', '攻撃力': '攻撃力（固定値）'}
+R = list(csv.DictReader(open(SRC / 'eff_draft.csv', encoding='utf-8'))); e = html.escape; ER = '元素チャージ効率'
+DAYS, ICON = json.loads((SRC / 'eff_days.json').read_text(encoding='utf-8')), json.loads((SRC / 'icons' / 'icons.json').read_text(encoding='utf-8'))
+SH = {'会心率': '会心率', '会心ダメージ': '会心ダメ', '攻撃力%': '攻撃力', 'HP%': 'HP', '防御力%': '防御力', '元素熟知': '熟知', ER: 'チャージ', '攻撃力': '攻撃力（固定値）'}
 by = {}
 for r in R: by.setdefault(r['キャラ'], []).append(r)
-def kind(n, L):
-  now = set(L[0]['いまの有効OP'].split('・')); s = [set(r['有効OPの案'].split('・')) for r in L]; u = {frozenset(x) for x in s}
-  if u == {frozenset(now)}: return '同じ'
-  if now in s or now - {'元素チャージ効率'} in s and len(u) > 1: return '組が増える'
-  return 'チャージを外すだけ' if u == {frozenset(now - {'元素チャージ効率'})} else 'いまの表が合わない'
-K = ['いまの表が合わない', '組が増える', 'チャージを外すだけ', '同じ']; cnt = dict.fromkeys(K, 0); out = []
+# 1人ずつ見てほしい子：私の案と理由
+NOTE = {
+ 'モナ': 'チャージを残します。天賦で、チャージの20%が水元素ダメージになるため。計算すると「中」でした（影響度34〜46）。攻撃力%は抜けていたので足します。',
+ 'アリョーシャ': '本人の火力にはチャージを入れます。チャージ200%まではダメージが伸びるため（それまでは「中」、200%を超えると伸びません）。',
+ '荒瀧一斗': '攻撃力%を足します。通常攻撃が攻撃力で伸びるため。計算で「中」（36〜42）、KQMの順番とも合います。',
+ '神里綾人': 'HP%を足します。天賦でHPが通常攻撃に乗るため。計算で「中」（35〜39）、KQMの順番とも合います。',
+ 'ディシア': 'HP%は入れません。技にHPの分もありますが、計算すると「小」（20〜23）でした。烈開花の型だけはHP%を数えます。',
+ 'シュヴルーズ': '本人の火力の型では、HP%を外します。計算すると「小」（9）でした。味方を強くする型ではHP%が主役です。',
+ 'ゴロー': '味方へのバフは聖遺物で変わらないので、本人の火力で数えます。攻撃力%は「小」（14）なので入れません。',
+ 'カーヴェ': '攻撃力%を足します。開花が多いほど熟知が強くなり、会心と攻撃力%は小〜大で揺れます。KQMが3つとも挙げているので、全部入れます。',
+ 'ガイア': '溶解の型にだけ熟知を足します。ほかの溶解する子と同じ扱いです。',
+ '早柚': 'KQMが熟知と攻撃力%を同じ重さにしているので、両方入れます。',
+ '鹿野院平蔵': '拡散の型は、熟知だけにします。拡散のダメージは熟知だけで伸びるためで、放浪者・リネットと同じ扱いです。',
+ '放浪者': '拡散で戦う人のために、熟知だけの組を足します。いまの組も残ります。',
+ 'リネット': '拡散で戦う人のために、熟知だけの組を足します。いまの組も残ります。',
+ '久岐忍': '超激化の型に会心を足します。いまの熟知だけの組も残ります。',
+ 'ニィロウ': '会心と攻撃力%を外して、HP%と熟知にします。HPが高いほど、味方の開花が強くなるためです。',
+ '藍硯': 'ガイドにシールド役の順番がないので、天賦で決めました。シールドの厚さは攻撃力で伸びます。',
+ 'エスコフィエ': 'ガイドに回復役の順番がないので、天賦で決めました。回復量は攻撃力で伸びます。',
+ 'リンネア': 'ガイドに回復役の順番がないので、天賦で決めました。回復量は防御力で伸びます。',
+ '辛炎': 'KQMにガイドがないので、天賦で決めました。攻撃は攻撃力、シールドは防御力で伸びます。',
+ '旅人': '元素で戦い方が変わるのに、表では1人にまとまっています。いまは、熟知ありとなしの2組にしておく案です。',
+ 'Somnia': '資料がないので、いまの表のままにします。資料が出たら決め直します。'}
+G = [('note', '1人ずつ見てほしい子', '前に「要計算」としていた21人です。計算や天賦で決めました。名前の下が、その理由です。'),
+     ('sup', '支える子：会心をやめて、仕事のOPにする', '回復・シールド・バフが仕事なのに、会心や攻撃力の仮置きが残っていた子です。仕事に効くOPだけの組と、それにチャージを足した組の両方で計算して、珍しいほうを使います。'),
+     ('hp', 'HPで伸びる子：HP%を入れる', '技のダメージがHPで伸びるのに、HP%が入っていなかった子です。'),
+     ('df', '防御力で伸びる子：防御力%を入れる', '技のダメージが防御力で伸びるのに、防御力%が入っていなかった子です。攻撃力%も伸びる子は、両方入れます。'),
+     ('em', '反応で戦う子：熟知を入れる', '蒸発・溶解・開花などが主な戦い方で、KQMが熟知をすすめている子です。'),
+     ('at', '攻撃力まわりの直し', '攻撃力%が抜けていた子と、伸びの小さい攻撃力の固定値を外す子です。'),
+     ('er', 'チャージを外す子', '北斗・行秋・香菱は、絶縁の旗印を付けても、チャージの火力への影響が「小」でした。バーバラは、KQMが「元素爆発は基本使わない」としています。香菱とバーバラには、反応で戦う組も足します。'),
+     ('add', '組が増える子（いまの組も残る）', 'いまの組はそのままで、別の戦い方の組を足します。珍しいほうを使うので、ランクが下がることはありません。'),
+     ('same', '変わらない子', 'いまの表が、そのまま合っていた子です。')]
+def group(n, L):
+  now = set(L[0]['いまの有効OP'].split('・')); s = [set(r['有効OPの案'].split('・')) for r in L]; u = {frozenset(x) for x in s}; add = set().union(*s) - now
+  if n in NOTE: return 'note'
+  if u == {frozenset(now)}: return 'same'
+  if ER in now and not any(ER in x for x in s) and now - {ER} in s: return 'er'
+  if now in s and len(u) > 1: return 'add'
+  if L[0]['役割'] != '本人の火力': return 'sup'
+  return 'hp' if 'HP%' in add else 'df' if '防御力%' in add else 'em' if '元素熟知' in add else 'at'
+TIER = [(365, 'S'), (90, 'A'), (30, 'B'), (7, 'C'), (0, 'D')]; tier = lambda d: next(t for m, t in TIER if d >= m)
+face = lambda n: (lambda f: f'<img alt="" loading="lazy" src="data:image/webp;base64,{base64.b64encode((SRC / "icons" / f).read_bytes()).decode()}">' if f and (SRC / 'icons' / f).exists() else '<span class="nf"></span>')(next((f for f in (f'{ICON.get(n)}.webp', str(ICON.get(n))) if (SRC / 'icons' / f).exists()), ''))
+rows, cnt = {k: [] for k, _, _ in G}, {}
 for n, L in by.items():
-  k = kind(n, L); cnt[k] += 1; now = L[0]['いまの有効OP'].split('・'); allnew = {x for r in L for x in r['有効OPの案'].split('・')}; q = any(r['根拠'] == '要計算' for r in L)
-  nowh = ''.join(f'<i class="{"" if x in allnew else "x"}">{SH[x]}</i>' for x in now)
-  g = ''.join(f'<div class="t"><b class="r{"攻支守".index({"本人の火力": "攻", "味方を強くする": "支"}.get(r["役割"], "守"))}">{e(r["役割"])}</b><span class="n">{e(r["型"])}</span><span class="o">' +
-              ''.join(f'<i class="{"" if x in now else "p"}">{SH[x]}</i>' for x in r['有効OPの案'].split('・')) +
-              f'</span><span class="q">{e(r["KQMの優先順"]) or "—"}{" <u>要計算</u>" if r["根拠"] == "要計算" else ""}{" <s>式</s>" if r["根拠"] == "式" else ""}</span></div>' for r in L)
-  sl = L[0]['ガイド']; a = f'<a href="https://keqingmains.com/q/{sl}-quickguide/" target="_blank" rel="noopener">KQM</a>' if sl else 'ガイドなし'
-  out.append(f'<section data-k="{K.index(k)}" data-q="{int(q)}" data-r="{"".join(sorted({r["役割"][0] for r in L}))}"><h2>{e(n)}<small>{k}　{a}</small></h2><div class="now"><span>いま</span>{nowh}</div>{g}</section>')
-P = '''<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>有効OPの下書き（全キャラ）</title><style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b0d17;color:#ece7da;font:14px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:20px 16px 60px}
-h1{font-size:21px;margin:0 0 6px}p{margin:0 0 8px;color:#a9adbd}nav{position:sticky;top:0;background:#0b0d17;padding:10px 0;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #262a3a;z-index:2}
-button{font:inherit;color:#d9d5c8;background:#151827;border:1px solid #303650;border-radius:99px;padding:4px 13px;cursor:pointer}button.on{background:#e9d39a;color:#1b1608;border-color:#e9d39a;font-weight:700}button:focus-visible,a:focus-visible{outline:2px solid #e9d39a;outline-offset:2px}
-section{border-bottom:1px solid #1f2333;padding:12px 0}h2{font-size:16px;margin:0 0 4px}h2 small{font-weight:400;font-size:12px;color:#8f94a8;margin-left:10px}a{color:#9cc4ff}
-i{font-style:normal;display:inline-block;padding:0 8px;margin:2px 4px 2px 0;border-radius:4px;background:#23273a;font-size:13px}i.p{background:#1f4d37;color:#c5f5d9}i.p:before{content:"＋"}i.x{background:none;color:#e59a8f;text-decoration:line-through;box-shadow:inset 0 0 0 1px #6b3a35}
-.now{color:#8f94a8;font-size:13px}.now span{display:inline-block;width:44px}.t{display:grid;grid-template-columns:112px 150px 1fr 1fr;gap:4px 10px;align-items:center;padding:3px 0}.t b{font-size:12px;font-weight:700}.r0{color:#f0b48a}.r1{color:#e9d39a}.r2{color:#9be0b5}.n{font-size:13px;color:#c4c7d4}.q{font-size:12px;color:#8f94a8}
-u{text-decoration:none;color:#ffcf6b;border:1px solid #7a6330;border-radius:4px;padding:0 5px}s{text-decoration:none;color:#9cc4ff;border:1px solid #35507a;border-radius:4px;padding:0 5px}@media(max-width:720px){.t{grid-template-columns:104px 1fr}.o,.q{grid-column:1/-1}}
-</style><main><h1>有効OPの下書き（全キャラ）</h1><p>検討用。どのアプリにもつないでいません。<i class="p">足す</i><i class="x">外す</i>は、いまの表との違い。<s>式</s>はダメージの式で確かめたもの、<u>要計算</u>はまだ決めきれないもの。</p>
-<p>優先順は KeqingMains（KQM）のガイドから写した非公式の訳です。正しくは各キャラのリンク先を見てください。チャージの必要量・西風武器のための会心率・固定値は省いています。</p><nav>__NAV__</nav>__ROWS__</main>
-<script>const B=[...document.querySelectorAll('nav button')],S=[...document.querySelectorAll('section')];B.forEach(b=>b.onclick=()=>{B.forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});const f=b.dataset.f;S.forEach(s=>s.hidden=!(f==='all'||(f==='q'?s.dataset.q==='1':f.startsWith('r')?s.dataset.r.includes(f[1]):s.dataset.k===f)));scrollTo(0,0)});B[0].click()</script></html>'''
-nav = [('all', f'全員 {len(by)}')] + [(str(i), f'{k} {cnt[k]}') for i, k in enumerate(K)] + [('q', f'要計算 {sum(any(r["根拠"] == "要計算" for r in L) for L in by.values())}'), ('r味', '味方を強くする'), ('r回', '回復・シールド')]
-Path(sys.argv[1]).write_text(P.replace('__NAV__', ''.join(f'<button data-f="{f}">{t}</button>' for f, t in nav)).replace('__ROWS__', '\n'.join(out)), encoding='utf-8', newline='\n'); print(sys.argv[1], cnt)
+  k = group(n, L); cnt[k] = cnt.get(k, 0) + 1; now = L[0]['いまの有効OP'].split('・'); new = {x for r in L for x in r['有効OPの案'].split('・')}; seen, t = {}, ''
+  for r, d in zip(L, DAYS[n]):       # 中身が同じ組は1行にまとめる
+    q = seen.setdefault(r['有効OPの案'], [[], d, r]); q[0].append(r['型'] or {'本人の火力': '火力', '味方を強くする': 'バフ', '回復・シールド': '回復・盾'}[r['役割']])
+  for o, (names, d, r) in seen.items():
+    t += (f'<div class="t"><span class="n">{e("／".join(dict.fromkeys(names)))}</span><span class="o">' + ''.join(f'<i class="{"" if x in now else "p"}">{SH[x]}</i>' for x in o.split('・')) +
+          f'</span><span class="d">{"変わらず " + tier(d[1]) if abs(d[1] - d[0]) <= 5 or tier(d[0]) == tier(d[1]) and d[1] - d[0] < 15 else f"<b>{tier(d[0])}</b> {d[0]}日 → <b>{tier(d[1])}</b> {d[1]}日"}</span></div>')
+  sl = L[0]['ガイド']; a = f'<a href="https://keqingmains.com/q/{sl}-quickguide/" target="_blank" rel="noopener">KQM</a>' if sl else '<span class="ng">ガイドなし</span>'
+  q = '／'.join(dict.fromkeys(r['KQMの優先順'] for r in L if r['KQMの優先順'] and 'ガイド' not in r['KQMの優先順'] and '資料' not in r['KQMの優先順']))
+  rows[k].append(f'<article data-n="{e(n)}">{face(n)}<div class="b"><h3>{e(n)}</h3>' + (f'<p class="w">{e(NOTE[n])}</p>' if n in NOTE else '') +
+                 ('' if k == 'same' else f'<div class="t now"><span class="n">いま</span><span class="o">' + ''.join(f'<i class="{"" if x in new else "x"}">{SH[x]}</i>' for x in now) + '</span></div>') + t +
+                 f'<p class="q">{a}{" の順番：" + e(q) if q else ""}</p></div><button aria-pressed="false">気になる</button></article>')
+P = '''<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>有効OPの見比べ表</title><style>
+:root{color-scheme:dark;--g:#e9d39a;--l:#262b3d;--m:#a2a7ba}*{box-sizing:border-box}body{margin:0;background:#0b0d17;color:#ece7da;font:15px/1.65 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}main{max-width:820px;margin:auto;padding:20px 16px 110px}
+h1{font-size:22px;margin:0 0 8px}p{margin:0 0 8px}.lead{color:var(--m);font-size:14px}ul{margin:0 0 14px;padding-left:1.2em;color:var(--m);font-size:14px}
+details.g{border-top:1px solid var(--l)}summary{cursor:pointer;padding:14px 0;font-weight:700;font-size:16px}summary small{color:var(--g);font-size:14px;margin-left:8px;font-weight:400}summary em{font-style:normal;color:#ffb199;font-size:13px;margin-left:8px;font-weight:400}.g>p{color:var(--m);font-size:14px}
+article{display:grid;grid-template-columns:44px 1fr auto;gap:0 12px;padding:14px 0;border-top:1px solid #191d2c}article>img,.nf{width:44px;height:44px;border-radius:50%;background:#1b2032}h3{font-size:16px;margin:0 0 2px}.b{min-width:0}.w{font-size:14px;line-height:1.6;color:#d8d4c8}
+.t{display:grid;grid-template-columns:92px 1fr auto;gap:2px 10px;align-items:start;padding:3px 0}.n{font-size:12px;line-height:26px;color:var(--m)}.now .n{color:#7f859b}i{font-style:normal;display:inline-block;padding:1px 8px;margin:1px 4px 1px 0;border-radius:4px;background:#22273a;font-size:13px}i.p{background:#1f4d37;color:#c5f5d9}i.p:before{content:"＋"}i.x{background:none;color:#e59a8f;text-decoration:line-through;box-shadow:inset 0 0 0 1px #6b3a35}
+.d{font-size:12px;line-height:26px;color:var(--m);white-space:nowrap}.d b{color:var(--g);font-size:14px}.q{font-size:12px;color:#8187a0;margin:4px 0 0}a{color:#9cc4ff}.ng{color:#8187a0}
+button{font:inherit;font-size:13px;color:#d9d5c8;background:#151827;border:1px solid #333a55;border-radius:6px;padding:7px 11px;cursor:pointer;align-self:start;min-height:40px}button[aria-pressed=true]{background:#5a2f26;border-color:#c77b68;color:#ffd9cd}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+footer{position:fixed;inset:auto 0 0;background:#10131f;border-top:1px solid #333a55;padding:10px 16px}footer>div{max-width:788px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px}footer button{background:var(--g);color:#1b1608;border-color:var(--g);font-weight:700;white-space:nowrap}textarea{width:100%;height:90px;margin-top:8px;background:#0b0d17;color:inherit;border:1px solid #333a55;font:inherit;font-size:13px}
+@media(max-width:560px){.t{grid-template-columns:1fr auto}.t .o{grid-column:1/-1;grid-row:2}.now{grid-template-columns:44px 1fr}.now .o{grid-column:2;grid-row:1}article{grid-template-columns:40px 1fr auto;gap:0 10px}article>img,.nf{width:40px;height:40px}.n{line-height:22px}.d{line-height:22px}}
+</style><main><h1>有効OPの見比べ表（__N__人）</h1><p class="lead">似た変更ごとにまとめました。まとまりごとに見て、引っかかる子だけ「気になる」を押してください。下のボタンで、返事の文をコピーできます。まだアプリにはつないでいません。</p>
+<ul><li><i class="p">足す</i><i class="x">外す</i>は、いまの表との違いです。組が2つ以上ある子は、全部で計算して、いちばん珍しいほうをランクに使います。</li><li>右の日数は、秘境90日ぶんから、その戦い方に合わせて選んだ人の見積もりです（乱数で作った見本の、真ん中の値）。90日ぶんなので、<b>90日前後に出るのが正しい姿</b>です（BとAの境目も90日なので、BかAかは気にしなくて大丈夫）。逆に、外すOPを積んでいた人のランクは下がります。</li><li>KQMの順番は KeqingMains のガイドから写した非公式の訳です。チャージの必要量・西風武器のための会心率・固定値は省いています。</li></ul>__ROWS__</main>
+<footer><div><span id="c">気になる子：0人</span><button id="cp">返事をコピー</button></div></footer>
+<script>const Q=s=>[...document.querySelectorAll(s)],on=()=>Q('article button[aria-pressed=true]').map(b=>b.closest('article').dataset.n);
+Q('article button').forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');document.getElementById('c').textContent=`気になる子：${on().length}人`;Q('details.g').forEach(d=>{const k=d.querySelectorAll('button[aria-pressed=true]').length;d.querySelector('em').textContent=k?`気になる ${k}`:''})});
+const cp=document.getElementById('cp');cp.onclick=async()=>{const L=on(),t=L.length?`見比べ表：気になる子は ${L.join('・')}。ほかはOK。\\n気になる理由：`:'見比べ表：全部OK。';try{await navigator.clipboard.writeText(t);cp.textContent='コピーしました';setTimeout(()=>cp.textContent='返事をコピー',1800)}catch(_){let a=document.querySelector('textarea');if(!a){a=document.createElement('textarea');a.setAttribute('aria-label','返事の文');document.querySelector('footer').append(a)}a.value=t;a.select()}};</script></html>'''
+body = '\n'.join(f'<details class="g"{" open" if k == "note" else ""}><summary>{t}<small>{len(rows[k])}人</small><em></em></summary><p>{p}</p>{"".join(rows[k])}</details>' for k, t, p in G if rows[k])
+assert set(NOTE) <= set(by); Path(sys.argv[1]).write_text(P.replace('__ROWS__', body).replace('__N__', str(len(by))), encoding='utf-8', newline='\n'); print(sys.argv[1], {t: len(rows[k]) for k, t, _ in G})

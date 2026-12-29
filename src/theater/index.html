@@ -346,7 +346,7 @@ const setEr=L=>L.reduce((a,x)=>{ const m=/元素チャージ効率\+(\d+)/.exec(
 function erLook(n,t,o,b){ const W=wepsOf(n), w0=W[t.weapon], L=t.sup?(t.kqm.quiet?[]:eAll(t).map(x=>x[0])):[LOOK.er_min[n]||0], lo=L.length?Math.min(...L)/100:0;
   const bare=erOf(t,o)-(w0[1]==='er'?w0[2]:0)-setEr(t.set)+setEr(b.four?[b.four]:b.two), top=Math.max(0,...Object.values(W).filter(w=>w[1]==='er').map(w=>w[2])); return {bare,lo,st:!lo||bare>=lo-5e-4?'':bare+top<lo-5e-4?'no':'wep'}; }
 /* チャージが、KQMの表のいちばん重い条件も超えているとき、事実を1行だけ（警告ではない）。武器は分からないので数えず、突破と聖遺物だけで比べる。条件つきの固有天賦も数えない＝控えめ側 */
-const ER_DMG=['雷電将軍','モナ','アリョーシャ']; // チャージが天賦で火力になる子
+const ER_DMG=['雷電将軍','モナ']; // チャージが天賦で火力になる子。アリョーシャは200%で頭打ちで、この1行が出るとき（280%超）には火力にならないので入れない
 function erOver(n,sum,b){ const M=LOOK.er_max[n]; if(!M) return null; const v=Math.floor(100*(1+(LOOK.er_asc[n]||0)+sum.er+setEr(b.four?[b.four]:b.two))+.05); if(v<=M[0]) return null;
   return ['チャージ',`武器を除いて${v}%。KQMの表のいちばん重い条件（${M[0]}%${M[1]?'以上':''}）も超えています。${ER_DMG.includes(n)?'この子は、チャージが火力にもなります。':''}`,M]; }
 /* 武器を1本当てた土台：型の式に入っている基準の武器の固有効果（own）を引き、その武器の基礎攻撃力・伸びる項目・固有効果（精錬1）を足す。full＝条件つきの効果も発動している。
