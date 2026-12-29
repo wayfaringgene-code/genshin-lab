@@ -14,12 +14,12 @@ body{margin:0; background:var(--bg); color:var(--ink); font:400 14px/1.6 Murecho
 h1{margin:0 0 4px; font-size:26px; line-height:1.3; color:#f3ead6}
 p{margin:0 0 8px} a{color:#f6e2a8; text-underline-offset:3px} em{font-style:normal}
 .lead{color:var(--ink2); max-width:760px}
-.key{display:flex; flex-wrap:wrap; gap:6px 18px; margin:10px 0 14px; padding:0; list-style:none; color:var(--ink2); font-size:13px}
-.key .c{display:inline-block; width:38px; margin-right:6px; padding:0; height:22px; line-height:22px}
-.bar{position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; gap:8px; padding:10px 0; background:var(--bg)}
+.key{color:var(--ink2); font-size:13px; margin:2px 0 10px} .key summary{display:list-item; list-style:disclosure-closed inside; padding:4px 0} .key[open] summary{list-style-type:disclosure-open} .key ul{display:flex; flex-wrap:wrap; gap:6px 18px; margin:4px 0; padding:0; list-style:none}
+.key .c{display:inline-block; width:38px; margin-right:6px; padding:0; height:22px; line-height:22px} .key .c::before{content:none}
+.bar{position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; gap:6px 18px; padding:8px 0; background:var(--bg)} .bar.f{position:static; padding-top:0}
+.cond{display:flex; flex-wrap:wrap; gap:6px 18px} .g{display:flex; flex-wrap:wrap; gap:5px; align-items:center} .g em{color:var(--ink2); font-size:12px; margin-right:2px} .v1 .cond{display:none}
 button{font:inherit; font-size:13px; color:var(--ink); background:none; border:1px solid var(--hair); border-radius:18px; padding:6px 13px; min-height:36px; cursor:pointer}
 button[aria-pressed=true]{background:var(--gold); color:#1a1508; border-color:var(--gold); font-weight:700}
-.bar i{width:1px; background:var(--hair); margin:4px 2px}
 :focus-visible{outline:2px solid #f6e2a8; outline-offset:2px}
 .hd,summary{display:grid; grid-template-columns:200px repeat(5,54px) 190px 1fr; gap:4px 3px; align-items:center}
 .hd{color:var(--ink2); font-size:11.5px; padding:4px 10px; text-align:center} .hd span:first-child,.hd span:nth-last-child(-n+2){text-align:left; padding-left:8px}
@@ -38,27 +38,39 @@ summary{list-style:none; cursor:pointer; padding:8px 10px} summary::-webkit-deta
 .memo{background:rgba(240,198,95,.1); border-left:3px solid #f0c65f; padding:8px 12px; border-radius:0 6px 6px 0} .memo b{margin-right:8px; color:#f0c65f}
 .sc{overflow-x:auto} table{border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums} th,td{padding:4px 12px 4px 0; text-align:right; white-space:nowrap; border-bottom:1px solid var(--hair); font-weight:400} tr>th:first-child{text-align:left} tr:first-child th{color:var(--ink2); font-size:11.5px} td i,th i{font-style:normal; color:var(--ink2); font-size:11px; margin-left:4px}
 dl{display:grid; grid-template-columns:auto 1fr; gap:2px 14px; margin:0 0 6px} dt{color:var(--ink2)} dd{margin:0}
-body:not(.bf) .b1,body.bf .b0{display:none!important}
-.r[hidden]{display:none}
+[hidden]{display:none!important}
 @media (max-width:1000px){ .hd{display:none}
  summary{grid-template-columns:repeat(5,1fr); padding:10px 2px 12px} .nm,.kq,.jd{grid-column:1/-1; padding-left:0} .kq em,.jd em{display:inline; color:var(--ink2); font-size:11.5px; margin-right:6px}
  .jd{flex-direction:column; gap:3px} .jd small{display:inline; margin-left:6px}
  .c{height:auto; line-height:1.3; padding:4px 0; font-size:15px} .c::before{display:block; font-size:10.5px; color:#d9d2c2; content:attr(data-k)}
- .in{padding:0 4px 16px} .bar{position:static; gap:6px} .bar i{display:none} button{padding:6px 11px; font-size:12.5px}
+ .in{padding:0 4px 16px} .bar{gap:6px 12px; padding:6px 0} button{padding:5px 9px; font-size:12px; min-height:34px} .g{gap:4px}
  th,td{padding-right:8px; font-size:12px} .jd>span{line-height:1.6} }
 </style>
 </head>
 <body><div class="wrap">
 <h1>サブOPの影響度</h1>
 <p class="lead">アタッカー{{P}}人・{{N}}型。お手本の装備（KQM標準）にサブOPを5回ぶん足して、火力の式がいちばん伸びるものを100とした。行を押すと、式と検算が出る。</p>
-<ul class="key"><li><span class="c on" style="--v:.9">90</span>下の線＝いまの有効OPの表にある</li><li><span class="c" style="--v:.9">90</span>表にない</li><li><span class="t ng">要確認</span> 味方のバフを足しても、KQMと合わない</li><li><span class="t mid">前提の差</span> 味方のバフを足すと、KQMと合う</li><li><span class="t mis">漏れ？</span> 影響度{{LINE}}以上なのに、有効OPの表にない</li><li>チャージは必要量から別に決めるので、見立てには入れない</li></ul>
-<div class="bar"><button data-b="0" aria-pressed="true">味方のバフなし</button><button data-b="1" aria-pressed="false">バフあり（攻撃力+800・熟知+200）</button><i></i><button data-s="" aria-pressed="true">すべて {{N}}</button><button data-s="ng" aria-pressed="false">式が要確認 {{NG}}</button><button data-s="mid" aria-pressed="false">前提の差 {{MID}}</button><button data-s="memo" aria-pressed="false">検討メモあり {{MEMO}}</button><button data-s="mis" aria-pressed="false">表の漏れ・余り {{MIS}}</button></div>
+<div class="bar"><span class="g"><em>見せ方</em><button data-v="0" aria-pressed="true">数字</button><button data-v="1" aria-pressed="false">大中小</button></span><span class="cond">{{COND}}</span></div>
+<p class="n vn" hidden>大＝{{BIG}}以上、中＝{{MID2}}以上。味方のバフ24通りをまとめたもの。「中〜大」は、編成しだいで段が変わる。（小）は、式に入れていないが、KQMが挙げているもの。会心率と会心ダメージは、高いほうで1つにした。</p>
+<div class="bar f"><span class="g"><em>しぼる</em><button data-s="" aria-pressed="true">すべて {{N}}</button><button data-s="ng" aria-pressed="false">式が要確認 {{NG}}</button><button data-s="mid" aria-pressed="false">前提の差 {{MID}}</button><button data-s="memo" aria-pressed="false">検討メモあり {{MEMO}}</button><button data-s="mis" aria-pressed="false">表の漏れ・余り {{MIS}}</button></span></div>
+<details class="key"><summary>印の見かた</summary><ul><li><span class="c on" style="--v:.9">90</span>下の線＝いまの有効OPの表にある</li><li><span class="c" style="--v:.9">90</span>表にない</li><li><span class="t ng">要確認</span> 味方のバフを足しても、KQMと合わない</li><li><span class="t mid">前提の差</span> 味方のバフを足すと、KQMと合う</li><li><span class="t mis">漏れ？</span> 影響度{{LINE}}以上なのに、有効OPの表にない</li><li>チャージは必要量から別に決めるので、見立てには入れない</li><li>見立ては、上の切り替えでは変わらない（バフなしと、攻撃力+800・熟知+200の2つで決めている）</li></ul></details>
 <div class="hd"><span>キャラ・型</span>{{HEAD}}<span>KQMの優先順</span><span>見立て（左：式とKQM／右：式と有効OPの表）</span></div>
 {{ROWS}}
 </div>
 <script>
-const $=q=>[...document.querySelectorAll(q)], press=(q,b)=>$(q).forEach(x=>x.setAttribute('aria-pressed',x===b));
-$('[data-b]').forEach(b=>b.onclick=()=>{ press('[data-b]',b); document.body.classList.toggle('bf',b.dataset.b==='1'); });
-$('[data-s]').forEach(b=>b.onclick=()=>{ press('[data-s]',b); const s=b.dataset.s; $('.r').forEach(r=>r.hidden=!!s&&r.dataset.f!==s&&r.dataset.e!==s&&!(s==='memo'&&'m' in r.dataset)); });
+const [HEADS,DATA]={{DATA}}, $=q=>[...document.querySelectorAll(q)], G=$('.cond .g'), rows=$('.r'), press=(L,b)=>L.forEach(x=>x.setAttribute('aria-pressed',x===b));
+let view=0; const sel=G.map(()=>0), wt={'大':.95,'中':.5,'小':.18,'（小）':.1};
+function draw(){
+  const at=sel.reduce((a,c,i)=>a*+G[i].dataset.n+c,0), nm=sel.map((c,i)=>c?G[i].querySelector('em').textContent+' '+G[i].querySelectorAll('button')[c].textContent:'').filter(Boolean).join('・')||'なし';
+  document.body.classList.toggle('v1',!!view); $('.vn')[0].hidden=!view;
+  rows.forEach((r,i)=>{ const H=HEADS[i], D=DATA[i][at];
+    r.querySelectorAll('.c').forEach(c=>{ const j=H.findIndex(h=>h[0]===c.dataset.o), x=j<0?0:D[j][4], g=c.dataset.g, t=view?g:x; c.textContent=t||'–'; c.classList.toggle('z',!t); c.style.setProperty('--v',view?g.split('〜').reduce((a,x,_,l)=>a+(wt[x]||0)/l.length,0):x/100); });
+    r.querySelector('.cn').textContent='味方のバフ：'+nm;
+    r.querySelector('.gr').innerHTML='<tr><th>5回ぶん足すと</th><th>サブOPなし</th><th>半分</th><th>お手本</th><th>平均</th><th>影響度</th></tr>'+H.map((h,j)=>[h,D[j]]).filter(q=>q[1][4]>=1).sort((a,b)=>b[1][4]-a[1][4]).map(([h,d])=>`<tr><th>${h[1]}<i>${h[2]}</i></th>${d.slice(0,4).map(v=>`<td>+${v}%</td>`).join('')}<td><b>${d[4]}</b></td></tr>`).join(''); });
+}
+G.forEach((g,i)=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ sel[i]=+b.dataset.c; press([...g.querySelectorAll('button')],b); draw(); }));
+$('[data-v]').forEach(b=>b.onclick=()=>{ view=+b.dataset.v; press($('[data-v]'),b); draw(); });
+$('[data-s]').forEach(b=>b.onclick=()=>{ press($('[data-s]'),b); const s=b.dataset.s; rows.forEach(r=>r.hidden=!!s&&r.dataset.f!==s&&r.dataset.e!==s&&!(s==='memo'&&'m' in r.dataset)); });
+draw();
 </script>
 </body></html>

@@ -4,7 +4,7 @@
 #           python3 tools/build_impact.py --check    … src/impact.csv が式と合っているかだけ見る（違えば終了コード1）
 #   人が直すのは tools/types_def.py（式と前提）・src/sub_kqm.csv（KQMの優先順の写しと検討メモ）・src/builds.csv（有効OP）。ここが作る2つは直さない
 # 影響度：お手本の装備から、サブOPを抜いた所・半分の所・そのままの所の3か所で、そのOPを5回ぶん足したときの式の値の伸びを平均し、いちばん伸びるOPを100とする
-import ast, csv, html, io, json, re, sys
+import ast, csv, html, io, itertools, json, re, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -15,7 +15,14 @@ OUT, PAGE = SRC / 'impact.csv', ROOT / '_site' / 'theater' / 'impact' / 'index.h
 LINE = 40       # 「有効OP」とみなす線（仮）
 NEAR = 10       # KQMの順番とくらべるとき、これより小さい差は同じとみなす
 ADD = 5         # 何回ぶん足して測るか
-BUFF = dict(fatk=800, em=200)   # 「味方のバフあり」の例（仮。ベネット級の攻撃力と、ナヒーダ級の熟知）。KQMの優先順は味方のバフ込みなので、食い違いが前提の差かどうかを見るために使う
+# 味方のバフの条件。ページで切り替える。お手本の装備は変えない（同じ装備で、味方だけが変わったとき）
+#   ベネット＝天賦Lv10・1凸・Lv90の西風剣で（基礎攻撃力191＋454）×(100.8%＋20%)≒780。フリーナ＝天賦Lv10でテンション300のとき75%。熟知はナヒーダが最大250、スクロースが50＋本人の20%
+COND = [('攻撃力', [('なし', {}), ('炎共鳴 +25%', dict(atkp=.25)), ('ベネット +800', dict(fatk=800)), ('両方', dict(atkp=.25, fatk=800))]),
+        ('熟知', [('なし', {}), ('+100', dict(em=100)), ('+200', dict(em=200))]),
+        ('与ダメージ', [('なし', {}), ('フリーナ +75%', dict(ele=.75))])]
+ALL = [{k: v for _, d in c for k, v in d.items()} for c in itertools.product(*(o for _, o in COND))]      # 24通り
+KQ = ALL.index(dict(fatk=800, em=200))      # KQMの優先順（味方のバフ込みで書かれている）とくらべるときの「バフあり」
+BIG, MID = 60, 30       # 大中小の線（仮）。24通りの条件で段がいちばん動かない所
 OP = dict(cr='会心率', cd='会心ダメージ', atkp='攻撃力%', hpp='HP%', defp='防御力%', em='元素熟知', er='元素チャージ効率')
 READ = {'攻撃力': 'atkp', 'HP': 'hpp', '防御力': 'defp', **{v: k for k, v in OP.items()}}      # 実数の書き方も%とみなす
 READ.update({a: READ[k] for k, v in STAT.items() for a in v})                                  # builds.csv の別名（「元素チャージ」など）
@@ -28,11 +35,21 @@ def at(t, m, n, q, more={}, team={}):
 
 def run(i):
   t = D.T[i]; v, m, n = B.solve(t); out = []
-  for team in ({}, BUFF):
+  for team in ALL:
     g = {k: [t['f'](at(t, m, n, q, {k: ADD}, team)) / t['f'](at(t, m, n, q, {}, team)) - 1 for q in (0, .5, 1)] for k in OP}
     avg = {k: sum(x) / 3 for k, x in g.items()}; top = max(avg.values())
     out.append((g, {k: round(100 * x / top) for k, x in avg.items()}))
-  return i, m, n, v, out[0], out[1]
+  return i, m, n, v, out
+
+def grade(v): return '大' if v >= BIG else '中' if v >= MID else '小' if v >= 5 else ''
+
+def grades(xs, kqm):
+  """24通りをまとめた大中小。会心率と会心ダメージの差は、いまの配分の偏りで決まるだけなので、高いほうで1つにする。式にないがKQMが挙げているOPは（小）"""
+  g = {}
+  for k in OP:
+    v = [max(x['cr'], x['cd']) if k in ('cr', 'cd') else x[k] for x in xs]; a, b = grade(min(v)), grade(max(v))
+    g[k] = (a if a == b else f'{a}〜{b}') if b else '（小）' if OP[k] in order(kqm)[0] else ''
+  return g
 
 def order(s):
   """KQMの優先順を [(前, 記号, 後)] に。「会心」は会心率と会心ダメージのうち影響度の高いほう"""
@@ -60,13 +77,14 @@ def table():
   if lost: sys.exit('src/sub_kqm.csv に行がありません：' + '・'.join(lost))
   with ProcessPoolExecutor() as ex: res = list(ex.map(run, I))
   L = []
-  for i, m, n, v, (g, x), (h, y) in res:
+  for i, m, n, v, out in res:
     t = D.T[i]; k = kq[(t['char'], t['name'])]; w = ver.get(t['char'], {})
-    L.append(dict(t=t, i=i, m=m, n=n, v=v, g=g, x=x, h=h, y=y, k=k, ver=w.get('ver', ''), slug=w.get('slug', ''), eff=eff[t['char']], j=judge(x, y, eff[t['char']], k['KQMの優先順'])))
+    x, y = out[0][1], out[KQ][1]
+    L.append(dict(t=t, i=i, m=m, n=n, v=v, out=out, x=x, y=y, k=k, gr=grades([q for _, q in out], k['KQMの優先順']), ver=w.get('ver', ''), slug=w.get('slug', ''), eff=eff[t['char']], j=judge(x, y, eff[t['char']], k['KQMの優先順'])))
   f = io.StringIO(); w = csv.writer(f, lineterminator='\n')
-  w.writerow(['キャラ', '型', *OP.values(), *('バフあり：' + v for v in OP.values()), 'いまの有効OP', 'KQMの優先順', 'KQMの版', '式の見立て', '式の理由', '有効OPの表の見立て', '表の理由', '検討メモ'])
+  w.writerow(['キャラ', '型', *OP.values(), *('バフあり：' + v for v in OP.values()), '大中小', 'いまの有効OP', 'KQMの優先順', 'KQMの版', '式の見立て', '式の理由', '有効OPの表の見立て', '表の理由', '検討メモ'])
   for r in L:
-    w.writerow([r['t']['char'], r['t']['name'], *(r['x'][k] for k in OP), *(r['y'][k] for k in OP), '・'.join(OP[k] for k in r['eff']), r['k']['KQMの優先順'], r['ver'] if r['k']['KQMの優先順'] else '',
+    w.writerow([r['t']['char'], r['t']['name'], *(r['x'][k] for k in OP), *(r['y'][k] for k in OP), '・'.join(('会心' if k == 'cr' else OP[k]) + v for k, v in r['gr'].items() if v and k != 'cd'), '・'.join(OP[k] for k in r['eff']), r['k']['KQMの優先順'], r['ver'] if r['k']['KQMの優先順'] else '',
                 r['j'][0], '／'.join(r['j'][1]), r['j'][2], '／'.join(r['j'][3]), r['k']['検討メモ']])
   return f.getvalue(), L
 
@@ -104,7 +122,7 @@ def calc(x):
 def page(L):
   src = [n for n in ast.walk(ast.parse((ROOT / 'tools' / 'types_def.py').read_text(encoding='utf-8'))) if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == 't']
   src.sort(key=lambda n: n.lineno); body = [next(a for a in c.args if isinstance(a, ast.Lambda)).body for c in src]
-  el = json.loads((SRC / 'theater' / 'elements.json').read_text(encoding='utf-8')); e = html.escape; out = []
+  el = json.loads((SRC / 'theater' / 'elements.json').read_text(encoding='utf-8')); e = html.escape; out = []; DATA, HEADS = [], []
   pct = lambda v: f'{100 * v:.1f}%'
   for r in L:
     t, m, n = r['t'], r['m'], r['n']; st = at(t, m, n, 1); words, nums = Say().go(body[r['i']]), Say(st).go(body[r['i']])
@@ -118,12 +136,10 @@ def page(L):
       sub = f(k, p[3]) + (f'<i>{n[k]}回</i>' if p[3] else '')
       rows += f'<tr><th>{nm(k)}</th><td>{f(k, p[0])}</td><td>{f(k, p[1])}</td><td>{f(k, p[2])}</td><td>{sub}</td><td>{f(k, p[4])}</td><td><b>{f(k, st.get(k, 0))}</b></td></tr>'
     atk = f'<p class="n">攻撃力 ＝ 基礎{st.ba:.1f} × (1 ＋ {st.atkp:.3f}) ＋ 羽311 ＋ サブOPの実数{st.fatk:.0f} ＝ <b>{st.atk():.0f}</b></p>' if 'atkp' in used else ''
-    gr = ''
-    for q, (g, x) in enumerate(((r['g'], r['x']), (r['h'], r['y']))):
-      gr += f'<table class="gr b{q}"><tr><th>5回ぶん足すと</th><th>サブOPなし</th><th>半分</th><th>お手本</th><th>平均</th><th>影響度</th></tr>' + ''.join(
-        f'<tr><th>{OP[k]}<i>+{ADD * B.ROLL[k]:.0f}</i></th>' .replace('+0</i>', f'+{100 * ADD * B.ROLL[k]:.1f}%</i>') + ''.join(f'<td>+{100 * v:.1f}%</td>' for v in g[k]) + f'<td>+{100 * sum(g[k]) / 3:.1f}%</td><td><b>{x[k]}</b></td></tr>'
-        for k in sorted(OP, key=lambda k: -x[k]) if x[k] >= 1) + '</table>'
-    cell = lambda k: ''.join(f'<span class="c b{q}{" on" if k in r["eff"] else ""}{" z" if x[k] < 1 else ""}" style="--v:{x[k] / 100:.2f}" data-k="{SHORT.get(k, OP[k])}" title="{OP[k]} {x[k]}{"・有効OPの表にある" if k in r["eff"] else ""}">{x[k] or "–"}</span>' for q, x in enumerate((r['x'], r['y'])))
+    ks = [k for k in OP if max(q[k] for _, q in r['out']) >= 1]
+    data = [[[k, OP[k], (f'+{100 * ADD * B.ROLL[k]:.1f}%' if k != 'em' else f'+{ADD * B.ROLL[k]:.0f}'), *(f'{100 * z:.1f}' for z in g[k]), f'{100 * sum(g[k]) / 3:.1f}', q[k]] for k in ks] for g, q in r['out']]
+    DATA.append([[c[3:] for c in o] for o in data]); HEADS.append([c[:3] for c in data[0]])
+    cell = lambda k: f'<span class="c{" on" if k in r["eff"] else ""}" data-o="{k}" data-k="{SHORT.get(k, OP[k])}" data-g="{r["gr"][k]}"></span>'
     j = r['j']; tag = lambda a, c: f'<span class="t {c}">{a}</span>'
     CL = {'合う': 'ok', '前提の差': 'mid', '要確認': 'ng', '相手なし': 'no', '漏れ？': 'mis', '余り？': 'mis'}
     why = lambda a: f'<small>{e("、".join(a))}</small>' if a else ''
@@ -133,13 +149,13 @@ def page(L):
     nd = B.need_er(t); say = [('武器', t['weapon'] + '（精錬1）'), ('聖遺物', t['set'] + '／' + '・'.join(nm(x) for x in m)), ('必要チャージ', f'{nd * 100:.0f}%（先に満たす）' if nd else 'とくに決めていない'), ('この式のみなし', t['memo']), ('ガイドの補足', r['k']['ガイドの補足'])]
     out.append(f'''<details class="r" data-f="{CL[j[0]]}" data-e="{CL[j[2]]}"{' data-m' if r['k']['検討メモ'] else ''}><summary><span class="nm"><b>{e(t['char'])}</b><small>{e(t['name'])}</small></span>{''.join(cell(k) for k in SHOW)}<span class="kq"><em>KQM</em>{kq}</span><span class="jd"><span><em>式</em>{tag(j[0], CL[j[0]])}{why(j[1])}</span><span><em>有効OPの表</em>{tag(j[2], CL[j[2]])}{why(j[3])}</span></span></summary>
 <div class="in">{f'<p class="memo"><b>検討メモ</b>{e(r["k"]["検討メモ"])}</p>' if r['k']['検討メモ'] else ''}
-<h3>式</h3><p class="fx">{e(words)}</p><h3>お手本の数字を入れると</h3><p class="fx">{e(nums)}<br>＝ <b>{r['v']:,.{1 if r['v'] >= 100 else 3}f}</b></p>
-<h3>数字の内訳</h3><div class="sc"><table><tr><th></th><th>もとから</th><th>武器・突破・2セット</th><th>メインOP</th><th>サブOP</th><th>戦闘中だけ</th><th>合計</th></tr>{rows}</table></div>{atk}
-<h3>サブOPを5回ぶん足したときの、式の値の伸び<span class="b1">（味方のバフあり）</span></h3><div class="sc">{gr}</div>
+<h3>式</h3><p class="fx">{e(words)}</p><h3>お手本の数字を入れると（味方のバフなし）</h3><p class="fx">{e(nums)}<br>＝ <b>{r['v']:,.{1 if r['v'] >= 100 else 3}f}</b></p>
+<h3>数字の内訳（味方のバフなし）</h3><div class="sc"><table><tr><th></th><th>もとから</th><th>武器・突破・2セット</th><th>メインOP</th><th>サブOP</th><th>戦闘中だけ</th><th>合計</th></tr>{rows}</table></div>{atk}
+<h3>サブOPを5回ぶん足したときの、式の値の伸び</h3><p class="n cn"></p><div class="sc"><table class="gr"></table></div>
 <h3>前提</h3><dl>{''.join(f'<dt>{a}</dt><dd>{e(b)}</dd>' for a, b in say if b)}</dl><p class="n">{'　'.join(x for x in (link, s_) if x)}</p></div></details>''')
   n = lambda a, k: sum(r['j'][a] == k for r in L)
   h = (ROOT / 'src' / 'theater' / 'impact.html').read_text(encoding='utf-8')
-  v = dict(ROWS='\n'.join(out), N=str(len(L)), P=str(len({r['t']['char'] for r in L})), NG=str(n(0, '要確認')), MID=str(n(0, '前提の差')), OK=str(n(0, '合う')), NO=str(n(0, '相手なし')), MIS=str(n(2, '漏れ？') + n(2, '余り？')), MEMO=str(sum(bool(r['k']['検討メモ']) for r in L)), LINE=str(LINE), NEAR=str(NEAR),
+  v = dict(ROWS='\n'.join(out), N=str(len(L)), P=str(len({r['t']['char'] for r in L})), NG=str(n(0, '要確認')), MID=str(n(0, '前提の差')), OK=str(n(0, '合う')), NO=str(n(0, '相手なし')), MIS=str(n(2, '漏れ？') + n(2, '余り？')), MEMO=str(sum(bool(r['k']['検討メモ']) for r in L)), BIG=str(BIG), MID2=str(MID), DATA=json.dumps([HEADS, DATA], ensure_ascii=False, separators=(',', ':')), COND=''.join(f'<span class="g" data-n="{len(o)}"><em>{a}</em>' + ''.join(f'<button data-c="{i}" aria-pressed="{str(not i).lower()}">{b}</button>' for i, (b, _) in enumerate(o)) + '</span>' for a, o in COND), LINE=str(LINE), NEAR=str(NEAR),
            HEAD=''.join(f'<span>{SHORT.get(k, OP[k])}</span>' for k in SHOW))
   for k, x in v.items(): h = h.replace('{{' + k + '}}', x)
   assert '{{' not in h
