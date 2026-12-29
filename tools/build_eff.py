@@ -16,7 +16,7 @@ g = lambda v: '大' if v >= 60 else '中' if v >= 30 else '小' if v >= 5 else '
 BU = {r['キャラ'].strip(): r for r in csv.DictReader(open(SRC / 'builds.csv', encoding='utf-8-sig'))}
 UNSET = {n for n, r in BU.items() if r['有効OP'] == '会心率・会心ダメージ・攻撃力%' and not any(r[k].strip() for k in ('使えるセット', '砂', '杯', '冠', '確認済み'))}
 n0 = lambda r: r['キャラ'] in UNSET
-AUX = {'チャージ込み': 'チャージ', '西風武器': '西風武器', 'まとめ': 'チャージ＋会心率'}
+AUX = {'チャージ込み': 'チャージ', '西風武器': 'チャージ＋会心率', '会心率だけ': '会心率'}
 def base(r):
   if r['型'] not in AUX: return r
   L = [q for q in by[r['キャラ']] if q['型'] not in AUX]; o = set(r['有効OPの案'].split('・'))
@@ -31,7 +31,7 @@ def stem(r):
 def cell(x, r, now, new):
   """OP1つ分のます。緑＝今回足す、枠だけ＝いまのまま（外すOPは「いま」の行に赤で出す）、薄い数字＝入れない"""
   v = IMP[r['キャラ'], r['仕事'], r['型']][x]; on = x in r['有効OPの案'].split('・')
-  why = r['兼ねる仕事'].split('=')[1] if r['兼ねる仕事'].startswith(x + '=') else '西風用' if x == '会心率' and r['型'] in ('西風武器', 'まとめ') else '必要量まで' if x == ER and r['仕事'] != '本人の火力' else ''
+  why = r['兼ねる仕事'].split('=')[1] if r['兼ねる仕事'].startswith(x + '=') else '西風用' if x == '会心率' and r['型'] in ('西風武器', '会心率だけ') else '必要量まで' if x == ER and r['仕事'] != '本人の火力' else ''
   if on: return f'<td class="v"><i class="{"" if x in now or n0(r) else "p "}{"v0" if why else dict(大="v3", 中="v2").get(g(v), "v1")}" title="{SH[x]}：{why or f"{v}（{g(v)}）"}">{"○" if why else v}</i></td>'
   return f'<td class="v"><i class="n" title="{SH[x]}：入れない（{v}・{g(v)}）">{v}</i></td>' if v >= 5 else '<td class="v"></td>'
 def odd(L):
@@ -44,6 +44,14 @@ def odd(L):
   return '数字とのずれ：' + '・'.join(dict.fromkeys(o)) if o else ''
 by = {}
 for r in R: by.setdefault(r['キャラ'], []).append(r)
+# 支える子に、チャージを積まない型・会心率だけの型を置く理由（KQMのガイドの要旨。非公式の訳）
+SUPW = {
+ 'バーバラ': '元素爆発は最後の手段で、毎回使うものではないので、チャージは勧めない', '鍾離': '元素爆発は動作が長く火力も低いので、たいていは勧めない', '七七': '元素爆発を1周おきか、必要なときだけ使うなら、チャージは積まなくてよい',
+ 'スクロース': '多くの編成で元素爆発は要らない。使う編成でも、チャージはあると助かる程度', '珊瑚宮心海': '元素スキルだけ使う編成なら、チャージを気にしなくてよい', 'ゴロー': '1周の短い編成では元素爆発を1周おきにし、チャージの分を防御力に回す',
+ '綺良々': 'チャージを積まず、元素爆発を1周おきに使う形でもよい', 'ニィロウ': 'チャージを積む必要はない。元素爆発は飛ばすか、たまったときに使えばよい', 'レイラ': '元素爆発を毎回は使わない形にして、チャージの分をHP%に回せる',
+ 'シュヴルーズ': '元素爆発は毎回使わなくてよく、チャージは必須ではない', 'シグウィン': '元素爆発は、たいていの編成で使う価値が低い', 'シロネン': '元素爆発をたまったときだけ使うなら、チャージは要らない。その場合も西風武器は味方の助けになる',
+ 'イファ': '元素爆発が1周おきなら、チャージは積まなくてよい', 'ニコ': '元素爆発を使わないか1周おきなら、チャージは積まなくてよい', 'ヴォジャニーツァ': '水が主役の編成のほかでは、元素爆発は飛ばすか、たまったときに使うので、HPだけを積めばよい',
+ 'シトラリ': '西風秘典を持つなら、チャージを積まなくてよい', 'ジン': '西風剣を持つなら、必要なチャージはほとんど気にしなくてよい', '楓原万葉': '元素爆発が1周おきで西風剣を持つなら、チャージは積まなくてよい'}
 # 1人ずつ見てほしい子：私の案と理由
 NOTE = {
  'モナ': 'チャージを残します。天賦で、チャージの20%が水元素ダメージになるため。計算すると「中」でした。攻撃力%は抜けていたので足します。',
@@ -71,7 +79,7 @@ CHG = {
  '放浪者': '拡散の型は、「熟知だけ」をやめ、本人の火力も数えて計算し直しました。前に出て戦うので、自分の攻撃のダメージも小さくないためです。',
  '久岐忍': '超激化の型は、元素爆発のダメージがHPで決まるので（回復のほうは元素スキル）、HPを入れます。影響度は境目の30で、KQMの順番にもあります。攻撃力は「小」（22）なので入れません。',
  'アイノ': '月感電と開花のダメージを、計算に入れ忘れていました。月感電の型は熟知が「中」（39）、開花の型は熟知だけにします。バフは聖遺物で変わりません。',
- 'ラウマ': 'バッファーとして、熟知だけを見ます。ほかの支える子と同じで、チャージと西風用の会心率も入れた組にまとめます。本人の火力の型は外しました。',
+ 'ラウマ': 'バッファーとして、熟知だけを見ます。ほかの支える子と同じで、「＋チャージ」と「＋チャージ＋会心率」の型から選びます。本人の火力の型は外しました。',
  'キャンディス': '役割をバッファーに直しました（前は「回復・盾」）。HPが高いほど、味方の通常攻撃が強くなります。開花の型のHPも、バフのために残します。',
  '胡桃': '攻撃力%を足します。計算で「中」（46）で、KQMの順番の最後にもあります。',
  'アルベド': '攻撃力%は入れません。KQMが「元素爆発は撃つ価値がない」としているので、撃たない計算に直すと「小」（10）でした。',
@@ -98,13 +106,13 @@ CHG = {
 NOTE = {k: v for k, v in NOTE.items() if k not in CHG}
 G = [('chg', '今回、案を直した子', 'いただいた返事をもとに、役割・計算・型を見直して変わった子です。理由は「見る」にあります。'),
      ('note', '1人ずつ見てほしい子', '前に「要計算」としていた子です。計算や天賦で決めました。理由は「見る」にあります。'),
-     ('sup', '支える子：仕事に効くOPにする', '回復・シールド・バフが仕事なのに、会心や攻撃力の仮置きが残っていた子です。仕事に効くOPにチャージを足した1つの組で計算する案です。KQMが西風武器をすすめている子は、会心率も入れます（会心が出ると元素エネルギーがたまるため）。まとめる前の行は「気になる」にして、数字だけ残しています。元素爆発をあまり使わないバーバラ・鍾離・辛炎だけは、チャージなしの行も使います。'),
+     ('sup', '支える子：仕事に効くOPにする', '回復・シールド・バフが仕事なのに、会心や攻撃力の仮置きが残っていた子です。支える子も、アタッカーと同じように型を1つ選びます。基本は「＋チャージ」と、西風武器を持つ人の「＋チャージ＋会心率」の2つ。KQMがチャージを積まない組み方を認めている子には「チャージなし」と「＋会心率」も置きます（理由は「見る」）。会心率は、西風武器をすすめられている子だけです（会心が出ると元素エネルギーがたまるため）。'),
      ('hp', 'HPで伸びる子：HP%を入れる', '技のダメージがHPで伸びるのに、HP%が入っていなかった子です。'),
      ('df', '防御力で伸びる子：防御力%を入れる', '技のダメージが防御力で伸びるのに、防御力%が入っていなかった子です。攻撃力%も伸びる子は、両方入れます。'),
      ('em', '反応で戦う子：熟知を入れる', '蒸発・溶解・開花などが主な戦い方で、KQMが熟知をすすめている子です。'),
      ('at', '攻撃力まわりの直し', '攻撃力%が抜けていた子と、伸びの小さい攻撃力の固定値を外す子です。'),
      ('er', 'チャージを外す子', '行秋・香菱は、絶縁の旗印を付けても、チャージの火力への影響が「小」でした（上の北斗も同じです）。香菱には、反応で戦う組も足します。'),
-     ('add', '組が増える子（いまの組も残る）', 'いまの組はそのままで、別の戦い方の組を足します。珍しいほうを使うので、ランクが下がることはありません。'),
+     ('add', '組が増える子（いまの組も残る）', 'いまの組はそのままで、別の戦い方の組を足します。型は選べるので、いまの組を選べばランクは変わりません。'),
      ('same', '変わらない子', 'いまの表が、そのまま合っていた子です。')]
 CALC = json.loads((SRC / 'eff_calc.json').read_text(encoding='utf-8'))
 METHOD = {(q['キャラ'], q['仕事'], q['型']): q['出し方'] for q in csv.DictReader((SRC / 'impact_all.csv').open(encoding='utf-8'))}
@@ -144,7 +152,7 @@ rows, cnt, info = {k: [] for k, _, _ in G}, {}, []
 for n, L in by.items():
   k = group(n, L); cnt[k] = cnt.get(k, 0) + 1; now = L[0]['いまの有効OP'].split('・'); new = {x for r in L for x in r['有効OPの案'].split('・')}
   sl = L[0]['ガイド']; a = f'<a href="https://keqingmains.com/q/{sl}-quickguide/" target="_blank" rel="noopener">KQMのガイド</a>' if sl else 'KQMのガイドはありません'
-  Z = list(zip(L, DAYS[n])); ro = [r['役割'] for r in L]; Z.sort(key=lambda z: (ro.index(z[0]['役割']), z[0]['型'] != 'まとめ'))      # 同じ役割の型を隣どうしに。まとめの行を先に
+  Z = list(zip(L, DAYS[n])); ro = [r['役割'] for r in L]; Z.sort(key=lambda z: (ro.index(z[0]['役割']), z[0]['扱い'] != ''))      # 同じ役割の型を隣どうしに。型として出さない行は後ろに
   if n not in UNSET:
     fx = [SH[x] for x in now if x not in OPS]
     rows[k].append(f'<tr class="h now"><th scope="row">{face(n)}<span class="nm">{e(n)}</span><small>いまの設定</small></th><td class="ro">いま</td><td class="ty">{"確認ずみ" if BU[n]["確認済み"].strip() else "装備からの推測"}{"・" + "・".join(fx) if fx else ""}</td><td class="mo"></td>' +
@@ -157,7 +165,7 @@ for n, L in by.items():
                    f'<td class="d">{f"<b>{tier(d[1])}</b>{d[1]}日" if n in UNSET else "変わらず <b>" + tier(d[1]) + "</b>" if same else f"<b>{tier(d[0])}</b>{d[0]} → <b>{tier(d[1])}</b>{d[1]}日"}</td><td><button class="s" aria-label="{e(key(r))}の計算と理由">見る</button></td>'
                    f'<td><button class="k" aria-pressed="false">OK</button></td><td><button class="q1" aria-pressed="false" aria-label="気になる"><span>気になる</span></button></td><td class="me"><input aria-label="{e(key(r))}のメモ" placeholder="メモ"></td></tr>')
     why = NOTE.get(n) or CHG.get(n)
-    info.append(f'<template data-k="{e(key(r))}"><p><b>型と計算のもと</b>{e(label(r))}／{e(stem(r))}</p>' + (f'<p><b>理由</b>{e(why)}</p>' if why else '') + (f'<p>{e(od)}</p>' if od else '') + calc(r) +
+    info.append(f'<template data-k="{e(key(r))}"><p><b>型と計算のもと</b>{e(label(r))}／{e(stem(r))}</p>' + (f'<p><b>理由</b>{e(why)}</p>' if why else '') + (f'<p><b>KQMがチャージについて書いていること</b>{e(SUPW[n])}</p>' if n in SUPW and r['仕事'] != '本人の火力' or n == 'ゴロー' else '') + (f'<p>{e(od)}</p>' if od else '') + calc(r) +
                 f'<p><b>KQMの順番</b>{e(q) or "―"}（{a}）</p><p><b>いまの有効OP</b>{"設定なし" if n in UNSET else e("・".join(SH[x] for x in now))}</p><p><b>希少ランクの見積もり</b>{"" if n in UNSET else f"いまの表 {tier(d[0])}（{d[0]}日） → "}この案 {tier(d[1])}（{d[1]}日）</p></template>')
 P = '''<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>有効OPの見比べ表</title><style>
 :root{color-scheme:dark;--g:#e9d39a;--l:#262b3d;--m:#a2a7ba;--h:42px}*{box-sizing:border-box}body{margin:0;background:#0b0d17;color:#ece7da;font:14px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}main{max-width:1300px;margin:auto;padding:20px 16px 110px}
@@ -178,12 +186,12 @@ dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overfl
 @media(max-width:759px){:root{--h:50px}main{padding:16px 8px 110px}col.c2,col.c3,.ro,.ty,.h2,.h3,tbody img,tbody .nf{display:none}col.c1{width:auto}col.c4{width:26px}col.c6{width:34px}col.c7{width:34px}col.c8{width:34px}td,tbody th,thead th{padding:0 2px}thead th{font-size:9.5px}.v{padding:0}tbody th{font-size:12px;line-height:1.35}tbody th .nm,tbody th small{display:block;overflow:hidden;text-overflow:ellipsis}tbody th small{color:var(--m);font-weight:400;font-size:10.5px}tr:not(.h) .nm{visibility:visible;font-weight:400;color:var(--m)}i{min-width:24px;font-size:11.5px}td button{height:38px;font-size:11px}.q1 span{font-size:0}.q1 span:before{content:"？";font-size:14px}.q1.m span:after{content:"✎";font-size:11px}}
 </style><main><h1>有効OPの見比べ表（__N__人・__T__型）</h1><p class="lead">1つの型が1行です。よければ「OK」、引っかかれば「気になる」を押して、メモに理由を書けます。もう一度押すと取り消せます。印とメモはこの表に残ります。こちらから見てほしい行は、はじめから「気になる」とメモを付けてあります。その案でよければ「OK」を押してください。まだアプリにはつないでいません。</p>
 <p class="lead"><i class="v3">100</i> 有効OPに入れる　<i class="p v3">100</i> 今回足す　<i class="n">20</i> 入れない　<i class="v0">○</i> 入れるが数字にしない　<i class="fr">100</i> 取り下げる案（数字だけ残す）　／　「いま」の行：<i class="v0">●</i> いま有効　<i class="x">●</i> 今回外す</p>
-<details class="how"><summary>数字の見かた</summary><ul><li>数字は影響度です。サブOPを同じ回数だけ足したときの伸びで、いちばん伸びるOPが100です。60以上が「大」（金色）、30以上が「中」、5以上が「小」です。5より小さいものは空けています。</li><li>30以上のOPを入れます。30より小さいものは、例外なく入れません。</li><li>数字は、いろいろな武器と味方の組み合わせの真ん中です。26人は1人ずつ組んだ式、ほかは天賦の倍率から組んだ概算です。</li><li>火力の役は本人のダメージ、ほかの役は仕事の値（回復量・シールド・バフ）に効くOPを数えます。</li><li>「○」は、支える子のチャージ（必要量まで）、西風用の会心率、火力の型に足した回復用・バフ用などのHPです。</li><li>「型」は主な攻撃か仕事、「計算のもと」はその値を決めるステータスです。「反応」は、蒸発・超激化・開花などを式に入れていることを表します。</li><li>「いま」の行がない__U__人は、まだ設定していない子です。アプリは仮に「会心率・会心ダメ・攻撃力%」で計算しています。</li><li>型が2つ以上ある子は、全部の型で計算して、いちばん珍しいほうをランクに使います。</li><li>ランクの列は、秘境90日ぶんからその型に合わせて選んだ人の見積もりです（乱数で作った見本の、真ん中の値）。90日ぶんなので、<b>90日前後に出るのが正しい姿</b>です。逆に、外すOPを積んでいた人のランクは下がります。</li><li>KQMの順番は KeqingMains のガイドから写した非公式の訳です。チャージの必要量と固定値は省いています。</li></ul></details>__ROWS__</main>
+<details class="how"><summary>数字の見かた</summary><ul><li>数字は影響度です。サブOPを同じ回数だけ足したときの伸びで、いちばん伸びるOPが100です。60以上が「大」（金色）、30以上が「中」、5以上が「小」です。5より小さいものは空けています。</li><li>30以上のOPを入れます。30より小さいものは、例外なく入れません。</li><li>数字は、いろいろな武器と味方の組み合わせの真ん中です。26人は1人ずつ組んだ式、ほかは天賦の倍率から組んだ概算です。</li><li>火力の役は本人のダメージ、ほかの役は仕事の値（回復量・シールド・バフ）に効くOPを数えます。</li><li>「○」は、支える子のチャージ（必要量まで）、西風用の会心率、火力の型に足した回復用・バフ用などのHPです。</li><li>「型」は主な攻撃か仕事、「計算のもと」はその値を決めるステータスです。「反応」は、蒸発・超激化・開花などを式に入れていることを表します。</li><li>「いま」の行がない__U__人は、まだ設定していない子です。アプリは仮に「会心率・会心ダメ・攻撃力%」で計算しています。</li><li>アプリでは、使う人が型を1つ選びます。キャラ全体のランクも5部位のランクも、その型の有効OPだけで数えます。はじめの型は、いちばん珍しく出るものをアプリが入れておきます。</li><li>ランクの列は、秘境90日ぶんからその型に合わせて選んだ人の見積もりです（乱数で作った見本の、真ん中の値）。90日ぶんなので、<b>90日前後に出るのが正しい姿</b>です。逆に、外すOPを積んでいた人のランクは下がります。</li><li>KQMの順番は KeqingMains のガイドから写した非公式の訳です。チャージの必要量と固定値は省いています。</li></ul></details>__ROWS__</main>
 <footer><div><span id="c"></span><button id="cp">返事をコピー</button></div></footer><dialog aria-labelledby="dt"><div class="dh"><h2 id="dt"></h2><button id="dx">閉じる</button></div><div class="act"><button class="k" aria-pressed="false">OK</button><button class="q1" aria-pressed="false">気になる</button></div><textarea id="dm" aria-label="メモ" placeholder="気になることのメモ"></textarea><div id="db"></div></dialog>__INFO__
 <script>const KEY='eff-look3',Q=(s,r=document)=>[...r.querySelectorAll(s)],$=s=>document.querySelector(s),A=Q('tr[data-k]'),C=$('#c'),D=$('dialog'),DM=$('#dm'),ST={},rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(_){return {}}};
 /* 印は案の中身（data-s）といっしょに覚える。案が変わった型の印は戻さず、メモだけ残す。1つ前の表（子ごとの印）も引き継ぐ */
 const old=rd(KEY),pre=rd('eff-look2');let cur=null;
-A.forEach(a=>{const d=a.dataset,o=old[d.k],p=pre[d.n];const same=o&&o[1]===d.s,ini='ok' in d?'ok':d.m?'q':'',om=(o&&o[2]||'').replace(/(3行を1行にまとめる案：この行の有効OPは取り下げて「[^」]*」で計算する(（西風武器の型は残す）)?|KQMニッチ判定：.*（KQM）)(／前のメモ：)?/,'');ST[d.k]=same?{z:o[0],m:om}:{z:ini||(!o&&p&&p[1]===d.o&&p[0]||''),m:'ok' in d?'':d.m?d.m+(om&&om!==d.m?`／前のメモ：${om.replace(/^.*前のメモ：/,'')}`:''):om}});
+A.forEach(a=>{const d=a.dataset,o=old[d.k],p=pre[d.n];const mt=old[d.k.replace('西風武器］','まとめ］')];if(mt&&mt[0]&&d.k.endsWith('西風武器］')){ST[d.k]={z:mt[0],m:mt[2]||''};return}const same=o&&o[1]===d.s,ini='ok' in d?'ok':d.m?'q':'',om=(o&&o[2]||'').replace(/([23]行を1行にまとめる案：この行の有効OPは取り下げて、?[上下]?の?「[^」]*」で計算する(（西風武器の型は残す）)?|統合前の行。ただし.*残す案|KQMニッチ判定：.*（KQM）)(／前のメモ：)?/,'');ST[d.k]=same?{z:o[0],m:om}:{z:ini||(!o&&p&&p[1]===d.o&&p[0]||''),m:'ok' in d?'':d.m?d.m+(om&&om!==d.m?`／前のメモ：${om.replace(/^.*前のメモ：/,'')}`:''):om}});
 const au=k=>{const m=row(k).dataset.m;return !!m&&ST[k].m===m};const row=k=>A.find(a=>a.dataset.k===k),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(A.map(a=>[a.dataset.k,[ST[a.dataset.k].z,a.dataset.s,ST[a.dataset.k].m]]))))}catch(_){}},n=z=>A.filter(a=>ST[a.dataset.k].z===z).length;
 const paint=(r,t)=>{r.querySelector('.k').setAttribute('aria-pressed',t.z==='ok');const q=r.querySelector('.q1');q.setAttribute('aria-pressed',t.z==='q');q.classList.toggle('m',!!t.m)};
 const draw=()=>{A.forEach(a=>{const t=ST[a.dataset.k],i=a.querySelector('input');a.classList.toggle('ok',t.z==='ok');a.classList.toggle('q',t.z==='q');paint(a,t);if(i.value!==t.m)i.value=t.m;i.title=t.m});if(cur){paint(D,ST[cur]);if(DM.value!==ST[cur].m)DM.value=ST[cur].m}
