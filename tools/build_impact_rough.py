@@ -100,8 +100,52 @@ def measure(t, need):
     top = max(g.values()); out.append({k: 100 * x / top for k, x in g.items()})
   return out
 
+# ───── 検算：式を、言葉と数字で書き出す（見比べ表の「計算を見る」）。式をそのまま動かして書くので、計算と説明がずれない
+class Sym:
+  def __init__(s, v, w=None, n=None, p=9): s.v, s.w, s.n, s.p = v, w or num(v), n or num(v), p
+  def bi(s, o, f, sg, p, right=False):
+    o = o if isinstance(o, Sym) else Sym(o); a, b = (o, s) if right else (s, o)
+    if sg == '×' and '0' in (a.w, b.w): return Sym(0)
+    if sg in '×÷' and b.v == 1 and b.w == '1': return a
+    if sg == '×' and a.v == 1 and a.w == '1': return b
+    if sg in '＋－' and b.v == 0 and b.w == '0': return a
+    if sg == '＋' and a.v == 0 and a.w == '0': return b
+    if a.w == num(a.v) and b.w == num(b.v): return Sym(f(a.v, b.v))
+    q = lambda x, t, r: f'({t})' if x.p < p or r and x.p == p and sg in '－÷' else t
+    return Sym(f(a.v, b.v), f'{q(a, a.w, 0)} {sg} {q(b, b.w, 1)}', f'{q(a, a.n, 0)} {sg} {q(b, b.n, 1)}', p)
+  __add__ = lambda s, o: s.bi(o, lambda a, b: a + b, '＋', 1); __radd__ = lambda s, o: s.bi(o, lambda a, b: a + b, '＋', 1, True)
+  __sub__ = lambda s, o: s.bi(o, lambda a, b: a - b, '－', 1); __rsub__ = lambda s, o: s.bi(o, lambda a, b: a - b, '－', 1, True)
+  __mul__ = lambda s, o: s.bi(o, lambda a, b: a * b, '×', 2); __rmul__ = lambda s, o: s.bi(o, lambda a, b: a * b, '×', 2, True)
+  __truediv__ = lambda s, o: s.bi(o, lambda a, b: a / b, '÷', 2); __rtruediv__ = lambda s, o: s.bi(o, lambda a, b: a / b, '÷', 2, True)
+  __lt__ = lambda s, o: s.v < getattr(o, 'v', o); __gt__ = lambda s, o: s.v > getattr(o, 'v', o)
+  __le__ = lambda s, o: s.v <= getattr(o, 'v', o); __ge__ = lambda s, o: s.v >= getattr(o, 'v', o)
+def num(v): return f'{v:.0f}' if abs(v) >= 100 else f'{v:.3f}'.rstrip('0').rstrip('.') if abs(v) >= .01 or v == 0 else f'{v:.6f}'.rstrip('0').rstrip('.')
+WORD = dict(cr='会心率', cd='会心ダメージ', em='熟知', er='チャージ', ele='元素ダメージ', phys='物理ダメージ', atkp='攻撃力%', ba='基礎攻撃力')
+class SymS(D.S):
+  def __getattr__(s, k): v = s.get(k, 0); return v if isinstance(v, Sym) else Sym(v, WORD[k], num(v)) if k in WORD and (v or k not in ('ele', 'phys')) else v
+  atk = lambda s: Sym(D.S(s).atk(), '攻撃力', num(D.S(s).atk())); hp = lambda s: Sym(D.S(s).hp(), 'HP', num(D.S(s).hp())); defe = lambda s: Sym(D.S(s).defe(), '防御力', num(D.S(s).defe()))
+# 倍率が何を足したものか（分かっているものだけ）
+WHAT = {'久岐忍・超激化': '5＝元素スキル1.36＋草輪0.454×8回。2＝天賦で草輪に熟知の25%×8回。0.455＝元素爆発（HPの6.5%×7回）。1664から始まる分×5＝超激化が5回。KQMは超激化の編成について「本人の火力は元素爆発に大きく頼っている」と書いています。',
+  '久岐忍・超開花': '超開花のダメージだけを数えています。熟知だけで伸びます。',
+  'アイノ・月感電': '9.65＝元素スキル1.18＋3.4と、元素爆発の水弾0.362×14発。7＝天賦で水弾に熟知の50%×14発。後ろの項が月感電のダメージ（9114＝1447×1.8×7回の半分。2番目に強い人の分として半分）。月感電は防御力で減らないので、前の項を半分にしてそろえています。',
+  'ジン・サンファイア（拡散）': '7＝元素スキル5.26と元素爆発7.65など（合わせて14）の半分。後ろの項が炎の拡散12回ぶん（868×12回）。拡散は防御力で減らないので、前の項を半分にしてそろえています。',
+  'アルベド': '2.35＝元素スキル、19.2＝刹那の花2.4×8回。元素爆発は撃ちません。', 'シトラリ': '18.3と26.4は、霜落の嵐16回（攻撃力0.306・熟知0.9）と、氷晶の嵐（攻撃力9.68・熟知12）など。',
+  '藍硯': '16.5＝翦月輪1.73×2＋元素爆発4.34×3。29.4＝天賦で熟知の3.09倍×2＋7.74倍×3。', '北斗・超激化': '0.19は、稲妻（攻撃力の1.73倍）の3発に1発が超激化になる分です。',
+  'ナヒーダ': '1.86と3.72は、滅浄三業の倍率。', 'アルハイゼン': '3.3と4.84は、光幕の攻撃を中心にした1回ぶん。', 'ノエル': '0.72＝元素爆発で、防御力の72%が攻撃力に加わる分。',
+  '夜蘭': 'HPだけで伸びる技なので、倍率は1にまとめています。', 'レイラ': '4.4＝元素スキルの攻撃力ぶん、1.08＝元素爆発のHPぶん。', 'モナ・反応なし': '0.2 × チャージは天賦（チャージの20%が水元素ダメージになる）。', '胡桃': '0.063 × HP は、元素スキルで攻撃力に加わる分。'}
+def show(t, xs, mid):
+  """表の数字（真ん中の値）にいちばん近い武器と味方を1つ選んで、式と数字を書き出す"""
+  k = min(range(len(xs)), key=lambda i: sum(abs(xs[i][o] - mid[o][0]) for o in OPS)); return k
+def explain(t, need, z):
+  v, m, n = solve(t, need); g = t.get('f0', t['f']); raw = X.at(t, m, n, 1, {}, X.ALL[z]); s = SymS(X.conv(raw, t.get('cv'))); r = g(s)      # 武器の「熟知の◯%ぶん攻撃力」などは、先にステータスへ足す
+  f = g(D.S(s)); assert abs(r.v / f - 1) < 1e-9
+  calc = X.calc(r.n); assert abs(calc / f - 1) < .02, (t['char'], t['name'], r.n, calc, f)      # 書いた数字は丸めてあるので、2%まで許す
+  NM = {**X.OP, 'ele': '元素ダメージ', 'phys': '物理ダメージ'}; T = X.ALL[z]
+  up = []
+  for k in OPS: y = D.S(raw); y[k] = y.get(k, 0) + X.ADD * B.ROLL[k]; up.append(round(100 * (t['f'](y) / f - 1), 1))
+  return dict(w=r.w, n=r.n, v=round(f), arm=t['weapon'], m='・'.join(NM[x] for x in m), team='・'.join(f"{dict(atkp='攻撃力', fatk='攻撃力の実数', em='熟知', ele='元素ダメージ')[a]}+{f'{b:.0%}' if b < 1 else b}" for a, b in T.items()) or 'なし', up=up)
 T = types()
-def rough(i): return T[i]['key'], measure(T[i], 1.4)
+def rough(i): return T[i]['key'], measure(T[i], 1.4), i
 def exact(j): i, w = j; t = X.arm(D.T[i], w); return i, w, measure(t, B.need_er(t))
 
 def stat(xs):
@@ -112,19 +156,26 @@ def stat(xs):
 
 if __name__ == '__main__':
   with ProcessPoolExecutor() as ex:
-    a, b = {}, {}; I = [i for i, t in enumerate(D.T) if t['role'] != D.SUP]
+    a, b, SA, SB = {}, {}, {}, {}; I = [i for i, t in enumerate(D.T) if t['role'] != D.SUP]
     E = ex.map(exact, [(i, w) for i in I for w in X.arms(D.T[i])], chunksize=8); Q = ex.map(rough, range(len(T)), chunksize=8)
     far = 0; csv0 = {(r['キャラ'], r['型']): r for r in csv.DictReader((SRC / 'impact.csv').open(encoding='utf-8'))}
     for i, w, r in E:
       c = csv0[D.T[i]['char'], D.T[i]['name']]
       if r and w == D.T[i]['weapon']: far = max(far, *(abs(round(r[z][k]) - int(c[p + X.OP[k]])) for z, p in ((0, ''), (X.KQ, 'バフあり：')) for k in OPS))
+      u = dict(X.arm(D.T[i], w), f0=D.T[i]['f']); SA.setdefault((D.T[i]['char'], D.T[i]['name']), []).extend((u, B.need_er(u), z) for z in range(len(r or [])))
       a.setdefault((D.T[i]['char'], D.T[i]['name']), []).extend(r or [])
-    for k, r in Q: b.setdefault(k, []).extend(r or [])
+    for k, r, i in Q: b.setdefault(k, []).extend(r or []); SB.setdefault(k, []).extend((T[i], 1.4, z) for z in range(len(r or [])))
+  XP = {}
+  for d, sm, nm in ((a, SA, lambda k: '・'.join(k)), (b, SB, lambda k: k)):
+    for k, xs in d.items():
+      if not xs: continue
+      t, need, z = sm[k][show(None, xs, stat(xs))]; XP[nm(k)] = dict(explain(t, need, z), what=WHAT.get(nm(k), t['memo']))
   a, b = {k: stat(v) for k, v in a.items()}, {k: stat(v) for k, v in b.items()}
+  (SRC / 'eff_calc.json').write_text('{\n' + ',\n'.join(f'{json.dumps(k, ensure_ascii=False)}:{json.dumps(v, ensure_ascii=False)}' for k, v in XP.items()) + '\n}\n', encoding='utf-8', newline='\n')
   print('impact.csv とのずれ（最大）', far); rows, miss, same = [], [], {}
   for r in csv.DictReader((SRC / 'eff_draft.csv').open(encoding='utf-8')):
     n, ty, eff = r['キャラ'], r['型'], r['有効OPの案'].split('・'); sup = r['仕事'] != '本人の火力'; o, how = None, ''
-    if ty == 'チャージ込み' and sup: o, how = same.get((n, r['仕事'])) or same[n, ''], '前の行と同じ'      # 切らさないためのチャージは、強さの数字では測れない
+    if ty in ('チャージ込み', '西風武器') and sup: o, how = same.get((n, r['仕事'])) or same[n, ''], '前の行と同じ'      # 切らさないためのチャージは、強さの数字では測れない
     elif (n, ty) in a and not sup: o, how = a[n, ty], '式'
     elif not sup and [x for x in eff if x not in r['兼ねる仕事']] == [ONLY]: o, how = {k: (100,) * 3 if k == 'em' else (0,) * 3 for k in OPS}, '反応'
     elif sup and (k := f'{n}／{"バフ" if r["役割"] == "味方を強くする" else "回復"}') in b: o, how = b[k], '概算'
