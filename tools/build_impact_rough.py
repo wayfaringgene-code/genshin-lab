@@ -197,7 +197,7 @@ if __name__ == '__main__':
     elif (n, ty) in a and not sup: o, how = a[n, ty], '式'
     elif not sup and [x for x in eff if x not in r['兼ねる仕事']] == [ONLY]: o, how = {k: (100,) * 3 if k == 'em' else (0,) * 3 for k in OPS}, '反応'
     elif sup and (k := f'{n}／{"バフ" if r["役割"] == "味方を強くする" else "回復"}') in b: o, how = b[k], '概算'
-    elif sup: o, how = {k: (100,) * 3 if X.OP[k] in eff else (0,) * 3 for k in OPS}, 'これだけ'
+    elif sup: o, how = {k: (100,) * 3 if X.OP[k] in eff and k != 'er' else (0,) * 3 for k in OPS}, 'これだけ'
     elif (k := n + ('・' + ty if ty else '')) in b: o, how = b[k], '概算'
     else: miss.append((n, ty))
     same.setdefault((n, r['仕事'] if sup else ''), o)      # 支える仕事のOPがない子（ゴロー・アイノなど）は、本人の火力の行を使う
