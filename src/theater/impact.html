@@ -30,6 +30,10 @@ summary{list-style:none; cursor:pointer; padding:8px 10px} summary::-webkit-deta
 .c{text-align:center; height:34px; line-height:34px; border-radius:4px; font-variant-numeric:tabular-nums; background:rgba(214,170,72,calc(.04 + var(--v)*.62)); color:#fff}
 .c.z{background:none; color:#6b7387} .c.on{box-shadow:inset 0 -3px 0 #f6e2a8}
 .kq{padding-left:8px; font-size:12.5px; line-height:1.45} .kq em{display:none}
+.wn{color:#cbb98a!important} .wn.ch{color:#f0c65f!important; font-weight:700}
+.c small{font-size:10px; margin-left:3px; color:#e9dfc8}
+select{font:inherit; font-size:14px; color:var(--ink); background:#171a2c; border:1px solid var(--hair); border-radius:6px; padding:6px 10px; max-width:100%} label.n{display:block; margin:8px 0}
+.wt .cur th,.wt .cur td{color:#f6e2a8; font-weight:700}
 .jd{display:flex; gap:12px; padding-left:8px} .jd>span{flex:1; min-width:0} .jd em{display:none} .jd small{display:block; color:var(--ink2); font-size:11.5px; line-height:1.45}
 .t{display:inline-block; font-size:12px; line-height:1.5; padding:0 8px; border-radius:10px; border:1px solid currentColor}
 .ok{color:#8fcf9b} .mid{color:#9cc0f0} .ng{color:#ff9d86} .no{color:#8a93a6} .mis{color:#f0c65f}
@@ -49,28 +53,33 @@ dl{display:grid; grid-template-columns:auto 1fr; gap:2px 14px; margin:0 0 6px} d
 </head>
 <body><div class="wrap">
 <h1>サブOPの影響度</h1>
-<p class="lead">アタッカー{{P}}人・{{N}}型。お手本の装備（KQM標準）にサブOPを5回ぶん足して、火力の式がいちばん伸びるものを100とした。行を押すと、式と検算が出る。検討中の表で、カードやシアターの判定には使っていない。</p>
+<p class="lead">アタッカー{{P}}人・{{N}}型。お手本の装備（KQM標準）にサブOPを5回ぶん足して、火力の式がいちばん伸びるものを100とした。行を押すと、武器の切り替えと、式と検算が出る。検討中の表で、カードやシアターの判定には使っていない。</p>
 <div class="bar"><span class="g"><em>見せ方</em><button data-v="0" aria-pressed="true">数字</button><button data-v="1" aria-pressed="false">大中小</button></span><span class="cond">{{COND}}</span></div>
-<p class="n vn" hidden>大＝{{BIG}}以上、中＝{{MID2}}以上。味方のバフ24通りをまとめたもの。「中〜大」は、編成しだいで段が変わる。（小）は、式に入れていないが、KQMが挙げているもの。会心率と会心ダメージは、高いほうで1つにした。</p>
+<p class="n vn" hidden>KQMのおすすめ武器すべてと、味方のバフ24通りを当てて、いちばん多かった段（大＝{{BIG}}以上、中＝{{MID2}}以上）。下の%は、その段になった割合で、低いほど武器や編成しだい。（小）は、式に入れていないが、KQMが挙げているもの。会心率と会心ダメージは、高いほうで1つにした。</p>
 <div class="bar f"><span class="g"><em>しぼる</em><button data-s="" aria-pressed="true">すべて {{N}}</button><button data-s="ng" aria-pressed="false">式が要確認 {{NG}}</button><button data-s="mid" aria-pressed="false">前提の差 {{MID}}</button><button data-s="memo" aria-pressed="false">検討メモあり {{MEMO}}</button><button data-s="mis" aria-pressed="false">表の漏れ・余り {{MIS}}</button></span></div>
-<details class="key"><summary>印の見かた</summary><ul><li><span class="c on" style="--v:.9">90</span>下の線＝いまの有効OPの表にある</li><li><span class="c" style="--v:.9">90</span>表にない</li><li><span class="t ng">要確認</span> 味方のバフを足しても、KQMと合わない</li><li><span class="t mid">前提の差</span> 味方のバフを足すと、KQMと合う</li><li><span class="t mis">漏れ？</span> 影響度{{LINE}}以上なのに、有効OPの表にない</li><li>チャージは必要量から別に決めるので、見立てには入れない</li><li>見立ては、上の切り替えでは変わらない（バフなしと、攻撃力+800・熟知+200の2つで決めている）</li></ul></details>
+<details class="key"><summary>印の見かた</summary><ul><li><span class="c on" style="--v:.9">90</span>下の線＝いまの有効OPの表にある</li><li><span class="c" style="--v:.9">90</span>表にない</li><li><span class="t ng">要確認</span> 味方のバフを足しても、KQMと合わない</li><li><span class="t mid">前提の差</span> 味方のバフを足すと、KQMと合う</li><li><span class="t mis">漏れ？</span> 大中小で「中」以上なのに、有効OPの表にない</li><li>チャージは必要量から別に決めるので、見立てには入れない</li><li>見立ては、武器やバフの切り替えでは変わらない（KQMとの比べは基準の武器で、バフなしと、攻撃力+800・熟知+200の2つを見ている）</li></ul></details>
 <div class="hd"><span>キャラ・型</span>{{HEAD}}<span>KQMの優先順</span><span>見立て（左：式とKQM／右：式と有効OPの表）</span></div>
 {{ROWS}}
 </div>
 <script>
-const [HEADS,DATA]={{DATA}}, $=q=>[...document.querySelectorAll(q)], G=$('.cond .g'), rows=$('.r'), press=(L,b)=>L.forEach(x=>x.setAttribute('aria-pressed',x===b));
-let view=0; const sel=G.map(()=>0), wt={'大':.95,'中':.5,'小':.18,'（小）':.1};
-function draw(){
-  const at=sel.reduce((a,c,i)=>a*+G[i].dataset.n+c,0), nm=sel.map((c,i)=>c?G[i].querySelector('em').textContent+' '+G[i].querySelectorAll('button')[c].textContent:'').filter(Boolean).join('・')||'なし';
-  document.body.classList.toggle('v1',!!view); $('.vn')[0].hidden=!view;
-  rows.forEach((r,i)=>{ const H=HEADS[i], D=DATA[i][at];
-    r.querySelectorAll('.c').forEach(c=>{ const j=H.findIndex(h=>h[0]===c.dataset.o), x=j<0?0:D[j][4], g=c.dataset.g, t=view?g:x; c.textContent=t||'–'; c.classList.toggle('z',!t); c.style.setProperty('--v',view?g.split('〜').reduce((a,x,_,l)=>a+(wt[x]||0)/l.length,0):x/100); });
-    r.querySelector('.cn').textContent='味方のバフ：'+nm;
-    r.querySelector('.gr').innerHTML='<tr><th>5回ぶん足すと</th><th>サブOPなし</th><th>半分</th><th>お手本</th><th>平均</th><th>影響度</th></tr>'+H.map((h,j)=>[h,D[j]]).filter(q=>q[1][4]>=1).sort((a,b)=>b[1][4]-a[1][4]).map(([h,d])=>`<tr><th>${h[1]}<i>${h[2]}</i></th>${d.slice(0,4).map(v=>`<td>+${v}%</td>`).join('')}<td><b>${d[4]}</b></td></tr>`).join(''); });
-}
+const DATA={{DATA}}, $=q=>[...document.querySelectorAll(q)], G=$('.cond .g'), rows=$('.r'), press=(L,b)=>L.forEach(x=>x.setAttribute('aria-pressed',x===b));
+let view=0; const sel=G.map(()=>0), arm=rows.map(()=>0), wt={'大':.95,'中':.5,'小':.18,'（小）':.1}, tr=(L,t='td')=>'<tr>'+L.map((x,i)=>i?`<${t}>${x}</${t}>`:`<th>${x}</th>`).join('')+'</tr>';
+function row(i){ const r=rows[i], T=DATA[i], A=T.a[arm[i]], D=A.u[A.x[sel.reduce((a,c,j)=>a*+G[j].dataset.n+c,0)]], q=s=>r.querySelector(s);
+  r.querySelectorAll('.c').forEach(c=>{ const j=T.h.findIndex(h=>h[0]===c.dataset.o), x=j<0?0:D[j][4], g=c.dataset.g, t=view?g:x; c.innerHTML=(t||'–')+(view&&+c.dataset.p?`<small>${c.dataset.p}%</small>`:''); c.classList.toggle('z',!t); c.style.setProperty('--v',view?wt[g]||0:x/100); });
+  q('.wn').textContent=view?`武器${T.a.length}本`:A.w; q('.wn').classList.toggle('ch',!view&&!!arm[i]);
+  if(!r.open) return;
+  const nm=sel.map((c,j)=>c?G[j].querySelector('em').textContent+' '+G[j].querySelectorAll('button')[c].textContent:'').filter(Boolean).join('・')||'なし';
+  q('.nu').innerHTML=A.n+'<br>＝ <b>'+A.v+'</b>'; q('.ak').textContent=[A.a,A.c&&'武器の変換：'+A.c+(arm[i]?'（－は、式に入っている基準の武器の分を打ち消している）':'')].filter(Boolean).join('　'); const cv=A.r.some(x=>x[6]!=='―');
+  q('.br').innerHTML=tr(['','もとから','武器・突破・2セット','メインOP','サブOP','戦闘中だけ',...(cv?['武器の変換']:[]),'合計'],'th')+A.r.map(x=>tr([...x.slice(0,6),...(cv?[x[6]]:[]),`<b>${x[7]}</b>`])).join('');
+  q('.cn').textContent=`武器：${A.w}　メインOP：${A.m}　味方のバフ：${nm}`;
+  q('.gr').innerHTML=tr(['5回ぶん足すと','サブOPなし','半分','お手本','平均','影響度'],'th')+T.h.map((h,j)=>[h,D[j]]).filter(x=>x[1][4]>=1).sort((a,b)=>b[1][4]-a[1][4]).map(([h,d])=>tr([`${h[1]}<i>${h[2]}</i>`,...d.slice(0,4).map(v=>`+${v}%`),`<b>${d[4]}</b>`])).join('');
+  const K=T.h.map((h,j)=>j).filter(j=>T.h[j][0]!=='cd'&&T.a.some(a=>a.g[j]));
+  q('.wt').innerHTML=tr(['バフ24通りでいちばん多い段',...K.map(j=>T.h[j][0]==='cr'?'会心':T.h[j][1])],'th')+T.a.map((a,z)=>tr([a.w,...K.map(j=>a.g[j]||'–')]).replace('<tr>',z===arm[i]?'<tr class="cur">':'<tr>')).join(''); }
+const draw=()=>{ document.body.classList.toggle('v1',!!view); $('.vn')[0].hidden=!view; rows.forEach((_,i)=>row(i)); };
 G.forEach((g,i)=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ sel[i]=+b.dataset.c; press([...g.querySelectorAll('button')],b); draw(); }));
 $('[data-v]').forEach(b=>b.onclick=()=>{ view=+b.dataset.v; press($('[data-v]'),b); draw(); });
 $('[data-s]').forEach(b=>b.onclick=()=>{ press($('[data-s]'),b); const s=b.dataset.s; rows.forEach(r=>r.hidden=!!s&&r.dataset.f!==s&&r.dataset.e!==s&&!(s==='memo'&&'m' in r.dataset)); });
+rows.forEach((r,i)=>{ r.ontoggle=()=>row(i); const s=r.querySelector('select'); s.value='0'; s.onchange=()=>{ arm[i]=+s.value; row(i); }; });
 draw();
 </script>
 </body></html>
