@@ -16,6 +16,7 @@
 #   lab/index.html       聖遺物ラボ：キャラ（LAB_MODE='chars'）
 #   theater/check/       火力の%の検算（build_check.py。試作で神里綾華・スカーク・荒瀧一斗）
 #   theater/next/        新しい判定の確認用（src/theater/next.html の写し。期間限定）
+#   theater/impact/      サブOPの影響度の表の確認用（src/theater/impact_page.html の写し。期間限定）
 #   card/index.html      以前の /card/ からトップへの転送
 #   theater/index.html   幻想シアターの支度（build_theater.py。試作。どこからもリンクしていない）
 import os, re, shutil, subprocess, sys, tempfile
@@ -99,6 +100,11 @@ if os.path.exists(nxt):
         assert s.count(a) == 1, a
         s = s.replace(a, b)
     write(os.path.join(OUT, 'theater', 'next', 'index.html'), s)
+
+# サブOPの影響度の表の確認用（/theater/impact/、期間限定。どこからもリンクしない）。作業ブランチの tools/build_impact.py が作ったページの写しで、画像もリンクも使わないのでそのまま置く
+imp = os.path.join(SRC, 'theater', 'impact_page.html')
+if os.path.exists(imp):
+    write(os.path.join(OUT, 'theater', 'impact', 'index.html'), read(imp))
 
 # 以前の /card/ は、トップへ転送する（ブックマーク・共有済みのリンクのため）
 write(os.path.join(OUT, 'card', 'index.html'), '<!doctype html>\n<html lang="ja"><head><meta charset="utf-8"><title>命ノ星座カード</title>\n'

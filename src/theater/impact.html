@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>サブOPの影響度</title>
+<title>確認用：サブOPの影響度</title>
 <style>
 /* 見た目は幻想シアターの支度（src/theater/index.html）にそろえる。中身は tools/build_impact.py が入れる */
 :root{color-scheme:dark; --ink:#e6dfcf; --ink2:#a3aec2; --gold:#e9d39a; --hair:rgba(201,185,143,.18); --bg:#0a0c1a}
@@ -49,7 +49,7 @@ dl{display:grid; grid-template-columns:auto 1fr; gap:2px 14px; margin:0 0 6px} d
 </head>
 <body><div class="wrap">
 <h1>サブOPの影響度</h1>
-<p class="lead">アタッカー{{P}}人・{{N}}型。お手本の装備（KQM標準）にサブOPを5回ぶん足して、火力の式がいちばん伸びるものを100とした。行を押すと、式と検算が出る。</p>
+<p class="lead">アタッカー{{P}}人・{{N}}型。お手本の装備（KQM標準）にサブOPを5回ぶん足して、火力の式がいちばん伸びるものを100とした。行を押すと、式と検算が出る。検討中の表で、カードやシアターの判定には使っていない。</p>
 <div class="bar"><span class="g"><em>見せ方</em><button data-v="0" aria-pressed="true">数字</button><button data-v="1" aria-pressed="false">大中小</button></span><span class="cond">{{COND}}</span></div>
 <p class="n vn" hidden>大＝{{BIG}}以上、中＝{{MID2}}以上。味方のバフ24通りをまとめたもの。「中〜大」は、編成しだいで段が変わる。（小）は、式に入れていないが、KQMが挙げているもの。会心率と会心ダメージは、高いほうで1つにした。</p>
 <div class="bar f"><span class="g"><em>しぼる</em><button data-s="" aria-pressed="true">すべて {{N}}</button><button data-s="ng" aria-pressed="false">式が要確認 {{NG}}</button><button data-s="mid" aria-pressed="false">前提の差 {{MID}}</button><button data-s="memo" aria-pressed="false">検討メモあり {{MEMO}}</button><button data-s="mis" aria-pressed="false">表の漏れ・余り {{MIS}}</button></span></div>
