@@ -65,8 +65,9 @@ def rank_js():
               'function charMainKeys(', 'function ageOf(', 'const STYPES=', 'function scoreType(', 'function pieceScore(', 'function charStats(', 'function fmtMonths(', 'const BOX_P4=', 'const PLAN_CACHE=', 'const tailArr=', 'function boxTail(', 'function boxPlan('): grab(h)
     bonus = re.search(r'SET_BONUS2=(\{.*?\})', card.replace('\r', ''), re.S).group(1)
     tiers = re.search(r'karat:\{name:.*?tiers:(\[\[.*?\]\])\}', card).group(1)
-    return ("(()=>{ const LS=store.get('settings',null)||{}, S={p4:LS.p4||.2,runsPerDay:LS.runsPerDay||9,target:{}}, SET_BONUS2=" + dump(json.loads(bonus)) + ', TIERS=' + tiers + ";\n" + '\n'.join(out) +
-            "\nreturn { stats:charStats, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), tiers:TIERS, ROLL, MAINS, SET_BONUS2, model, box:boxPlan }; })()").replace('</', '<\\/')
+    # ★5+ はなくすと決めた（docs/HANDOFF_CARD_RANK.md）。本番のカードにはまだ残っているので、ここで外す
+    return ("(()=>{ const LS=store.get('settings',null)||{}, S={p4:LS.p4||.2,runsPerDay:LS.runsPerDay||9,target:{}}, SET_BONUS2=" + dump(json.loads(bonus)) + ', TIERS=' + tiers + ".filter(x=>x[1]!=='★5+');\n" + '\n'.join(out) +
+            "\nreturn { stats:charStats, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), tiers:TIERS, ROLL, MAINS, SET_BONUS2, model, box:boxPlan, est:p=>exactPiece(p)||estPiece(p.main,p.subs||[],p.lv) }; })()").replace('</', '<\\/')
 
 look = json.loads(rd(SRC, 'theater', 'look.json'))
 for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig')):
