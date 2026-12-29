@@ -381,7 +381,7 @@
         r = good.reduce((m, x) => String(x.value).length > String(m.value).length ? x : m, good[0]);
         issues.push(`${D.stat[r.key]} の値が読み方によって違う（${[...new Set(good.map(x => x.value))].join(' / ')}）`);
       }
-      if (!r) { if (s.alts.length < 2) retry.push(s.i); else issues.push(`サブステータスを読めず: ${first}`); continue; }
+      if (!r) { if (s.alts.length < 3) retry.push(s.i); else issues.push(`サブステータスを読めず: ${first}`); continue; }
       // 「1」を含む値は潰れやすいので、字間を広げた読み直しで確かめる
       if (s.alts.length < 2 && (!r.valid || /1/.test(String(r.value)) || r.repaired)) retry.push(s.i);
       if (pendingByColor) r.pending = true;
@@ -391,7 +391,7 @@
       if (r.nameDist > 0.5) issues.push(`サブステータス名が不確か: ${first}`);
       substats.push(r);
     }
-    if (!substats.length) return null;
+    if (!substats.length) return retry.length ? { art: null, issues, want, retry } : null;   // 1 行だけの★3で、その行の数字が読めなかったときも読み直す
     if (substats.length > 4) issues.push('サブステータスが5行以上');
     const keys = substats.map(s => s.key);
     if (new Set(keys).size !== keys.length) issues.push('サブステータスが重複');
@@ -436,14 +436,15 @@
       if (k !== 'title') texts[i] = await ocr(meta.lines[i].im, k === 'mainValue' ? 30 : H(k), k === 'mainValue' ? 4 : 0);
     }
     let p = parseArtifact(meta, texts);
-    for (let round = 0; p && round < 2 && (p.want.length || p.retry.length); round++) {
+    for (let round = 0; p && round < 4 && (p.want.length || p.retry.length); round++) {
       for (let i = 0; i < meta.lines.length; i++) {
         const k = meta.lines[i].kind;
         if (!p.want.includes(k)) continue;
         if (k === 'mainValue') texts[i] = [texts[i], await ocr(meta.lines[i].im, 48, 0), await ocr(meta.lines[i].im, 40, 8)];
         else texts[i] = await ocr(meta.lines[i].im, H(k), 0);
       }
-      for (const i of p.retry) texts[i] = [texts[i], await ocr(meta.lines[i].im, 44, 3)];
+      // 2 回目は字間を少し広げる。それでも数字が読めない行（「+11」は細くて落ちやすい）は、3 回目に大きく、字間も広く読む
+      for (const i of p.retry) texts[i] = Array.isArray(texts[i]) ? [...texts[i], await ocr(meta.lines[i].im, 60, 4)] : [texts[i], await ocr(meta.lines[i].im, 44, 3)];
       p = parseArtifact(meta, texts);
     }
     return p ? { art: p.art, issues: p.issues, texts } : { art: null, issues: [], texts };
