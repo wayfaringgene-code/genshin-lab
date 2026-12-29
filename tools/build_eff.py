@@ -56,8 +56,6 @@ NOTE = {
  'カーヴェ': '攻撃力%を足します。開花が多いほど熟知が強くなり、会心と攻撃力%は小〜大で揺れます。KQMが3つとも挙げているので、全部入れます。',
  'ガイア': '溶解の型にだけ熟知を足します。ほかの溶解する子と同じ扱いです。',
  '早柚': 'KQMが熟知と攻撃力%を同じ重さにしているので、両方入れます。',
- '鹿野院平蔵': '拡散の型は、熟知だけにします。拡散のダメージは熟知だけで伸びるためで、放浪者・リネットと同じ扱いです。',
- '放浪者': '拡散で戦う人のために、熟知だけの組を足します。いまの組も残ります。',
  'リネット': '拡散で戦う人のために、熟知だけの組を足します。いまの組も残ります。',
  '久岐忍': '超激化の型に会心を足します。いまの熟知だけの組も残ります。',
  'ニィロウ': '会心と攻撃力%を外して、HP%と熟知にします。HPが高いほど、味方の開花が強くなるためです。',
@@ -69,6 +67,8 @@ NOTE = {
  'Somnia': '資料がないので、いまの表のままにします。資料が出たら決め直します。'}
 # 2026-12-29 に役割と式を見直して、案が変わった子
 CHG = {
+ '鹿野院平蔵': '拡散の型は、「熟知だけ」をやめ、本人の火力も数えて計算し直しました。前に出て戦うので、自分の攻撃のダメージも小さくないためです。KQMの順番（熟知>攻撃力%>会心）とも合います。',
+ '放浪者': '拡散の型は、「熟知だけ」をやめ、本人の火力も数えて計算し直しました。前に出て戦うので、自分の攻撃のダメージも小さくないためです。',
  '久岐忍': '超激化の型は、元素爆発のダメージがHPで決まるので（回復のほうは元素スキル）、HPを入れます。影響度は境目の30で、KQMの順番にもあります。攻撃力は「小」（22）なので入れません。',
  'アイノ': '月感電と開花のダメージを、計算に入れ忘れていました。月感電の型は熟知が「中」（39）、開花の型は熟知だけにします。バフは聖遺物で変わりません。',
  'ラウマ': 'バッファーとして、熟知だけを見ます。ほかの支える子と同じで、チャージ込みと西風武器の組もあります。本人の火力の型は外しました。',
@@ -81,24 +81,24 @@ CHG = {
  'ヤフォダ': '本人の火力の型を外しました。KQMが「本人の火力は重要ではない」としています。',
  'プルーネ': '本人の火力の型を外しました。KQMが、会心の差は「ほとんどの場合わずか」としています。',
  'イルーガ': '本人の火力の型を外しました。KQMが「火力役としては使えない」としています。',
- '北斗': '超激化の型を足します。熟知は境目の28で、KQMの順番に「超激化なら」とあります。',
+ '北斗': '超激化の型は、熟知が28で「中」（30）に届かないので、有効OPから外しました。数字は残しています。KQMも「北斗では熟知の価値は低め」と書いています。',
  'チャスカ': '蒸発・溶解の型を足します。KQMの順番にある熟知は、この編成の話です。',
  'ジン': 'ベネットと組んで拡散で戦う「サンファイア」を足します。KQMでは熟知がいちばん上です。',
  '早柚': '拡散の型（熟知だけ）を足します。KQMが、攻撃力・会心で組むか、熟知だけで組むかの2通りとしています。',
  'ウェンティ': '拡散の型（熟知だけ）を足します。KQMが、場に出ないときの組み方に挙げています。',
- '藍硯': '拡散の型（熟知だけ）を足します。シールドの厚さは攻撃力で伸びます。',
+ '藍硯': '拡散の型は、「熟知だけ」をやめ、本人の火力も数えて計算し直しました。前に出て戦うので、自分の攻撃のダメージも小さくないためです。シールドの厚さは攻撃力で伸びます。',
  '雷電将軍': '超開花・過負荷の型（熟知だけ）を足します。',
  'イネファ': '超開花・過負荷の型（熟知だけ）を足します。',
  'リサ': '超開花・過負荷の型（熟知だけ）を足します。',
- '煙緋': '過負荷・烈開花の型（熟知だけ）を足します。',
+ '煙緋': '過負荷・烈開花の型は、「熟知だけ」をやめ、本人の火力も数えて計算し直しました。前に出て戦うので、自分の攻撃のダメージも小さくないためです。上の「重撃」の型と同じ有効OPになりました。',
  'オロルン': '過負荷の型（熟知だけ）を足します。',
- 'レザー': '過負荷や超開花で戦う型（熟知だけ）を足します。KQMは「実用は難しい」とも書いています。',
- 'バーバラ': '開花の型（熟知だけ）を足します。',
+ 'レザー': '過負荷・超開花の型は、「熟知だけ」をやめ、本人の火力も数えて計算し直しました。前に出て戦うので、自分の攻撃のダメージも小さくないためです。KQMにある超激化の型は、計算すると熟知が20で、いまの型と同じ有効OPになるので足していません。',
+ 'バーバラ': '回復は、元素爆発をあまり使わない子なので「回復」と「回復＋チャージ」の両方を残します。開花の型は、本人の火力も数えて計算し直しました。',
  'コレイ': '開花の型（熟知だけ）を足します。'}
 NOTE = {k: v for k, v in NOTE.items() if k not in CHG}
 G = [('chg', '今回、案を直した子', 'いただいた返事をもとに、役割・計算・型を見直して変わった子です。理由は「見る」にあります。'),
      ('note', '1人ずつ見てほしい子', '前に「要計算」としていた子です。計算や天賦で決めました。理由は「見る」にあります。'),
-     ('sup', '支える子：仕事に効くOPにする', '回復・シールド・バフが仕事なのに、会心や攻撃力の仮置きが残っていた子です。仕事に効くOPだけの組と、それにチャージを足した組の両方で計算して、珍しいほうを使います。会心は回復量・シールド・バフを増やさないので、この2つでは数えません。KQMが西風武器をすすめている子には、会心率も入れた「西風武器」の型を足しています（会心が出ると元素エネルギーがたまるため）。'),
+     ('sup', '支える子：仕事に効くOPにする', '回復・シールド・バフが仕事なのに、会心や攻撃力の仮置きが残っていた子です。仕事に効くOPにチャージを足した組で計算します。仕事に効くOPだけの組は外す案です（元素爆発をあまり使わないバーバラ・鍾離・辛炎だけは残します）。会心は回復量・シールド・バフを増やさないので、数えません。KQMが西風武器をすすめている子には、会心率も入れた「西風武器」の型を足しています（会心が出ると元素エネルギーがたまるため）。'),
      ('hp', 'HPで伸びる子：HP%を入れる', '技のダメージがHPで伸びるのに、HP%が入っていなかった子です。'),
      ('df', '防御力で伸びる子：防御力%を入れる', '技のダメージが防御力で伸びるのに、防御力%が入っていなかった子です。攻撃力%も伸びる子は、両方入れます。'),
      ('em', '反応で戦う子：熟知を入れる', '蒸発・溶解・開花などが主な戦い方で、KQMが熟知をすすめている子です。'),
@@ -121,7 +121,7 @@ def calc(r):
   return (f'<p><b>式</b>{e(c["w"])}</p><p><b>数字を入れると</b>{e(c["n"])} ＝ 約{c["v"]:,}</p>' + (f'<p><b>数字の意味</b>{e(c["what"])}</p>' if c['what'] else '') +
           f'<p><b>この例の装備と味方</b>{e(c["arm"])}／メインOP {e(c["m"])}／味方のバフ {e(c["team"])}</p><p><b>サブOPを5回ぶん足した伸び</b>{e(up)}</p><p>カッコは、いちばん伸びるOPを100にした数です。これは1つの例なので、いろいろな武器と味方の真ん中を取った表の数字とは、少しずれます。</p>')
 lab = lambda r: r['役割'] + ('・' + r['型'] if r['型'] else ''); key = lambda r: f"{r['キャラ']}［{lab(r)}］"
-sig = lambda r: hashlib.md5('|'.join(r[k] for k in ('役割', '型', '有効OPの案', '兼ねる仕事')).encode()).hexdigest()[:8]
+sig = lambda r: hashlib.md5('|'.join([r[k] for k in ('役割', '型', '有効OPの案', '兼ねる仕事')] + [x for x in (r['初期メモ'],) if x]).encode()).hexdigest()[:8]
 SIG = {n: hashlib.md5('/'.join('|'.join(r[k] for k in ('役割', '型', '有効OPの案', '兼ねる仕事')) for r in L).encode()).hexdigest()[:8] for n, L in by.items()}      # 1つ前の表（子ごとの印）を引き継ぐため
 assert len({key(r) for r in R}) == len(R) and not any(c in key(r)[:-1].replace('［', '', 1) for r in R for c in '、［］')
 OKF = SRC / 'eff_ok.json'; OK = json.loads(OKF.read_text(encoding='utf-8')) if OKF.exists() else {}
@@ -152,7 +152,7 @@ for n, L in by.items():
   for i, (r, d) in enumerate(Z, 0 if n in UNSET else 1):
     q = r['KQMの優先順']; q = '' if 'ガイド' in q or '資料' in q else q; ty = label(r); od = odd([r])
     same = abs(d[1] - d[0]) <= 5 or tier(d[0]) == tier(d[1]) and d[1] - d[0] < 15
-    rows[k].append(f'<tr class="{"" if i else "h"}" data-k="{e(key(r))}" data-n="{e(n)}" data-s="{sig(r)}" data-o="{SIG[n]}"{" data-ok" if OK.get(key(r)) == sig(r) else ""}><th scope="row">{face(n) if not i else '<span class="nf"></span>'}<span class="nm">{e(n)}</span><small>{e(ty)}</small></th>'
+    rows[k].append(f'<tr class="{"" if i else "h"}{" w" if r["扱い"] else ""}"{f' data-m="{e(r["初期メモ"])}"' if r["初期メモ"] else ""} data-k="{e(key(r))}" data-n="{e(n)}" data-s="{sig(r)}" data-o="{SIG[n]}"{" data-ok" if OK.get(key(r)) == sig(r) else ""}><th scope="row">{face(n) if not i else '<span class="nf"></span>'}<span class="nm">{e(n)}</span><small>{e(ty)}</small></th>'
                    f'<td class="ro">{r["役割"]}</td><td class="ty" title="{e(ty)}">{e(ty)}</td><td class="mo">{e(stem(r))}</td>' + ''.join(cell(x, r, now, new) for x in OPS) +
                    f'<td class="d">{f"<b>{tier(d[1])}</b>{d[1]}日" if n in UNSET else "変わらず <b>" + tier(d[1]) + "</b>" if same else f"<b>{tier(d[0])}</b>{d[0]} → <b>{tier(d[1])}</b>{d[1]}日"}</td><td><button class="s" aria-label="{e(key(r))}の計算と理由">見る</button></td>'
                    f'<td><button class="k" aria-pressed="false">OK</button></td><td><button class="q1" aria-pressed="false" aria-label="気になる"><span>気になる</span></button></td><td class="me"><input aria-label="{e(key(r))}のメモ" placeholder="メモ"></td></tr>')
@@ -166,27 +166,27 @@ summary{cursor:pointer;padding:14px 0;font-weight:700;font-size:16px}.how summar
 table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px}thead th{position:sticky;top:0;z-index:1;background:#141828;color:var(--m);font-size:11px;line-height:1.25;font-weight:400;height:36px;padding:0 4px;border-bottom:1px solid #333a55}thead th:nth-child(-n+4){text-align:left}
 td,tbody th{height:var(--h);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;text-align:center}tbody th{text-align:left;font-weight:600;font-size:14px}tr.h>*{border-top:1px solid #2b3148}tr:not(.h)>*{border-top:1px solid #151927}.ro,.ty,.mo{text-align:left}.ro,.mo{color:var(--m);font-size:12px}tbody th small{display:none}tr:not(.h) .nm{visibility:hidden}
 tbody tr:hover>*{background:#12162a}img,.nf{display:inline-block;width:30px;height:30px;border-radius:50%;vertical-align:middle;margin-right:8px}
-col.c1{width:158px}col.c2{width:98px}col.c3{width:206px}col.cm{width:130px}.mo{font-size:11px!important}col.c4{width:42px}col.c5{width:104px}col.c6{width:52px}col.c7{width:48px}col.c8{width:72px}tr.now>*{background:#111626}tr.now td{color:var(--m)}
+col.c1{width:158px}col.c2{width:98px}col.c3{width:206px}col.cm{width:130px}.mo{font-size:11px!important}col.c4{width:42px}col.c5{width:104px}col.c6{width:52px}col.c7{width:48px}col.c8{width:72px}i.fr{background:none;box-shadow:inset 0 0 0 1px #3a415c}tr.now>*{background:#111626}tr.now td{color:var(--m)}
 i{font-style:normal;display:inline-block;min-width:34px;height:26px;line-height:26px;border-radius:4px;background:#262c42;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}.v{padding:0}i.v3{color:#ffd873}i.v2{color:#e3e6f2}i.v1,i.v0{color:#b9bfd2}i.p{background:#1f5239}i.n{background:none;color:#6f768f;font-weight:400}i.x{background:none;color:#e59a8f;box-shadow:inset 0 0 0 1px #6b3a35;font-weight:400}
 .d{font-size:12px;color:var(--m)}.d b{color:var(--g);font-size:14px;margin-right:2px}
 button,input,textarea{font:inherit;color:#d9d5c8;background:#151827;border:1px solid #333a55;border-radius:6px}button{font-size:12px;cursor:pointer;white-space:nowrap}td button{width:100%;height:32px;padding:0}.s{color:#9cc4ff}.me input{width:100%;height:32px;padding:0 8px;font-size:13px}.k[aria-pressed=true]{background:#1f5239;border-color:#5fae87;color:#c5f5d9}.q1[aria-pressed=true]{background:#5a2f26;border-color:#c77b68;color:#ffd9cd}button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--g);outline-offset:1px}
-tr.ok .nm,tr.ok img,tr.ok .ro,tr.ok .ty,tr.ok .mo,tr.ok .v,tr.ok .d,tr.ok small{opacity:.45}tr.q>*{background:#1d1518}.all{margin:12px 0 20px;padding:9px 14px}
+tr.ok .nm,tr.ok img,tr.ok .ro,tr.ok .ty,tr.ok .mo,tr.ok .v,tr.ok .d,tr.ok small{opacity:.45}tr.q>*{background:#1d1518}tr.w .v i{background:none;box-shadow:inset 0 0 0 1px #3a415c;opacity:.7}.all{margin:12px 0 20px;padding:9px 14px}
 footer{position:fixed;inset:auto 0 0;z-index:2;background:#10131f;border-top:1px solid #333a55;padding:10px 16px}footer>div{max-width:1268px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:space-between}#cp{background:var(--g);color:#1b1608;border-color:var(--g);font-weight:700;font-size:13px;padding:10px 14px}footer textarea{width:100%;height:90px;margin-top:8px;font-size:13px}
 dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;background:#121626;color:inherit;border:1px solid #3a4260;border-radius:10px;padding:0 20px 20px}dialog::backdrop{background:#05070dbb}.dh{position:sticky;top:0;background:#121626;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px}.dh h2{font-size:16px;margin:0}.dh button{padding:8px 14px}dialog p{overflow-wrap:anywhere;line-height:1.7}dialog p b{display:block;color:var(--m);font-weight:400;font-size:12px}
 .act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.act button{height:40px;font-size:13px}#dm{width:100%;height:64px;padding:8px;margin-bottom:12px;font-size:16px}
 @media(max-width:1059px){col.cm,.mo,.h4{display:none}}@media(max-width:1279px){col.c5,.d,.hd,col.c9,.me,.hm{display:none}col.c1{width:146px}col.c2{width:98px}.ro{font-size:11px}col.c3{width:auto}col.c4{width:40px}.q1.m span:after{content:" ✎"}}
 @media(max-width:759px){:root{--h:50px}main{padding:16px 8px 110px}col.c2,col.c3,.ro,.ty,.h2,.h3,tbody img,tbody .nf{display:none}col.c1{width:auto}col.c4{width:26px}col.c6{width:34px}col.c7{width:34px}col.c8{width:34px}td,tbody th,thead th{padding:0 2px}thead th{font-size:9.5px}.v{padding:0}tbody th{font-size:12px;line-height:1.35}tbody th .nm,tbody th small{display:block;overflow:hidden;text-overflow:ellipsis}tbody th small{color:var(--m);font-weight:400;font-size:10.5px}tr:not(.h) .nm{visibility:visible;font-weight:400;color:var(--m)}i{min-width:24px;font-size:11.5px}td button{height:38px;font-size:11px}.q1 span{font-size:0}.q1 span:before{content:"？";font-size:14px}.q1.m span:after{content:"✎";font-size:11px}}
-</style><main><h1>有効OPの見比べ表（__N__人・__T__型）</h1><p class="lead">1つの型が1行です。よければ「OK」、引っかかれば「気になる」を押して、メモに理由を書けます。もう一度押すと取り消せます。印とメモはこの表に残ります。まだアプリにはつないでいません。</p>
-<p class="lead"><i class="v3">100</i> 有効OPに入れる　<i class="p v3">100</i> 今回足す　<i class="n">20</i> 入れない　<i class="v0">○</i> 入れるが数字にしない　／　「いま」の行：<i class="v0">●</i> いま有効　<i class="x">●</i> 今回外す</p>
+</style><main><h1>有効OPの見比べ表（__N__人・__T__型）</h1><p class="lead">1つの型が1行です。よければ「OK」、引っかかれば「気になる」を押して、メモに理由を書けます。もう一度押すと取り消せます。印とメモはこの表に残ります。こちらから見てほしい行は、はじめから「気になる」とメモを付けてあります。その案でよければ「OK」を押してください。まだアプリにはつないでいません。</p>
+<p class="lead"><i class="v3">100</i> 有効OPに入れる　<i class="p v3">100</i> 今回足す　<i class="n">20</i> 入れない　<i class="v0">○</i> 入れるが数字にしない　<i class="fr">100</i> 取り下げる案（数字だけ残す）　／　「いま」の行：<i class="v0">●</i> いま有効　<i class="x">●</i> 今回外す</p>
 <details class="how"><summary>数字の見かた</summary><ul><li>数字は影響度です。サブOPを同じ回数だけ足したときの伸びで、いちばん伸びるOPが100です。60以上が「大」（金色）、30以上が「中」、5以上が「小」です。5より小さいものは空けています。</li><li>30以上のOPを入れます。25〜35の境目だけは、KQMの順番に載っていれば入れ、載っていなければ外しています。</li><li>数字は、いろいろな武器と味方の組み合わせの真ん中です。26人は1人ずつ組んだ式、ほかは天賦の倍率から組んだ概算です。</li><li>火力の役は本人のダメージ、ほかの役は仕事の値（回復量・シールド・バフ）に効くOPを数えます。</li><li>「○」は、支える子のチャージ（必要量まで）、西風用の会心率、火力の型に足した回復用・バフ用などのHPです。</li><li>「型」は主な攻撃か仕事、「計算のもと」はその値を決めるステータスです。「反応」は、蒸発・超激化・開花などを式に入れていることを表します。</li><li>「いま」の行がない__U__人は、まだ設定していない子です。アプリは仮に「会心率・会心ダメ・攻撃力%」で計算しています。</li><li>型が2つ以上ある子は、全部の型で計算して、いちばん珍しいほうをランクに使います。</li><li>ランクの列は、秘境90日ぶんからその型に合わせて選んだ人の見積もりです（乱数で作った見本の、真ん中の値）。90日ぶんなので、<b>90日前後に出るのが正しい姿</b>です。逆に、外すOPを積んでいた人のランクは下がります。</li><li>KQMの順番は KeqingMains のガイドから写した非公式の訳です。チャージの必要量と固定値は省いています。</li></ul></details>__ROWS__</main>
 <footer><div><span id="c"></span><button id="cp">返事をコピー</button></div></footer><dialog aria-labelledby="dt"><div class="dh"><h2 id="dt"></h2><button id="dx">閉じる</button></div><div class="act"><button class="k" aria-pressed="false">OK</button><button class="q1" aria-pressed="false">気になる</button></div><textarea id="dm" aria-label="メモ" placeholder="気になることのメモ"></textarea><div id="db"></div></dialog>__INFO__
 <script>const KEY='eff-look3',Q=(s,r=document)=>[...r.querySelectorAll(s)],$=s=>document.querySelector(s),A=Q('tr[data-k]'),C=$('#c'),D=$('dialog'),DM=$('#dm'),ST={},rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(_){return {}}};
 /* 印は案の中身（data-s）といっしょに覚える。案が変わった型の印は戻さず、メモだけ残す。1つ前の表（子ごとの印）も引き継ぐ */
 const old=rd(KEY),pre=rd('eff-look2');let cur=null;
-A.forEach(a=>{const d=a.dataset,o=old[d.k],p=pre[d.n];ST[d.k]={z:o?(o[1]===d.s?o[0]:''):p&&p[1]===d.o&&p[0]?p[0]:'ok' in d?'ok':'',m:o&&o[2]||''}});
+A.forEach(a=>{const d=a.dataset,o=old[d.k],p=pre[d.n];const same=o&&o[1]===d.s,ini='ok' in d?'ok':d.m?'q':'',om=o&&o[2]||'';ST[d.k]=same?{z:o[0],m:om}:{z:ini||(!o&&p&&p[1]===d.o&&p[0]||''),m:'ok' in d?'':d.m?d.m+(om&&om!==d.m?`／前のメモ：${om.replace(/^.*前のメモ：/,'')}`:''):om}});
 const row=k=>A.find(a=>a.dataset.k===k),save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(A.map(a=>[a.dataset.k,[ST[a.dataset.k].z,a.dataset.s,ST[a.dataset.k].m]]))))}catch(_){}},n=z=>A.filter(a=>ST[a.dataset.k].z===z).length;
 const paint=(r,t)=>{r.querySelector('.k').setAttribute('aria-pressed',t.z==='ok');const q=r.querySelector('.q1');q.setAttribute('aria-pressed',t.z==='q');q.classList.toggle('m',!!t.m)};
-const draw=()=>{A.forEach(a=>{const t=ST[a.dataset.k],i=a.querySelector('input');a.classList.toggle('ok',t.z==='ok');a.classList.toggle('q',t.z==='q');paint(a,t);if(i.value!==t.m)i.value=t.m});if(cur){paint(D,ST[cur]);if(DM.value!==ST[cur].m)DM.value=ST[cur].m}
+const draw=()=>{A.forEach(a=>{const t=ST[a.dataset.k],i=a.querySelector('input');a.classList.toggle('ok',t.z==='ok');a.classList.toggle('q',t.z==='q');paint(a,t);if(i.value!==t.m)i.value=t.m;i.title=t.m});if(cur){paint(D,ST[cur]);if(DM.value!==ST[cur].m)DM.value=ST[cur].m}
  Q('details.g').forEach(d=>{const L=Q('tr[data-k]',d).map(a=>ST[a.dataset.k].z),q=L.filter(z=>z==='q').length,m=L.filter(z=>!z).length;d.querySelector('em').textContent=(m?`まだ ${m}`:'確認ずみ')+(q?`・気になる ${q}`:'');d.querySelector('.all').hidden=!m});
  C.textContent=`OK ${n('ok')}・気になる ${n('q')}・まだ ${n('')}`;save()};
 const set=(k,z)=>{ST[k].z=ST[k].z===z?'':z;draw()},memo=(k,v)=>{ST[k].m=v.replace(/\\s*\\n\\s*/g,' ');if(v&&ST[k].z!=='q')ST[k].z='q';draw()};
