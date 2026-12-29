@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # 有効OPの下書き（src/eff_draft.csv。全キャラ×役割・型）を、似た変更ごとにまとめた見比べ表にする。まだどのアプリにもつないでいない（docs/EFF_ALL.md）
-#   使い方：python3 tools/build_eff.py <出力先.html>。ランクの動きは src/eff_days.json（node tools/make_eff_days.mjs で作り直す）
-import base64, csv, html, json, sys
+#   使い方：python3 tools/build_eff.py <出力先.html> [--ok 名前・名前…]。--ok は持ち主がOKした子を src/eff_ok.json に記録する（案が変わると、その子は自動で「まだ」に戻る）。
+#   ランクの動きは src/eff_days.json（node tools/make_eff_days.mjs で作り直す）
+import base64, csv, hashlib, html, json, sys
 from pathlib import Path
 SRC = Path(__file__).resolve().parent.parent / 'src'
 R = list(csv.DictReader(open(SRC / 'eff_draft.csv', encoding='utf-8'))); e = html.escape; ER = '元素チャージ効率'
@@ -55,9 +56,9 @@ NOTE = {
  'Somnia': '資料がないので、いまの表のままにします。資料が出たら決め直します。'}
 # 2026-12-29 に役割と式を見直して、案が変わった子
 CHG = {
- '久岐忍': '超激化の型は、元素爆発がHPで伸びる分を計算に入れ忘れていました。入れ直すと、攻撃力は「小」（22）なので入れません。HPは境目の30で、KQMの順番にもあるので入れます。',
+ '久岐忍': '超激化の型は、元素爆発のダメージがHPで決まるので（回復のほうは元素スキル）、HPを入れます。影響度は境目の30で、KQMの順番にもあります。攻撃力は「小」（22）なので入れません。',
  'アイノ': '月感電と開花のダメージを、計算に入れ忘れていました。月感電の型は熟知が「中」（39）、開花の型は熟知だけにします。バフは聖遺物で変わりません。',
- 'ラウマ': 'バッファーとして、熟知だけを見ます。本人の火力の型は外しました。',
+ 'ラウマ': 'バッファーとして、熟知だけを見ます。ほかの支える子と同じで、チャージ込みの組もあります。本人の火力の型は外しました。',
  'キャンディス': '役割をバッファーに直しました（前は「回復・盾」）。HPが高いほど、味方の通常攻撃が強くなります。開花の型のHPも、バフのために残します。',
  '胡桃': '攻撃力%を足します。計算で「中」（46）で、KQMの順番の最後にもあります。',
  'アルベド': '攻撃力%は入れません。KQMが「元素爆発は撃つ価値がない」としているので、撃たない計算に直すと「小」（10）でした。',
@@ -84,7 +85,7 @@ CHG = {
 NOTE = {k: v for k, v in NOTE.items() if k not in CHG}
 G = [('chg', '今回、案を直した子', 'いただいた返事をもとに、役割・計算・型を見直して変わった子です。名前の下が、その理由です。'),
      ('note', '1人ずつ見てほしい子', '前に「要計算」としていた子です。計算や天賦で決めました。名前の下が、その理由です。'),
-     ('sup', '支える子：会心をやめて、仕事のOPにする', '回復・シールド・バフが仕事なのに、会心や攻撃力の仮置きが残っていた子です。仕事に効くOPだけの組と、それにチャージを足した組の両方で計算して、珍しいほうを使います。'),
+     ('sup', '支える子：仕事に効くOPにする', '回復・シールド・バフが仕事なのに、会心や攻撃力の仮置きが残っていた子です。仕事に効くOPだけの組と、それにチャージを足した組の両方で計算して、珍しいほうを使います。会心は回復量・シールド・バフを増やさないので、ふだんは数えません。ただし西風武器を持っているときは、会心率も数えます（会心が出ると元素エネルギーがたまるため）。'),
      ('hp', 'HPで伸びる子：HP%を入れる', '技のダメージがHPで伸びるのに、HP%が入っていなかった子です。'),
      ('df', '防御力で伸びる子：防御力%を入れる', '技のダメージが防御力で伸びるのに、防御力%が入っていなかった子です。攻撃力%も伸びる子は、両方入れます。'),
      ('em', '反応で戦う子：熟知を入れる', '蒸発・溶解・開花などが主な戦い方で、KQMが熟知をすすめている子です。'),
@@ -92,6 +93,17 @@ G = [('chg', '今回、案を直した子', 'いただいた返事をもとに�
      ('er', 'チャージを外す子', '行秋・香菱は、絶縁の旗印を付けても、チャージの火力への影響が「小」でした（上の北斗も同じです）。香菱には、反応で戦う組も足します。'),
      ('add', '組が増える子（いまの組も残る）', 'いまの組はそのままで、別の戦い方の組を足します。珍しいほうを使うので、ランクが下がることはありません。'),
      ('same', '変わらない子', 'いまの表が、そのまま合っていた子です。')]
+# KQMが優先順に「西風武器なら会心率」を挙げている子（2026-12-29にガイドから抜き出し）
+FAV = set('レザー 鍾離 七七 ディオナ スクロース トーマ 綺良々 申鶴 雲菫 コレイ ドリー キャンディス ヨォーヨ ディシア ミカ 白朮 シャルロット シロネン イアンサ イファ ダリア アイノ プルーネ アリョーシャ'.split())
+def fav(n, L):
+  if all('会心率' in r['有効OPの案'] for r in L): return ''
+  return '<div class="f">西風武器を持っているとき <i class="p">会心率</i>' + ('KQMも順番に挙げています' if n in FAV else '') + '</div>'
+SIG = {n: hashlib.md5('/'.join('|'.join(r[k] for k in ('役割', '型', '有効OPの案', '兼ねる仕事')) for r in L).encode()).hexdigest()[:8] for n, L in by.items()}
+OKF = SRC / 'eff_ok.json'; OK = json.loads(OKF.read_text(encoding='utf-8')) if OKF.exists() else {}
+if '--ok' in sys.argv:
+  new_ok = [x for x in sys.argv[sys.argv.index('--ok') + 1].split('・') if x]; lost = [x for x in new_ok if x not in by]
+  if lost: sys.exit('表にない名前：' + '・'.join(lost))
+  OK.update({x: SIG[x] for x in new_ok}); OKF.write_text('{\n' + ',\n'.join(f'{json.dumps(k, ensure_ascii=False)}:"{v}"' for k, v in OK.items()) + '\n}\n', encoding='utf-8', newline='\n')
 def who(z):
   ro = '・'.join(dict.fromkeys(a for a, _ in z)); ty = '／'.join(dict.fromkeys(b for _, b in z if b))
   return f'<u>{ro}</u>' + (f'<q>{e(ty)}</q>' if ty else '')
@@ -118,9 +130,9 @@ for n, L in by.items():
           f'</span><span class="d">{"変わらず " + tier(d[1]) if abs(d[1] - d[0]) <= 5 or tier(d[0]) == tier(d[1]) and d[1] - d[0] < 15 else f"<b>{tier(d[0])}</b> {d[0]}日 → <b>{tier(d[1])}</b> {d[1]}日"}</span></div>' + rest(r))
   sl = L[0]['ガイド']; a = f'<a href="https://keqingmains.com/q/{sl}-quickguide/" target="_blank" rel="noopener">KQM</a>' if sl else '<span class="ng">ガイドなし</span>'
   q = '／'.join(dict.fromkeys(r['KQMの優先順'] for r in L if r['KQMの優先順'] and 'ガイド' not in r['KQMの優先順'] and '資料' not in r['KQMの優先順']))
-  rows[k].append(f'<article data-n="{e(n)}">{face(n)}<div class="b"><h3>{e(n)}</h3>' + (f'<p class="w">{e(NOTE[n])}</p>' if n in NOTE else f'<p class="w">{e(CHG[n])}</p>' if n in CHG else '') + (f'<p class="w">{e(odd(L))}</p>' if odd(L) else '') +
-                 ('' if k == 'same' else f'<div class="t now"><span class="n">いま</span><span class="o">' + ''.join(f'<i class="{"" if x in new else "x"}">{SH[x]}</i>' for x in now) + '</span></div>') + t +
-                 f'<p class="q">{a}{" の順番：" + e(q) if q else ""}</p></div><button aria-pressed="false">気になる</button></article>')
+  rows[k].append(f'<article data-n="{e(n)}" data-s="{SIG[n]}"{" data-ok" if OK.get(n) == SIG[n] else ""}>{face(n)}<div class="b"><h3>{e(n)}</h3>' + (f'<p class="w">{e(NOTE[n])}</p>' if n in NOTE else f'<p class="w">{e(CHG[n])}</p>' if n in CHG else '') + (f'<p class="w">{e(odd(L))}</p>' if odd(L) else '') +
+                 ('' if k == 'same' else f'<div class="t now"><span class="n">いま</span><span class="o">' + ''.join(f'<i class="{"" if x in new else "x"}">{SH[x]}</i>' for x in now) + '</span></div>') + t + fav(n, L) +
+                 f'<p class="q">{a}{" の順番：" + e(q) if q else ""}</p></div><div class="bt"><button class="k" aria-pressed="false">OK</button><button class="q1" aria-pressed="false">気になる</button></div></article>')
 P = '''<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>有効OPの見比べ表</title><style>
 :root{color-scheme:dark;--g:#e9d39a;--l:#262b3d;--m:#a2a7ba}*{box-sizing:border-box}body{margin:0;background:#0b0d17;color:#ece7da;font:15px/1.65 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}main{max-width:820px;margin:auto;padding:20px 16px 110px}
 h1{font-size:22px;margin:0 0 8px}p{margin:0 0 8px}.lead{color:var(--m);font-size:14px}ul{margin:0 0 14px;padding-left:1.2em;color:var(--m);font-size:14px}
@@ -133,12 +145,20 @@ footer{position:fixed;inset:auto 0 0;background:#10131f;border-top:1px solid #33
 @media(max-width:560px){.t{grid-template-columns:1fr auto}.t .o{grid-column:1/-1;grid-row:2}.now{grid-template-columns:44px 1fr}.now .o{grid-column:2;grid-row:1}article{grid-template-columns:40px 1fr auto;gap:0 10px}article>img,.nf{width:40px;height:40px}.n{line-height:22px}.d{line-height:22px}}
 i b{font-size:15px;margin-left:6px;font-weight:700}i s{font-size:11px;text-decoration:none;margin-left:3px;opacity:.75}.v3 b{color:#ffd873}.v2 b{color:#dfe3f2}.v1 b{color:#8f95ab}
 .r{font-size:12px;color:#8187a0;margin:0 0 4px 160px}.r span{margin-right:8px}.r i{background:none;border:0;padding:0;margin:0 12px 0 0;color:#a2a7ba;font-size:12px}.r i b{font-size:13px;margin-left:4px}@media(max-width:560px){.r{margin-left:0}}
-u{text-decoration:none;color:#ece7da;border:1px solid #3a415c;border-radius:4px;padding:1px 6px;margin-right:6px;white-space:nowrap}q{quotes:none;display:inline-block}</style><main><h1>有効OPの見比べ表（__N__人）</h1><p class="lead">似た変更ごとにまとめました。まとまりごとに見て、引っかかる子だけ「気になる」を押してください。下のボタンで、返事の文をコピーできます。まだアプリにはつないでいません。</p>
-<ul><li>枠の文字が役割です（アタッカー＝場に出て戦う、サブアタッカー＝裏や短い出番で火力を出す、バッファー、ヒーラー、シールド）。火力の役は本人のダメージ、ほかの役は仕事の値に効くOPを数えます。</li><li>30以上のOPを入れます。25〜35の境目だけは、KQMの順番に載っていれば入れ、載っていなければ外しています。</li><li>OPの横の数字は、火力への影響度です。サブOPを同じ回数だけ足したときの伸びで、いちばん伸びるOPが100です。60以上が「大」、30以上が「中」、5以上が「小」です。</li><li>数字は、いろいろな武器と味方の組み合わせの真ん中です。武器と味方しだいで動きます（たとえば攻撃力の71は、57〜97の真ん中）。26人は1人ずつ組んだ式、ほかは天賦の倍率から組んだ概算です。</li><li>支える子の数字は、回復量・シールド・バフの伸びです。チャージは強さではなく「技を切らさないため」なので、数字を付けていません。</li><li><i class="p">足す</i><i class="x">外す</i>は、いまの表との違いです。組が2つ以上ある子は、全部で計算して、いちばん珍しいほうをランクに使います。</li><li>右の日数は、秘境90日ぶんから、その戦い方に合わせて選んだ人の見積もりです（乱数で作った見本の、真ん中の値）。90日ぶんなので、<b>90日前後に出るのが正しい姿</b>です（BとAの境目も90日なので、BかAかは気にしなくて大丈夫）。逆に、外すOPを積んでいた人のランクは下がります。</li><li>KQMの順番は KeqingMains のガイドから写した非公式の訳です。チャージの必要量・西風武器のための会心率・固定値は省いています。</li></ul>__ROWS__</main>
-<footer><div><span id="c">気になる子：0人</span><button id="cp">返事をコピー</button></div></footer>
-<script>const KEY='eff-look',sv=()=>{try{localStorage.setItem(KEY,on().join())}catch(e){}};const Q=s=>[...document.querySelectorAll(s)],on=()=>Q('article button[aria-pressed=true]').map(b=>b.closest('article').dataset.n);
-Q('article button').forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');sv();document.getElementById('c').textContent=`気になる子：${on().length}人`;Q('details.g').forEach(d=>{const k=d.querySelectorAll('button[aria-pressed=true]').length;d.querySelector('em').textContent=k?`気になる ${k}`:''})});
-const cp=document.getElementById('cp');cp.onclick=async()=>{const L=on(),t=L.length?`見比べ表：気になる子は ${L.join('・')}。ほかはOK。\\n気になる理由：`:'見比べ表：全部OK。';try{await navigator.clipboard.writeText(t);cp.textContent='コピーしました';setTimeout(()=>cp.textContent='返事をコピー',1800)}catch(_){let a=document.querySelector('textarea');if(!a){a=document.createElement('textarea');a.setAttribute('aria-label','返事の文');document.querySelector('footer').append(a)}a.value=t;a.select()}};
-try{(localStorage.getItem(KEY)||'').split(',').filter(Boolean).forEach(n=>{const x=Q('article').find(a=>a.dataset.n===n);if(x)x.querySelector('button').click()})}catch(e){}</script></html>'''
-body = '\n'.join(f'<details class="g"{" open" if k == "chg" else ""}><summary>{t}<small>{len(rows[k])}人</small><em></em></summary><p>{p}</p>{"".join(rows[k])}</details>' for k, t, p in G if rows[k])
+u{text-decoration:none;color:#ece7da;border:1px solid #3a415c;border-radius:4px;padding:1px 6px;margin-right:6px;white-space:nowrap}q{quotes:none;display:inline-block}.f{font-size:12px;color:var(--m);padding:3px 0}.bt{display:grid;gap:8px;align-content:start}button.k[aria-pressed=true]{background:#1f4d37;border-color:#5fae87;color:#c5f5d9}article.ok .b,article.ok>img{opacity:.5}.all{margin:4px 0 16px}</style><main><h1>有効OPの見比べ表（__N__人）</h1><p class="lead">似た変更ごとにまとめました。まとまりごとに見て、よければ「OK」、引っかかれば「気になる」を押してください。もう一度押すと取り消せます。まとまりの最後に「残りを全部OK」もあります。印はこの表に残ります。下のボタンで、返事の文をコピーできます。まだアプリにはつないでいません。</p>
+<ul><li>枠の文字が役割です（アタッカー＝場に出て戦う、サブアタッカー＝裏や短い出番で火力を出す、バッファー、ヒーラー、シールド）。火力の役は本人のダメージ、ほかの役は仕事の値に効くOPを数えます。</li><li>30以上のOPを入れます。25〜35の境目だけは、KQMの順番に載っていれば入れ、載っていなければ外しています。</li><li>OPの横の数字は、火力への影響度です。サブOPを同じ回数だけ足したときの伸びで、いちばん伸びるOPが100です。60以上が「大」、30以上が「中」、5以上が「小」です。</li><li>数字は、いろいろな武器と味方の組み合わせの真ん中です。武器と味方しだいで動きます（たとえば攻撃力の71は、57〜97の真ん中）。26人は1人ずつ組んだ式、ほかは天賦の倍率から組んだ概算です。</li><li>支える子の数字は、回復量・シールド・バフの伸びです。チャージは強さではなく「技を切らさないため」なので、数字を付けていません。</li><li><i class="p">足す</i><i class="x">外す</i>は、いまの表との違いです。組が2つ以上ある子は、全部で計算して、いちばん珍しいほうをランクに使います。</li><li>右の日数は、秘境90日ぶんから、その戦い方に合わせて選んだ人の見積もりです（乱数で作った見本の、真ん中の値）。90日ぶんなので、<b>90日前後に出るのが正しい姿</b>です（BとAの境目も90日なので、BかAかは気にしなくて大丈夫）。逆に、外すOPを積んでいた人のランクは下がります。</li><li>KQMの順番は KeqingMains のガイドから写した非公式の訳です。チャージの必要量と固定値は省いています。</li></ul>__ROWS__</main>
+<footer><div><span id="c"></span><button id="cp">返事をコピー</button></div></footer>
+<script>const KEY='eff-look2',Q=(s,r=document)=>[...r.querySelectorAll(s)],A=Q('article'),C=document.getElementById('c'),ST={};
+let old={};try{old=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){}
+/* 印は案の中身（data-s）といっしょに覚える。案が変わった子の印は戻さない */
+A.forEach(a=>{const o=old[a.dataset.n];ST[a.dataset.n]=o&&o[1]===a.dataset.s?o[0]:'ok' in a.dataset?'ok':''});
+const names=z=>A.filter(a=>ST[a.dataset.n]===z).map(a=>a.dataset.n);
+const draw=()=>{A.forEach(a=>{const z=ST[a.dataset.n];a.classList.toggle('ok',z==='ok');a.querySelector('.k').setAttribute('aria-pressed',z==='ok');a.querySelector('.q1').setAttribute('aria-pressed',z==='q')});
+ Q('details.g').forEach(d=>{const L=Q('article',d).map(a=>ST[a.dataset.n]),q=L.filter(z=>z==='q').length,m=L.filter(z=>!z).length;d.querySelector('em').textContent=(m?`まだ ${m}`:'確認ずみ')+(q?`・気になる ${q}`:'');d.querySelector('.all').hidden=!m});
+ C.textContent=`OK ${names('ok').length}・気になる ${names('q').length}・まだ ${names('').length}`;
+ try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(A.map(a=>[a.dataset.n,[ST[a.dataset.n],a.dataset.s]]))))}catch(_){}};
+A.forEach(a=>[['.k','ok'],['.q1','q']].forEach(([s,z])=>a.querySelector(s).onclick=()=>{const n=a.dataset.n;ST[n]=ST[n]===z?'':z;draw()}));
+Q('.all').forEach(b=>b.onclick=()=>{Q('article',b.closest('details')).forEach(a=>{ST[a.dataset.n]||='ok'});draw()});draw();
+const cp=document.getElementById('cp');cp.onclick=async()=>{const k=names('ok'),q=names('q'),m=names('').length,t=`見比べ表の返事\\nOK（${k.length}人）：${k.join('・')||'なし'}\\n気になる（${q.length}人）：${q.join('・')||'なし'}\\nまだ：${m}人`+(q.length?'\\n気になる理由：':'');try{await navigator.clipboard.writeText(t);cp.textContent='コピーしました';setTimeout(()=>cp.textContent='返事をコピー',1800)}catch(_){let a=document.querySelector('textarea');if(!a){a=document.createElement('textarea');a.setAttribute('aria-label','返事の文');document.querySelector('footer').append(a)}a.value=t;a.select()}};</script></html>'''
+body = '\n'.join(f'<details class="g"{" open" if k == "chg" else ""}><summary>{t}<small>{len(rows[k])}人</small><em></em></summary><p>{p}</p>{"".join(rows[k])}<button class="all">このまとまりの残りを全部OK</button></details>' for k, t, p in G if rows[k])
 assert set(NOTE) <= set(by); Path(sys.argv[1]).write_text(P.replace('__ROWS__', body).replace('__N__', str(len(by))), encoding='utf-8', newline='\n'); print(sys.argv[1], {t: len(rows[k]) for k, t, _ in G})
