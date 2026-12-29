@@ -58,7 +58,7 @@ s = s.replace("store.get('cardVar','X3G')", "(CARD_APP?'SK':store.get('cardVar',
 rep("const tls=store.get('tlStyle','score')", "const tls=CARD_APP?'score':store.get('tlStyle','score')")
 
 # --- 描画のたびに、カードをカードのページへ移す（描画の前に前回のカードを外し、idの重複を防ぐ） ---
-rep("function renderChars(){\n  const rows=CHARS.map(c=>({c,st:charStats(c)}));", "function renderChars(){\n  if(CARD_APP&&$('cardHost')) $('cardHost').innerHTML='';\n  const rows=CHARS.map(c=>({c,st:charStats(c)}));")
+rep("function renderChars(){ useSync();\n  const rows=CHARS.map(c=>({c,st:charStats(c)}));", "function renderChars(){ useSync();\n  if(CARD_APP&&$('cardHost')) $('cardHost').innerHTML='';\n  const rows=CHARS.map(c=>({c,st:charStats(c)}));")
 rep("$('evCompare').value=''; showTab('eval'); }));\n}\n/* ---------- 目標から逆算", "$('evCompare').value=''; showTab('eval'); }));\n  if(CARD_APP) cardAfterRender();\n}\n/* ---------- 目標から逆算")
 
 # --- 立ち絵を端末に保存する（選んだとき・大きさ・位置を変えたとき） ---
@@ -73,7 +73,7 @@ rep("svg.addEventListener('dblclick',e=>{ CARD_POS[id]={dx:0,dy:0};",
 # --- セット欄を選ぶ形に（v2.2）：4セットはセット名、2セット＋2セットは2セット効果。値は UID と同じ形（「〇〇4」）か、効果（「攻撃力+18%＋攻撃力+18%」） ---
 rep('<label class="f" for="ceSet">狙いのセット（秘境）<input type="text" id="ceSet" value="${esc(c.set)}" placeholder="任意"></label>',
     '${CARD_APP?`<label class="f">セット${setPickHTML(c.set,\'id="ceSet"\')}</label>`:`<label class="f" for="ceSet">狙いのセット（秘境）<input type="text" id="ceSet" value="${esc(c.set)}" placeholder="任意"></label>`}')
-rep("  $('chEditor').innerHTML=h; editorRead(); editorPreview();", "  $('chEditor').innerHTML=h; if(CARD_APP) setPickBind($('chEditor')); editorRead(); editorPreview();")
+rep("$('chEditor').innerHTML=h; editorRead(); editorPreview();", "$('chEditor').innerHTML=h; if(CARD_APP) setPickBind($('chEditor')); editorRead(); editorPreview();")
 rep('      <label class="f" style="max-width:520px">スコアの型<select data-istype>', '      ${CARD_APP?`<label class="f" style="max-width:520px">セット${setPickHTML(g.set||\'\',\'data-iset\')}</label>`:\'\'}<label class="f" style="max-width:520px">スコアの型<select data-istype>')
 rep("  box.innerHTML=h;\n  box.querySelectorAll('[data-islot]')", "  box.innerHTML=h; if(CARD_APP) setPickBind(box);\n  box.querySelectorAll('[data-islot]')")
 rep("g.name=ge.querySelector('[data-iname]').value.trim(); g.stype=ge.querySelector('[data-istype]').value;", "g.name=ge.querySelector('[data-iname]').value.trim(); g.stype=ge.querySelector('[data-istype]').value; { const st=ge.querySelector('[data-iset]'); if(st) g.set=st.value; }")
@@ -377,7 +377,7 @@ function cardAppInit(){
     <div class="panel" style="margin-top:14px"><h2>保存した立ち絵</h2><p class="note" style="margin-bottom:8px">この端末（このブラウザ）にだけ保存されています。ほかの人には見えません。大きい画像は、長い辺1600pxに縮めて保存します（カードの見た目は変わりません）。</p><div id="cPortraits"></div></div>
     <div class="panel" style="margin-top:14px"><h2>カードの登場の演出</h2><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="cRevealOn">UIDで取り込んだあと、カードが机に落ちてくる演出を出す</label><p class="note" style="margin-top:6px">演出の途中で画面を押す（Enter・スペースでも）と次のカードへ進み、右上の「スキップ」で最後まで飛べます。</p></div>
     <div class="panel" style="margin-top:14px" id="cMoveHost"><h2>データの引っ越し</h2></div>
-    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.10。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
+    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.11。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
   const mh=$('cMoveHost'); [...(det||mv).childNodes].forEach(n=>mh.appendChild(n)); mv.remove();
   { const cb=$('cRevealOn'); cb.checked=!store.get('revealOff',0); cb.addEventListener('change',()=>store.set('revealOff',cb.checked?0:1)); }
   // ドラッグで取り込み（どのページでも）
@@ -587,6 +587,7 @@ function uidSave(uid,chars){ chars.forEach(uidEff); UID_SHOW={uid,date:today(),c
 function uidFind(id){ return UID_SHOW&&UID_SHOW.chars.find(c=>c.id===id)||null; }
 function uidSorted(){ const v=c=>{ const a=charStats(c).age||0; return isFinite(a)?a:1e15; }; return (UID_SHOW?UID_SHOW.chars:[]).slice().sort((a,b)=>v(b)-v(a)); }
 // 有効OPがどこかで直されたら（effPut から呼ばれる）、同じ「名前＋セット」のUIDのカードにも効かせる
+function useSyncMore(){ if(!UID_SHOW) return; let ch=false; for(const c of UID_SHOW.chars){ const e=usePick(c); if(e&&(c.effGuess||e.v.join()!==(c.eff||[]).join())){ uidEff(c); delete UID_THUMB[c.id]; ch=true; } } if(ch){ store.set('uidShow',UID_SHOW); if(CARD_PAGE==='home') uidRender(); } }
 function effPutMore(k,eff){ if(!UID_SHOW) return; let ch=false; for(const c of UID_SHOW.chars) if(effKeyOf(c)===k){ c.eff=eff.slice(); delete c.effGuess; delete UID_THUMB[c.id]; ch=true; } if(ch){ store.set('uidShow',UID_SHOW); if(CARD_PAGE==='home') uidRender(); } }
 /* ---- ホームの並び ---- */
 function uidRender(){ const box=$('homeShow'); if(!box) return; const cs=uidSorted(); if(!cs.length){ box.innerHTML=''; return; } const best=cs[0];
@@ -616,8 +617,8 @@ function uidDraw(){ if(!UV) return; const c=uidFind(UV.id); if(!c) return uidClo
   UV.ov.innerHTML=`<div class="uv-box"><div class="uv-h"><div><b>${esc(c.name||'')}</b>${sk?`<span class="note">${esc(sk)}</span>`:''}</div><button class="rv-x" type="button" data-ux aria-label="閉じる">×</button></div>
     <div class="uv-card">${rvUniq(cardSVG(c,st,'SK'))}</div>
     <div class="btns"><button class="btn primary" type="button" data-ush>共有</button><button class="btn" type="button" data-upng>PNGで保存</button><button class="btn" type="button" data-uwebp>WebP</button></div><p class="note" data-umsg2 aria-live="polite">${msgText}</p>
-    <div class="uv-sec"><h3>有効OP</h3><p class="note">${c.effGuess?'<b class="err">推定</b>：装備から見立てたものです。':''}同じ名前・同じセットのキャラ（キャラ一覧・ラボも）に、まとめて効きます。</p>
-      <div class="checks">${effOptsFor(c).map(s2=>`<label class="chk"><input type="checkbox" data-ue="${s2}" ${c.eff.includes(s2)?'checked':''}><span>${effChip(s2)}</span></label>`).join('')}</div>${c.effGuess?'<button class="btn" type="button" data-ueok style="margin-top:6px">これでよい</button>':''}</div>
+    <div class="uv-sec"><h3>有効OP</h3>${useList(c.name)?`${useHtml(c)}${useList(c.name).length>1?'<p class="note">使い方を変えると、希少ランクの数え方も変わります（キャラ一覧・シアターも同じ使い方になります）。</p>':''}</div>`:`<p class="note">${c.effGuess?'<b class="err">推定</b>：装備から見立てたものです。':''}同じ名前・同じセットのキャラ（キャラ一覧・ラボも）に、まとめて効きます。</p>
+      <div class="checks">${effOptsFor(c).map(s2=>`<label class="chk"><input type="checkbox" data-ue="${s2}" ${c.eff.includes(s2)?'checked':''}><span>${effChip(s2)}</span></label>`).join('')}</div>${c.effGuess?'<button class="btn" type="button" data-ueok style="margin-top:6px">これでよい</button>':''}</div>`}
     <div class="uv-sec"><h3>立ち絵</h3><div class="btns"><label class="btn" style="cursor:pointer">立ち絵を選ぶ<input type="file" accept="image/*" hidden data-uart></label>${CARD_IMG[id]?`<label class="row" style="gap:6px;font-size:12px;color:var(--muted)">大きさ<input type="range" min="60" max="170" step="5" value="${CARD_ZOOM[id]||100}" data-uzoom style="width:120px"></label>`:''}${own?'<button class="btn" type="button" data-uartdel>立ち絵を外す</button>':''}</div>
       <p class="note">${CARD_IMG[id]?'絵はドラッグで動かせます（ダブルクリックで元の位置）。':''}UIDのカードの立ち絵は、キャラ一覧のカードとは別に保存されます。</p></div></div>`;
   const q=k=>UV.ov.querySelector(k), msg=q('[data-umsg2]'), changed=()=>{ delete UID_THUMB[id]; };
@@ -625,6 +626,7 @@ function uidDraw(){ if(!UV) return; const c=uidFind(UV.id); if(!c) return uidClo
   q('[data-ush]').addEventListener('click',()=>cardShareWith(c,()=>uidBlob(c,'png'),msg));
   q('[data-upng]').addEventListener('click',()=>uidSaveOne(c,'png',msg)); q('[data-uwebp]').addEventListener('click',()=>uidSaveOne(c,'webp',msg));
   UV.ov.querySelectorAll('[data-ue]').forEach(el=>el.addEventListener('change',()=>{ const s2=el.dataset.ue; c.eff=el.checked?SUBS.filter(x=>x===s2||c.eff.includes(x)):c.eff.filter(x=>x!==s2); delete c.effGuess; effPut(c); saveChars(); changed(); store.set('uidShow',UID_SHOW); uidDraw(); }));
+  UV.ov.querySelectorAll('[data-use]').forEach(b=>b.addEventListener('click',()=>{ usePut(c.name,b.dataset.use); renderChars(); changed(); uidDraw(); }));
   { const ok=q('[data-ueok]'); if(ok) ok.addEventListener('click',()=>{ delete c.effGuess; effPut(c); store.set('uidShow',UID_SHOW); uidDraw(); }); }
   q('[data-uart]').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const rd=new FileReader(); rd.onload=async()=>{ const src=await portraitShrink(rd.result); CARD_IMG[id]=src; delete CARD_FIT[id]; delete CARD_POS[id]; delete CARD_ZOOM[id]; portraitSave(id); changed(); uidDraw(); }; rd.readAsDataURL(f); });
   { const z=q('[data-uzoom]'); if(z) z.addEventListener('change',()=>{ const src=CARD_IMG[id]; if(!src) return; CARD_ZOOM[id]=+z.value; portraitSave(id); fitCardArt(src,CARD_ZOOM[id]).then(u=>{ if(CARD_IMG[id]===src){ CARD_FIT[id]=u||''; changed(); uidDraw(); } }); }); }
@@ -1518,7 +1520,7 @@ _dj = open(os.path.join(_root, 'src', 'scanner', 'data.js'), encoding='utf-8').r
 _gd, _ = _json.JSONDecoder().raw_decode(_dj, _dj.index('{', _dj.index('GSCAN_DATA')))
 _gn = {'chars': {k: v for k, v in _gd['chars'].items()}, 'sets': {k: v['n'] for k, v in _gd['sets'].items()}}
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import csv as _csv, io as _io, check_builds as _cb
+import csv as _csv, io as _io, check_builds as _cb, eff_uses as _eu
 _rows = [(i + 2, r) for i, r in enumerate(_csv.DictReader(_io.StringIO(open(_cb.CSV, encoding='utf-8-sig').read())))]
 _ch, _st = _cb.load_data(); _errs = _cb.check(_rows, _ch, _st, False)
 assert not _errs, 'src/builds.csv に書き間違いがあります（python3 tools/check_builds.py）：\n' + '\n'.join(_errs)
@@ -1536,6 +1538,11 @@ s = s.replace('/*__ICONS__*/{}', _icons.strip())
 _rp = os.path.join(_root, 'src', 'icons', 'relic', 'relic.json'); _relics = open(_rp, encoding='utf-8').read() if os.path.exists(_rp) else '{}'; _json.loads(_relics)
 assert s.count('/*__RELICS__*/{}') == 1
 s = s.replace('/*__RELICS__*/{}', _relics.strip())  # 聖遺物のアイコン（セット名 → Enka のセットの番号）
+_uses = _eu.embed()  # 有効OPの使い方の表（src/eff_draft.csv）
+assert set(_uses) <= set(_builds), 'src/builds.csv にいない：' + '・'.join(set(_uses) - set(_builds))
+if set(_builds) - set(_uses): print('有効OPの表（src/eff_draft.csv）にいないので、builds.csv の有効OPを使う：' + '・'.join(set(_builds) - set(_uses)))
+assert s.count('/*__USES__*/{}') == 1
+s = s.replace('/*__USES__*/{}', _json.dumps(_uses, ensure_ascii=False))
 assert s.count('/*__GOOD_NAMES__*/{}') == 1 and s.count('/*__BUILDS__*/{}') == 1
 s = s.replace('/*__GOOD_NAMES__*/{}', _json.dumps(_gn, ensure_ascii=False)).replace('/*__BUILDS__*/{}', _json.dumps(_builds, ensure_ascii=False))
 # --- カードのデザインの見直し（試作・docs/ROADMAP.md の 2.9）：constellationCardSVG(c,st,'v2') ---

@@ -62,13 +62,13 @@ def rank_js():
         out.append('\n'.join(L[hit[0]:i]))
     for h in ('const SUBS=', 'const FLAT=', 'const WEIGHT=', 'const ROLL=', 'const ELEMS=', 'const SLOTS=', 'const MAINS=', 'const DROP5=', 'const TIER=', 'function conv(', 'const TCONV=', 'const binom=',
               'function kDist(', 'function rvDist(', 'const MODEL_CACHE=', 'function model(', 'const MATCH_CACHE=', 'function matches(', 'function setKeyOf(', 'function effKeyOf(', 'function estPiece(', 'function exactPiece(',
-              'function charMainKeys(', 'function ageOf(', 'const STYPES=', 'function scoreType(', 'function pieceScore(', 'function charStats(', 'function fmtMonths(', 'const BOX_P4=', 'const PLAN_CACHE=', 'const tailArr=', 'function boxTail(', 'function boxPlan('): grab(h)
+              'function charMainKeys(', 'function ageOf(', 'const STYPES=', 'function scoreType(', 'function pieceScore(', 'function charStats(', 'const USES=', 'const USE_GAP=', 'const useList=', 'function useAge(', 'function usePick(', 'function usePut(', 'const USE_JP=', 'const useOps=', 'const useBtns=', 'const useAuto=', 'function fmtMonths(', 'const BOX_P4=', 'const PLAN_CACHE=', 'const tailArr=', 'function boxTail(', 'function boxPlan('): grab(h)
     bonus = re.search(r'SET_BONUS2=(\{.*?\})', card.replace('\r', ''), re.S).group(1)
     tiers = re.search(r'karat:\{name:.*?tiers:(\[\[.*?\]\])\}', card).group(1)
     # ★5+ はなくすと決めた（docs/HANDOFF_CARD_RANK.md）。本番のカードにはまだ残っているので、ここで外す。
     # 呼び方は、武器やキャラの★と紛れないよう D・C・B・A・S にする（しきい日数と色はカードと同じ。カードはまだ★）
-    return ("(()=>{ const LS=store.get('settings',null)||{}, S={p4:LS.p4||.2,runsPerDay:LS.runsPerDay||9,target:{}}, SET_BONUS2=" + dump(json.loads(bonus)) + ', TIERS=' + tiers + ".filter(x=>x[1]!=='★5+').map((x,i)=>[x[0],'DCBAS'[i],x[2]]);\n" + '\n'.join(out) +
-            "\nreturn { stats:charStats, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), tiers:TIERS, ROLL, MAINS, SET_BONUS2, model, box:boxPlan, est:p=>exactPiece(p)||estPiece(p.main,p.subs||[],p.lv) }; })()").replace('</', '<\\/')
+    return ("(()=>{ const LS=store.get('settings',null)||{}, S={p4:LS.p4||.2,runsPerDay:LS.runsPerDay||9,target:Object.assign({sands:'ATK%',goblet:'DMG_炎',circlet:'CR,CD'},LS.target)}, SET_BONUS2=" + dump(json.loads(bonus)) + ', TIERS=' + tiers + ".filter(x=>x[1]!=='★5+').map((x,i)=>[x[0],'DCBAS'[i],x[2]]);\n" + '\n'.join(out) +
+            "\nreturn { stats:charStats, use:usePick, usePut, useOps, useBtns, useAuto, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), tiers:TIERS, ROLL, MAINS, SET_BONUS2, model, box:boxPlan, est:p=>exactPiece(p)||estPiece(p.main,p.subs||[],p.lv) }; })()").replace('</', '<\\/')
 
 look = json.loads(rd(SRC, 'theater', 'look.json'))
 for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig')):

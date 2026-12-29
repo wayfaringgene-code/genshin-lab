@@ -5,13 +5,13 @@
 import ast, base64, csv, html, json, re, sys
 from collections import Counter
 from pathlib import Path
+from eff_uses import BST, FIRE, group, ops
 SRC = Path(__file__).resolve().parent.parent / 'src'; e = html.escape
 rd = lambda f: list(csv.DictReader((SRC / f).open(encoding='utf-8'))); js = lambda f: json.loads((SRC / f).read_text(encoding='utf-8'))
 OPS = ['会心率', '会心ダメージ', '攻撃力%', 'HP%', '防御力%', '元素熟知', '元素チャージ効率']; SH = ['会心率', '会心ダメ', '攻撃力%', 'HP%', '防御力%', '熟知', 'チャージ']; CR, CD, EM, ER = OPS[0], OPS[1], OPS[5], OPS[6]
 ALL = rd('eff_draft.csv'); R = [r for r in ALL if not r['扱い']]; IMP = {(r['キャラ'], r['仕事'], r['型']): r for r in rd('impact_all.csv')}; CALC, NT, EL, ICON = js('eff_calc.json'), js('eff_notes.json'), js('theater/elements.json'), js('icons/icons.json')
 SUPW = ast.literal_eval('{' + re.search(r'^SUPW = \{(.*?)\}', (SRC.parent / 'tools' / 'build_eff.py').read_text(encoding='utf-8'), re.S | re.M)[1] + '}')
-FIRE, BST, AUX = '本人の火力', '元素爆発を切らさない', ('チャージ込み', '西風武器', '会心率だけ')
-ops = lambda r: r['有効OPの案'].split('・'); val = lambda r, o: [int(x) for x in (IMP[r['キャラ'], r['仕事'], r['型']][o] or '0/0/0').split('/')]; mid = lambda r, o: val(r, o)[0]
+val = lambda r, o: [int(x) for x in (IMP[r['キャラ'], r['仕事'], r['型']][o] or '0/0/0').split('/')]; mid = lambda r, o: val(r, o)[0]
 
 # ───── 決まりどおりか
 OPT = set(SUPW) - {'シトラリ', 'ジン', '楓原万葉'}; NOER = {'鍾離', 'ニィロウ', 'ディシア'}; NOFAV = {'バーバラ', '辛炎', 'ヴォジャニーツァ'}      # チャージを積まない形もある子（引いた3人は「西風武器を持つなら」の条件つき）／チャージが要らない子／KQMに西風武器のすすめがない子
@@ -27,17 +27,10 @@ def forms(n, job):
   w = {(0, 0), (0, 1)} if n in NOER else {(1, 0), (1, 1)} | ({(0, 0), (0, 1)} if n in OPT and job != BST else set())
   return {(bool(a), bool(b)) for a, b in w if not (b and n in NOFAV)}
 
-# ───── 使い方ごとにまとめる（支援は、チャージ・会心率のあり／なしを1つに）
-U = []
-for n in dict.fromkeys(r['キャラ'] for r in R):
-  L = [r for r in R if r['キャラ'] == n]; T = [dict(n=n, r=r, k=rule(r), t=r['ひとこと'] or r['型'], G=[r]) for r in L if r['仕事'] == FIRE]; g = {}
-  for r in L:
-    if r['仕事'] != FIRE: g.setdefault((r['仕事'], r['ひとこと'] if r['仕事'] == BST else ''), []).append(r)
-  for (job, h), G in g.items():
-    lab = h or next((r['型'] for r in G if r['型'] not in AUX), '') or next((r['ひとこと'] for r in G if r['ひとこと']), '') or next(r['ひとこと'] for r in ALL if r['キャラ'] == n and r['仕事'] == job and r['ひとこと'])
-    assert lab == 'シールド（4凸〜）' or (f := {(ER in ops(r), CR in ops(r)) for r in G}) == forms(n, job), (n, lab, f)
-    T.append(dict(n=n, r=G[0], k=rule(G[0]), t=lab, G=G))
-  U += T
+# ───── 使い方ごとにまとめる（まとめ方は tools/eff_uses.py。カード・シアターのボタンと同じ）
+U = [dict(u, k=rule(u['r'])) for u in group(ALL)]
+for u in U:
+  assert u['r']['仕事'] == FIRE or u['t'] == 'シールド（4凸〜）' or (f := {(ER in ops(r), CR in ops(r)) for r in u['G']}) == forms(u['n'], u['r']['仕事']), (u['n'], u['t'], f)
 side = lambda u: '火力' if u['k'] < 4 else '支援'; used = set()
 def notes(u):
   d = NT['note'].get(u['n'], {}); K = [k for k in ('*', side(u), u['t']) if k in d]; used.update((u['n'], k) for k in K); return ''.join(d[k] for k in K)

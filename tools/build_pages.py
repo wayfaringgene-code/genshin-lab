@@ -54,6 +54,10 @@ lab = read(os.path.join(SRC, 'lab.html'))
 SET_BONUS = read(os.path.join(TOOLS, 'set_bonus.json')); import json as _json; _json.loads(SET_BONUS)
 assert lab.count('/*__SET_BONUS__*/{}') == 1
 lab_built = lab.replace('/*__SET_BONUS__*/{}', SET_BONUS.strip())
+# 有効OPの使い方の表（tools/eff_uses.py が src/eff_draft.csv から作る）。カードは build_card.py が同じように埋め込む
+sys.path.insert(0, TOOLS); import eff_uses
+assert lab_built.count('/*__USES__*/{}') == 1
+lab_built = lab_built.replace('/*__USES__*/{}', _json.dumps(eff_uses.embed(), ensure_ascii=False))
 
 SITE = 'https://wayfaringgene-code.github.io/genshin-lab/'
 # 物差しの名前は build_card.py の RANK_NAME（1か所）から読む

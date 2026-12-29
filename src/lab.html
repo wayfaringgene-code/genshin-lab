@@ -41,13 +41,15 @@ p{margin:0}
 .sk-pulse{animation:skP 3.2s ease-in-out infinite}
 @keyframes skP{0%,100%{opacity:.35}50%{opacity:.85}}
 @media (prefers-reduced-motion:reduce){.sk-tw,.sk-pulse{animation:none}}
-.effpop{position:fixed; z-index:50; background:var(--panel); border:1px solid var(--gold); border-radius:8px; padding:10px 12px; box-shadow:0 8px 24px rgba(0,0,0,.45); font-size:13px}
+.effpop{position:fixed; z-index:50; background:#0e1424; border:1px solid var(--gold); border-radius:8px; padding:10px 12px; box-shadow:0 8px 24px rgba(0,0,0,.45); font-size:13px}
 .effrev{margin-top:10px; border:1px solid var(--line); border-radius:8px; padding:8px 12px; background:var(--panel2)}
 .effrev summary{cursor:pointer; font-weight:700}
 .effrev .tbl{margin-top:8px; max-height:560px; overflow:auto}
 .effrev td{vertical-align:middle}
 .effrev .checks{flex-wrap:nowrap; gap:4px}
 .effrev .chk span{padding:1px 8px; font-size:12px; white-space:nowrap}
+.usebox{text-align:left} .usebtns{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0} .usebtn{font:inherit; font-size:13px; line-height:1.4; min-height:36px; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--inset); color:var(--ink2); cursor:pointer; text-align:left}
+.usebtn small{opacity:.75; margin-right:6px; font-size:11px} .usebtn[aria-pressed=true]{background:var(--gold); border-color:var(--gold); color:#1a1208; font-weight:700}
 .chk{position:relative}
 .chk input{position:absolute; opacity:0; inset:0; cursor:pointer}
 .chk span{display:inline-block; border:1px solid var(--line); border-radius:999px; padding:2px 11px; font-size:13px; background:var(--inset); color:var(--ink2)}
@@ -1438,16 +1440,40 @@ function setKeyOf(set){ const parts=String(set||'').split('＋').map(x=>x.trim()
   const four=parts.map(x=>/^(.+?)4$/.exec(x)).find(Boolean); if(four) return four[1];
   return parts.map(x=>{ const m=/^(.+?)2$/.exec(x); return m?(SET_BONUS2[m[1]]||m[1]+'2'):x; }).sort().join('＋'); }
 function effKeyOf(c){ return String(c&&c.name||'').trim()+'｜'+setKeyOf(c&&c.set); }
-let EFF_MAP=store.get('effMap',{})||{};
-function effOf(c){ const m=EFF_MAP[effKeyOf(c)]; return m&&Array.isArray(m.eff)&&m.eff.length?m.eff.slice():null; }
-function effPut(c){ if(!c||!Array.isArray(c.eff)) return; const k=effKeyOf(c), eff=c.eff.slice(); EFF_MAP[k]={eff,at:Date.now()}; store.set('effMap',EFF_MAP);
+/* ---------- 使い方（docs/EFF_ALL.md）：有効OPの表（src/eff_draft.csv）にいるキャラは、表だけで決める ----------
+   USES＝{名前:[{t:使い方, s:支援なら1, v:[有効OPの組, …], ty:[シアターの式の型]}]}（組み立てのときに tools/eff_uses.py が埋め込む。v[0] はチャージ・会心率のいちばん少ない組）
+   選んだ使い方と、いまの数え方は effUse＝{名前:{t,v}} に1つだけ残す。ラボ・カード・シアターが同じものを読む（シアターは、下の関数をそのまま使う）
+   ・使い方は、まだ選んでいなければ、5部位の合計がいちばん珍しくなるもの。いちど決まったら、選び直すまで変えない
+   ・支援のチャージ・会心率を数えるかは、聖遺物だけから決める（珍しくなるほう）。武器は見ない。はっきり差がつく（USE_GAP倍）までは、前の数え方のまま
+   M を渡すと、端末には残さず M を読み書きする（見本・試しの計算） */
+const USES=/*__USES__*/{};
+const USE_GAP=1.5, USE_MEMO=new Map();
+const useList=n=>USES[String(n||'').trim()]||null;
+function useAge(P,v){ const k=v.join()+JSON.stringify(P); if(!USE_MEMO.has(k)){ if(USE_MEMO.size>5000) USE_MEMO.clear(); USE_MEMO.set(k,charStats({name:'',set:'',pieces:P,eff:v}).age||0); } return USE_MEMO.get(k); }
+function usePick(c,M){ const n=String(c&&c.name||'').trim(), L=useList(n); if(!L) return null; const keep=!M; if(keep) M=store.get('effUse',{})||{}; const m=M[n]||{}, P={};
+  for(const s of SLOTS){ const p=(c.pieces||{})[s]; if(p&&(p.subs||[]).length===4&&MAINS[s].some(x=>x[0]===p.main)) P[s]=p; }
+  const k=Object.keys(P).length, top=V=>V.reduce((a,v)=>useAge(P,v)>useAge(P,a)?v:a), u=L.find(x=>x.t===m.t)||(L.length>1&&k?L.reduce((a,x)=>useAge(P,top(x.v))>useAge(P,top(a.v))?x:a):L[0]);
+  const old=m.t===u.t&&u.v.find(v=>v.join()===m.v), best=k?top(u.v):u.v[0], v=old&&(k<5||!(useAge(P,best)>USE_GAP*useAge(P,old)))?old:best;
+  if(k===5&&(m.t!==u.t||m.v!==v.join())){ M[n]={t:u.t,v:v.join()}; if(keep) store.set('effUse',M); }
+  return {L,u,v:v.slice()}; }
+function usePut(n,t,M){ const keep=!M; if(keep) M=store.get('effUse',{})||{}; M[String(n).trim()]={t}; if(keep) store.set('effUse',M); }
+const USE_JP={CR:'会心率',CD:'会心ダメージ','ATK%':'攻撃力%','HP%':'HP%','DEF%':'防御力%',EM:'元素熟知',ER:'チャージ'};
+const useOps=v=>v.slice().sort((a,b)=>USE_ORD(a,v)-USE_ORD(b,v)).map(k=>USE_JP[k]||k).join('・'), USE_ORD=(k,v)=>k==='ER'?8:k==='CR'&&!v.includes('CD')?9:['CR','CD','ATK%','HP%','DEF%','EM'].indexOf(k); // 支援の会心率（西風武器のため）は、いちばん後ろに書く
+const useBtns=(p,cls)=>p.L.length<2?'':`<div class="usebtns" role="group" aria-label="使い方">${p.L.map(x=>`<button type="button" class="${cls}" aria-pressed="${x===p.u}" data-use="${esc(x.t)}">${x.t==='火力'?'':`<small>${x.s?'支援':'火力'}</small>`}${esc(x.t)}</button>`).join('')}</div>`;
+const useAuto=u=>{ const o=['ER','CR'].filter(k=>u.v.some(v=>v.includes(k))&&!u.v.every(v=>v.includes(k))); return o.length?`${o.map(k=>USE_JP[k]).join('と')}を数えるかは、聖遺物を見て自動で決めます。`:''; };
+const useHtml=(c,q)=>{ const p=usePick(c), a=q?'':useAuto(p.u); return `<div class="usebox">${useBtns(p,'usebtn')}<p class="note">数えたOP：${useOps(p.v)}${a?'<br>'+a:''}</p></div>`; }; // q＝見直しの表（短く）
+function useBind(el,c){ el.querySelectorAll('[data-use]').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); /* ふき出しは描き直すので、外を押したと取られないように */ usePut(c.name,b.dataset.use); renderChars(); })); }
+function useSync(){ let ch=false; for(const c of CHARS){ const p=usePick(c); if(p&&(c.effGuess||p.v.join()!==(c.eff||[]).join())){ c.eff=p.v; delete c.effGuess; ch=true; } } if(ch) saveChars(); if(typeof useSyncMore==='function') useSyncMore(); } // カードアプリでは、ホームのUIDのカードも
+let EFF_MAP=store.get('effMap',{})||{}; // 表にいないキャラ（出たばかりの子・名前なし）だけに使う
+function effOf(c){ const u=usePick(c); if(u) return u.v; const m=EFF_MAP[effKeyOf(c)]; return m&&Array.isArray(m.eff)&&m.eff.length?m.eff.slice():null; }
+function effPut(c){ if(!c||!Array.isArray(c.eff)) return; if(useList(c.name)){ c.eff=effOf(c); delete c.effGuess; return; } const k=effKeyOf(c), eff=c.eff.slice(); EFF_MAP[k]={eff,at:Date.now()}; store.set('effMap',EFF_MAP);
   for(const x of CHARS) if(x!==c&&effKeyOf(x)===k){ x.eff=eff.slice(); delete x.effGuess; }
   if(typeof effPutMore==='function') effPutMore(k,eff); } // カードアプリでは、ホームのUIDのカードにも効かせる
 (function effInit(){ const at=c=>{ const d=Date.parse(c.date||''); return isFinite(d)?d:0; }; let changed=false;
-  for(const c of CHARS){ if(!Array.isArray(c.eff)||!c.eff.length||c.effGuess) continue; const k=effKeyOf(c), m=EFF_MAP[k];
+  for(const c of CHARS){ if(useList(c.name)||!Array.isArray(c.eff)||!c.eff.length||c.effGuess) continue; const k=effKeyOf(c), m=EFF_MAP[k];
     if(!m||(m.init&&at(c)>m.at)){ EFF_MAP[k]={eff:c.eff.slice(),at:at(c),init:true}; changed=true; } }
   if(changed) store.set('effMap',EFF_MAP);
-  let fix=false; for(const c of CHARS){ const e=effOf(c); if(e&&e.join()!==(c.eff||[]).join()){ c.eff=e; delete c.effGuess; fix=true; } } if(fix) saveChars(); })();
+  let fix=false; for(const c of CHARS){ if(useList(c.name)) continue; const e=effOf(c); if(e&&e.join()!==(c.eff||[]).join()){ c.eff=e; delete c.effGuess; fix=true; } } if(fix) saveChars(); })();
 function estPiece(main,subs){ // +20の1個：表示値からロール数を逆算 → {ok, four, det:[{s,n,u}]}（uは10%単位の推定）
   if(!main||subs.length!==4) return {ok:false,msg:'未入力'};
   if(subs.some(x=>x.v===''||isNaN(parseFloat(x.v)))) return {ok:false,msg:'サブOPの値が未入力'};
@@ -2139,25 +2165,27 @@ const effChip=s=>JP[s].replace('元素チャージ効率','チャージ').replac
 function effReviewHTML(){ const list=CHARS.slice().sort((a,b)=>((b.effGuess||EFFREV_KEEP.has(b.id))?1:0)-((a.effGuess||EFFREV_KEEP.has(a.id))?1:0)||(a.name||'').localeCompare(b.name||'','ja'));
   const nG=CHARS.filter(c=>c.effGuess).length, onlyG=store.get('effRevOnly',true)&&nG>0, rows=onlyG?list.filter(c=>c.effGuess||EFFREV_KEEP.has(c.id)):list; /* 直している途中のキャラは、推定でなくなっても続けて表示 */
   const MJ=k=>k?(MAIN_JP[k]||k.replace('DMG_','')+'元素').replace('元素ダメージ','元素ダメ').replace('元素チャージ効率','チャージ'):'—';
-  return `<p class="note" style="margin:6px 0 0">有効OPのボタンを押すと、その場で切り替わって保存されます。「これでよい」を押すと、変えずに推定の印だけ外します。${nG?`推定のままのキャラが<b class="err">${nG}人</b>います。`:'推定のままのキャラはいません。'}</p>
+  return `<p class="note" style="margin:6px 0 0">使い方のボタンを押すと、有効OPがその使い方のものに変わります（同じ名前のキャラ全員に効きます）。表にいないキャラは、有効OPを1つずつ選べます。「これでよい」を押すと、変えずに推定の印だけ外します。${nG?`推定のままのキャラが<b class="err">${nG}人</b>います。`:'推定のままのキャラはいません。'}</p>
     <label class="note" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="effRevOnly" ${onlyG?'checked':''} ${nG?'':'disabled'}>推定のキャラだけ表示</label>
     <div class="tbl"><table><thead><tr><th>キャラ</th><th>根拠（砂／杯／冠）</th><th>有効OP</th><th></th></tr></thead><tbody>`
     +rows.map(c=>{ const P=c.pieces||{}; return `<tr data-effc="${c.id}"><td>${esc(c.name||'（名前なし）')}${c.effGuess?' <small class="err">推定</small>':''}</td><td class="note">${['sands','goblet','circlet'].map(s=>MJ(P[s]&&P[s].main)).join('／')}</td>
-      <td><div class="checks">${effOptsFor(c).map(s=>`<label class="chk"><input type="checkbox" data-effs="${s}" ${c.eff.includes(s)?'checked':''}><span>${effChip(s)}</span></label>`).join('')}</div></td>
+      <td>${useList(c.name)?useHtml(c,1):`<div class="checks">${effOptsFor(c).map(s=>`<label class="chk"><input type="checkbox" data-effs="${s}" ${c.eff.includes(s)?'checked':''}><span>${effChip(s)}</span></label>`).join('')}</div>`}</td>
       <td>${c.effGuess?'<button class="btn" style="padding:2px 8px;font-size:12px" data-effok>これでよい</button>':EFFREV_KEEP.has(c.id)?'<span class="note">直しました</span>':''}</td></tr>`; }).join('')+`</tbody></table></div>`; }
 function effReviewBind(){ const box=$('effRevBody'); if(!box) return;
   const only=$('effRevOnly'); if(only) only.addEventListener('change',()=>{ store.set('effRevOnly',only.checked); renderChars(); });
   box.querySelectorAll('[data-effs]').forEach(el=>el.addEventListener('change',()=>{ const c=CHARS.find(x=>x.id===el.closest('tr').dataset.effc); if(!c) return; const s=el.dataset.effs;
     c.eff=el.checked?SUBS.filter(x=>x===s||c.eff.includes(x)):c.eff.filter(x=>x!==s); delete c.effGuess; EFFREV_KEEP.add(c.id); effPut(c); saveChars(); renderChars(); }));
+  box.querySelectorAll('tr[data-effc]').forEach(tr=>useBind(tr,CHARS.find(x=>x.id===tr.dataset.effc)||{}));
   box.querySelectorAll('[data-effok]').forEach(el=>el.addEventListener('click',()=>{ const c=CHARS.find(x=>x.id===el.closest('tr').dataset.effc); if(!c) return; delete c.effGuess; effPut(c); saveChars(); renderChars(); })); }
 let EFFPOP=null; // {id,x,y}
 function effPopRender(){ let el=$('effPop'); if(!EFFPOP){ if(el) el.remove(); return; } const c=CHARS.find(x=>x.id===EFFPOP.id); if(!c){ EFFPOP=null; if(el) el.remove(); return; }
   if(!el){ el=document.createElement('div'); el.id='effPop'; el.className='effpop'; el.setAttribute('role','dialog'); document.body.appendChild(el); }
   el.innerHTML=`<div class="row" style="justify-content:space-between;gap:8px"><b>${esc(c.name||'（名前なし）')}の有効OP</b><button class="btn" style="padding:0 8px" data-effclose aria-label="閉じる">×</button></div>
-    <div class="checks" style="margin-top:6px">${effOptsFor(c).map(s=>`<label class="chk"><input type="checkbox" data-effp="${s}" ${c.eff.includes(s)?'checked':''}><span>${effChip(s)}</span></label>`).join('')}</div>
+    ${useList(c.name)?useHtml(c):`<div class="checks" style="margin-top:6px">${effOptsFor(c).map(s=>`<label class="chk"><input type="checkbox" data-effp="${s}" ${c.eff.includes(s)?'checked':''}><span>${effChip(s)}</span></label>`).join('')}</div>`}
     ${c.effGuess?`<p class="note" style="margin:6px 0 0"><b class="err">推定</b>：装備から見立てたものです。<button class="btn" style="padding:1px 8px;font-size:12px" data-effpok>これでよい</button></p>`:''}`;
   const w=Math.min(340,window.innerWidth-24); el.style.width=w+'px'; el.style.left=Math.max(12,Math.min(EFFPOP.x,window.innerWidth-w-12))+'px'; el.style.top=Math.max(12,Math.min(EFFPOP.y+8,window.innerHeight-140))+'px';
   el.querySelectorAll('[data-effp]').forEach(i=>i.addEventListener('change',()=>{ const s=i.dataset.effp; c.eff=i.checked?SUBS.filter(x=>x===s||c.eff.includes(x)):c.eff.filter(x=>x!==s); delete c.effGuess; effPut(c); saveChars(); renderChars(); }));
+  useBind(el,c);
   const ok=el.querySelector('[data-effpok]'); if(ok) ok.addEventListener('click',()=>{ delete c.effGuess; effPut(c); saveChars(); renderChars(); });
   el.querySelector('[data-effclose]').addEventListener('click',()=>{ EFFPOP=null; effPopRender(); }); }
 document.addEventListener('click',e=>{ if(EFFPOP&&!e.target.closest('#effPop')&&!e.target.closest('[data-effedit]')){ EFFPOP=null; effPopRender(); } });
@@ -2637,7 +2665,7 @@ function constellationCardSVG(c,st,mode){
           +`<text transform="translate(${W-(a+b2)/4} ${(a+b2)/4}) rotate(45)" y="7" text-anchor="middle" font-family='${sans}' font-size="21" font-weight="700" fill="#14110a" letter-spacing=".04em">${tr[1]}</text>`; } }
     g+=`<line x1="650" x2="650" y1="44" y2="${H-50}" stroke="url(#ccGold)" stroke-opacity=".3"/>`; }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="命ノ星座カード：${esc(nm)}" style="display:block;width:100%;height:auto;border-radius:10px">${g}</svg>`; }
-function renderChars(){
+function renderChars(){ useSync();
   const rows=CHARS.map(c=>({c,st:charStats(c)}));
   $('tierLegend').innerHTML=tierLegend();
   const tls=store.get('tlStyle','score'), tlf=tls==='color'?timelineSVGColor:(r=>timelineSVG(r,tls==='slot'?'icon':'score'));
@@ -2784,10 +2812,10 @@ function charDetailHTML(c,st){
     +`<tr><td><b>合計</b></td><td class="num"><b>${Math.round(st.tot)}%</b></td><td class="num"><b>${st.score.toFixed(1)}</b></td><td class="num" colspan="2" style="text-align:left"><b>秘境 ${fmtAge(st.age)}レベル</b> <span class="note">（平均的な人が、5部位の合計でここに届くまでの日数）</span></td><td></td></tr></tbody></table></div>`;
   h+=`<p class="note" style="margin-top:6px">「この水準が出るまで」＝その部位で、いまと同じかそれ以上の有効RVの1個が出るまでの平均日数（いまの装備がどのくらい珍しいか）。「これを上回るまで」＝いまより有効RVが10%以上高い1個が出るまでの平均日数（ここから先の遠さ）。どちらも、出た聖遺物を+20まで育てたときの有効RVだけで数えていて、ステータスのバランスや育成の手間は考えていません。有効OP：${c.eff.map(s=>JP[s]).join('・')}${c.effGuess?'（<b class="err">推定</b>：装備から見立てたものです。違っていたら「編集」で直してください）':''}。装備は+20の前提。スコアは${STYPES[st.stype][0]}（サブOPの ${stypeFormula(st.stype)}）。型は「編集」で変えられます。</p>`;
   h+=planHTML(c,st);
-  if(c.hist&&c.hist.length){ const vs=c.hist.map((v,i)=>({i,date:v.date,st:charStats(Object.assign({},c,{pieces:v.pieces,eff:v.eff}))})).concat([{i:-1,date:c.date,st}]);
+  if(c.hist&&c.hist.length){ const vs=c.hist.map((v,i)=>({i,date:v.date,st:charStats(Object.assign({},c,{pieces:v.pieces,eff:useList(c.name)?c.eff:v.eff}))})).concat([{i:-1,date:c.date,st}]);
     h+=`<h3 style="margin:12px 0 4px;font-size:14px">これまでの版</h3><div class="tbl"><table><thead><tr><th>日付</th><th>合計の有効RV</th><th>前の版から</th><th>スコア</th><th>秘境レベル</th><th></th></tr></thead><tbody>`
       +vs.map((v,k)=>{ const d=k?v.st.tot-vs[k-1].st.tot:null; return `<tr${v.i<0?' class="gold"':''}><td>${esc(v.date||'日付なし')}${v.i<0?'（いま）':''}</td><td class="num">${Math.round(v.st.tot)}%</td><td class="num">${d==null?'—':(d>=0?'+':'')+Math.round(d)+'%'}</td><td class="num">${v.st.score.toFixed(1)}</td><td class="num">${fmtAge(v.st.age)}</td><td>${v.i>=0?`<button class="btn" style="padding:2px 8px;font-size:12px" data-delver="${c.id}|${v.i}">この版を消す</button>`:''}</td></tr>`; }).reverse().join('')+`</tbody></table></div>
-      <p class="note" style="margin-top:4px">スクショを取り込むたびに、それまでの状態が版として残ります（同じ日のうちは同じ版に上書き）。昔の版の有効RVは、その時の有効OPで数えています。</p>`; }
+      <p class="note" style="margin-top:4px">スクショを取り込むたびに、それまでの状態が版として残ります（同じ日のうちは同じ版に上書き）。${useList(c.name)?'どの版も、いまの有効OPで数えています。':'昔の版の有効RVは、その時の有効OPで数えています。'}</p>`; }
   h+=`<div class="btns"><button class="btn" data-edit="${c.id}">編集</button><button class="btn" data-del="${c.id}">削除</button></div></div>`;
   return h;
 }
@@ -2975,21 +3003,23 @@ function renderEditor(){ const c=CH_EDIT; if(!c){ $('chEditor').hidden=true; ret
     <div class="row">
     <label class="f" for="ceName">キャラ名<input type="text" id="ceName" value="${esc(c.name)}" placeholder="例：キャラA"></label>
     <label class="f" for="ceSet">狙いのセット（秘境）<input type="text" id="ceSet" value="${esc(c.set)}" placeholder="任意"></label></div>
-    <div class="grp" style="margin-top:10px"><span class="note">有効OP（このキャラ用）</span><div class="checks" id="ceEff">${SUBS.map(s=>`<label class="chk"><input type="checkbox" value="${s}" ${c.eff.includes(s)?'checked':''}><span>${JP[s]}</span></label>`).join('')}</div></div>
+    <div class="grp" style="margin-top:10px"><span class="note">有効OP（このキャラ用）</span>${useList(c.name)?useHtml(c):`<div class="checks" id="ceEff">${SUBS.map(s=>`<label class="chk"><input type="checkbox" value="${s}" ${c.eff.includes(s)?'checked':''}><span>${JP[s]}</span></label>`).join('')}</div>`}</div>
     <label class="f" for="ceStype" style="margin-top:10px;max-width:520px">スコアの型<select id="ceStype">${stypeOpts(c.stype||'')}</select></label>`;
   h+=`<div class="cepieces">`+SLOTS.map(slot=>{ const p=c.pieces[slot]||{main:(slot==='flower'?'HP':slot==='plume'?'ATK':S.target[slot].split(',')[0]),subs:[]};
     const opts=SUBS.filter(s=>s!==p.main); const subs=[0,1,2,3].map(i=>p.subs[i]||{s:opts[i],v:''});
     return `<div class="cep" style="--c:${SLOT_COL[slot]}"><div class="cepH"><b>${SLOT_JP[slot]}</b><select data-main="${slot}" aria-label="${SLOT_JP[slot]}のメインOP">${MAINS[slot].map(([m])=>`<option value="${m}"${m===p.main?' selected':''}>${MAIN_JP[m]}</option>`).join('')}</select><span class="note" id="ceR_${slot}"></span></div>`
       +subs.map((x,i)=>`<div class="cesub"><select data-sub="${slot}|${i}" aria-label="${SLOT_JP[slot]}のサブOP${i+1}">${opts.map(o=>`<option value="${o}"${o===x.s?' selected':''}>${JP[o]}</option>`).join('')}</select><input type="text" inputmode="decimal" data-val="${slot}|${i}" value="${esc(x.v)}" placeholder="表示値" aria-label="${SLOT_JP[slot]}のサブOP${i+1}の値"></div>`).join('')+`</div>`; }).join('')+`</div>`;
   h+=`<p class="note">+20の聖遺物の表示値をそのまま入れます（%系は小数第1位）。空の部位は「まだなし」として計算します。</p><div class="btns"><button class="btn primary" id="ceSave">保存</button><button class="btn" id="ceCancel">閉じる</button></div>`;
-  $('chEditor').innerHTML=h; editorRead(); editorPreview();
+  const n0=c.name; $('chEditor').innerHTML=h; editorRead(); editorPreview();
   $('chEditor').querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{ const mainChanged=el.dataset.main; editorRead(); if(mainChanged){ renderEditor(); } else editorPreview(); }));
+  $('chEditor').querySelectorAll('[data-use]').forEach(b=>b.addEventListener('click',()=>{ editorRead(); usePut(c.name,b.dataset.use); renderEditor(); renderChars(); }));
+  $('ceName').addEventListener('change',()=>{ const n=$('ceName').value.trim(); if(n!==n0&&(useList(n)||useList(n0))){ editorRead(); renderEditor(); } });
   $('ceSave').addEventListener('click',()=>{ editorRead(); delete CH_EDIT.effGuess; learnName(CH_EDIT.name); const i=CHARS.findIndex(x=>x.id===CH_EDIT.id), effEdited=i<0||(CHARS[i].eff||[]).join()!==CH_EDIT.eff.join(); if(i>=0) CHARS[i]=CH_EDIT; else CHARS.push(CH_EDIT);
     { const e=effOf(CH_EDIT); if(effEdited||!e) effPut(CH_EDIT); else CH_EDIT.eff=e; } saveChars(); CH_OPEN=CH_EDIT.id; CH_EDIT=null; $('chEditor').hidden=true; renderChars(); });
   $('ceCancel').addEventListener('click',()=>{ CH_EDIT=null; $('chEditor').hidden=true; });
 }
 function editorRead(){ const c=CH_EDIT; const q=sel=>$('chEditor').querySelector(sel);
-  c.name=q('#ceName').value.trim(); c.set=q('#ceSet').value.trim(); { const t=q('#ceStype').value; if(t) c.stype=t; else delete c.stype; } c.eff=[...$('chEditor').querySelectorAll('#ceEff input:checked')].map(i=>i.value);
+  c.name=q('#ceName').value.trim(); c.set=q('#ceSet').value.trim(); { const t=q('#ceStype').value; if(t) c.stype=t; else delete c.stype; } if(useList(c.name)) c.eff=usePick(c,{...store.get('effUse',{})}).v; else if($('ceEff')) c.eff=[...$('chEditor').querySelectorAll('#ceEff input:checked')].map(i=>i.value);
   for(const slot of SLOTS){ const main=q(`[data-main="${slot}"]`).value; const subs=[0,1,2,3].map(i=>({s:q(`[data-sub="${slot}|${i}"]`).value,v:q(`[data-val="${slot}|${i}"]`).value.trim()}));
     c.pieces[slot]={main,subs}; } }
 function editorPreview(){ const c=CH_EDIT, eff=new Set(c.eff);
@@ -3176,7 +3206,7 @@ function renderImport(){ const box=$('chImport'); if(!IMP){ box.hidden=true; box
     return `<div class="impg" data-g="${gi}"><div class="impH"><img src="${g.face}" alt="持ち主の表示の切り抜き" class="impface">
       <label class="f">キャラ名${g.card?'（カードからは読み取りません。入れてください。登録済みのキャラと同じ名前なら、その新しい版になります）':g.nameGuess?'（切り抜きから推測。違っていたら直してください）':'（読み取れなかったので、入れてください。一度入れた名前は覚えて、次からは自動で当てます）'}<input type="text" data-iname value="${esc(g.name)}" placeholder="空なら切り抜きを名札にします"></label>
       ${g.card?`<span class="note">ビルドカード（${esc(g.card)}）から読み取りました。キャラ名は入れてください</span>`:''}<span class="note">${c?`登録済みの「${esc(c.name||'（名前なし）')}」の新しい版として保存します`:'新しいキャラとして保存します'}・${g.items.length}/5部位</span></div>
-      <div class="grp"><span class="note">有効OP${g.effFrom==='hl'?'（ゲームの強調表示から推測。直せます）':g.effFrom==='def'?'（強調表示が読めなかったので、ラボの設定を入れています）':g.effFrom==='card'?'（カードからは読み取っていません。ラボの設定を入れているので、このキャラに合わせて直してください）':''}</span><div class="checks">${SUBS.map(s=>`<label class="chk"><input type="checkbox" data-ieff value="${s}" ${g.eff.includes(s)?'checked':''}><span>${JP[s]}</span></label>`).join('')}</div></div>
+      <div class="grp"${useList(g.name)?' hidden':''}><span class="note">有効OP${g.effFrom==='hl'?'（ゲームの強調表示から推測。直せます）':g.effFrom==='def'?'（強調表示が読めなかったので、ラボの設定を入れています）':g.effFrom==='card'?'（カードからは読み取っていません。ラボの設定を入れているので、このキャラに合わせて直してください）':''}</span><div class="checks">${SUBS.map(s=>`<label class="chk"><input type="checkbox" data-ieff value="${s}" ${g.eff.includes(s)?'checked':''}><span>${JP[s]}</span></label>`).join('')}</div></div>
       <label class="f" style="max-width:520px">スコアの型<select data-istype>${stypeOpts(g.stype||(c&&c.stype)||'')}</select></label>
       <div class="impitems">`+g.items.map((p,pi)=>{ const mains=p.slot?MAINS[p.slot].map(([m])=>m):Object.keys(MAIN_JP).filter(m=>MAIN_VAL20[m]);
         const mopts=(p.main&&!mains.includes(p.main)?[p.main]:[]).concat(mains);
@@ -3241,9 +3271,10 @@ function guessEff(pieces){ // 装備から有効OPを推定：砂・杯・冠の
   for(const s of ['sands','goblet','circlet']){ const x=m(s); if(['ATK%','HP%','DEF%','EM','ER'].includes(x)) add(x); }
   if(m('circlet')==='HEAL'&&!eff.some(x=>x==='HP%'||x==='ATK%'||x==='DEF%')) add('HP%');
   return eff.length?eff:null; }
-function moveExport(){ return JSON.stringify({app:'genshin-lab-chars',v:1,at:new Date().toISOString(),chars:CHARS,nameDict:store.get('nameDict',[])}); }
+function moveExport(){ return JSON.stringify({app:'genshin-lab-chars',v:1,at:new Date().toISOString(),chars:CHARS,nameDict:store.get('nameDict',[]),uses:store.get('effUse',{})||{}}); }
 function moveImport(txt){ let d; try{ d=JSON.parse(String(txt).trim()); }catch(e){ return '読み込めませんでした（書き出した文字をそのまま貼り付けてください）'; }
   const list=Array.isArray(d)?d:(d&&Array.isArray(d.chars)?d.chars:null); if(!list) return 'キャラのデータが入っていません';
+  if(d&&d.uses&&typeof d.uses==='object'){ const M=store.get('effUse',{})||{}; for(const n in d.uses){ const u=d.uses[n], L=useList(n); if(!M[n]&&L&&u&&L.some(x=>x.t===u.t)) M[n]={t:String(u.t),v:String(u.v||'')}; } store.set('effUse',M); } // 使い方：こちらでまだ決まっていない子だけ受け取る
   // 同じキャラの見分け方：id → 名前 → 持ち主の表示の形。見つかったら1人にまとめ、日付の新しいほうを「いま」に、もう片方は版として残す
   const pk=x=>JSON.stringify(SLOTS.map(s=>x.pieces&&x.pieces[s]?[x.pieces[s].main,(x.pieces[s].subs||[]).map(q=>q.s+q.v)]:null));
   const snap=x=>({date:x.date||'',pieces:JSON.parse(JSON.stringify(x.pieces||{})),eff:(x.eff||[]).slice()});
