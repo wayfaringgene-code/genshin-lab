@@ -80,7 +80,6 @@ flowchart LR
 
 ### 聖遺物のアイコン（聖遺物のページ・育成候補）
 ゲーム公式の部位ごとの絵を `src/icons/relic/`（96px の WebP、`{Enka のセットの番号}_{部位}.webp`。部位は 1＝杯・2＝羽・3＝冠・4＝花・5＝砂）に置いている。`relic.json` がセット名 → セットの番号で、組み立てのときにカードのページに埋め込む。対象はスキャナーの表で★5のあるセット（2026-11-15 に46セット・230枚）。新しいセットが出たら Claude に「聖遺物のアイコンを更新して」と頼む。中身は `python3 tools/build_relic_icons.py`（Enka の対応表 `tools/enka_tables.json` とスキャナーの表に新しいセットが入ったあとで。まだ絵がないセットだけ、1秒に1枚ずつ取る）。
-- `tools/build_wpn_text.py`：武器の固有効果の文（`src/theater/wpn_text.json`）と武器の絵（`src/icons/weapon/`）を用意する。シアターの武器カード用。`--draft 武器名` で新しい武器の下書き
 - enka.network に接続できる環境が要る（作業環境「genshin-lab」）
 - 絵がないセットは、★5の色の四角だけが出る
 
@@ -97,6 +96,8 @@ flowchart LR
 - **毎月**：`src/theater/season.json` の `id`・`title`・`elements`（指定元素）・`opening`（開幕）・`special`（特別招待）・`checked` を直す。キャラ名は `src/builds.csv` と同じ書き方（違うと組み立てが止まる）。`id` を変えると、遊ぶ人が画面で変えた元素・特別招待は新しい月の初期値に戻る
 - 新キャラが出たら：元素の表 `src/theater/elements.json` を `python3 tools/build_elements.py <API-docs の store/gi>` で作り直す
 - 画面と判定は `src/theater/index.html`、組み立ては `tools/build_theater.py`。使えるセット・メインOPは `src/builds.csv`（カードと共通）
+- `tools/build_wpn_text.py`：武器の固有効果の文（`src/theater/wpn_text.json`）と武器の絵（`src/icons/weapon/`）を用意する。シアターの武器カード用。`--draft 武器名` で新しい武器の下書き
+- `tools/build_impact.py`：サブOPの影響度の表（`src/impact.csv`）と検算つきのページを作る。検討中で、公開ページにはつないでいない（[docs/IMPACT.md](docs/IMPACT.md)）
 - **一覧に何を出すか・出さないかの決まりは [docs/THEATER_LOOK.md](docs/THEATER_LOOK.md)**。変えたら `node tools/check_swap.mjs` で、替える候補が損をさせないかを試す。武器の数値とKQMのセットの表は `src/theater/look.json`（新しい武器・セットが出たら足す）
 - 画面を変えたら `node tools/check_look.mjs <フォルダ>`（全員の詳細のはみ出し・JSエラー・欠けたデータ。フォルダを渡すとスマホとPCの撮影も置く）。合う武器を変えたら `node tools/check_wpn.mjs`
 - 「KQM標準とくらべる」に使う型ごとの基準の装備は `src/types.csv`。持ち主が書くのは「使う」の列だけで、残りは `python3 tools/build_types.py` が作る。100%はKQM標準のお手本、95%以上で「出せる」。必要チャージは `src/er_kqm.csv`（`python3 tools/kqm_er.py` でKQMのガイドと照らす）。型の式を変えたら `node tools/make_farm.mjs` で「秘境〇日ぶん」の表（`src/theater/farm.json`）も作り直す。見方は **[docs/TYPES_BASE.md](docs/TYPES_BASE.md)**。サポートの画面に出すKQMのチャージの表は `src/theater/er_kqm.json`（日本語の写し。合否には使わない）。ゲームの更新のたびに1回 `python3 tools/kqm_er.py` で、ガイドの版と数字が変わっていないか見る
