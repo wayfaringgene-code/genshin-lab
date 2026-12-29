@@ -4,7 +4,7 @@
 #   正確な式がある型（tools/types_def.py）はそれを使う。ほかは、天賦Lv10の倍率から組んだ下の概算の式を使う。
 #   概算の前提：武器は名前で選ばず、性格のちがう4本（会心ダメージ・会心率・チャージ・主なステータス）。セットは「主なステータス+18%・ダメージ+35%・会心率+10%」。味方のバフは24通り（build_impact.py と同じ）
 #   数字は武器×バフの全部の真ん中。幅は10%目〜90%目。いちばん伸びるOPが100
-import csv, itertools, json, math, sys
+import csv, itertools, json, math, re, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -27,29 +27,31 @@ R = {}
 for n in '行秋 香菱 ベネット'.split(): pass
 A1 = hit(a=1)
 for k in '''ジン ガイア ディルック・反応なし アンバー・バフ役の火力 魈 凝光 クレー 辛炎 ロサリア・反応なし 宵宮・反応なし 九条裟羅 鹿野院平蔵 アーロイ・反応なし 放浪者 ファルザン
-リネット リネ ナヴィア アルレッキーノ・反応なし クロリンデ キィニチ ヤフォダ プルーネ Somnia 旅人・反応なし'''.split(): R[k] = A1
+リネット リネ ナヴィア アルレッキーノ・反応なし クロリンデ キィニチ Somnia 旅人・反応なし'''.split(): R[k] = A1
 for k in 'ガイア・溶解 ディルック・蒸発・溶解 アンバー・溶解 ベネット ロサリア・溶解 煙緋 宵宮・蒸発・溶解 アーロイ・溶解 嘉明 アルレッキーノ・蒸発 マーヴィカ バーバラ・蒸発 旅人・反応あり'.split(): R[k] = hit(a=1, amp=1)
 for k in 'タルタリヤ フレミネ リオセスリ ローエン'.split(): R[k] = hit(a=1, amp=.5)      # 半分ほどの攻撃が反応する
 R.update({'行秋': hit(a=1, bonus=emb), '香菱・反応なし': hit(a=1, bonus=emb), '香菱・蒸発・溶解': hit(a=1, bonus=emb, amp=1), 'エウルア': (A1[0], {**A1[1], 'phys': 1}),
   'モナ・反応なし': hit(a=1, x=.25, bonus=lambda s: .2 * s.er + emb(s)), 'モナ・蒸発': hit(a=1, x=.25, bonus=lambda s: .2 * s.er + emb(s), amp=1),
-  'アリョーシャ': hit(a=1, bonus=lambda s: min(.7, .35 * s.er)), 'エミリエ': hit(a=1, bonus=lambda s: min(.36, .00015 * s.atk())), 'ファルカ': hit(a=1, bonus=lambda s: 2 * min(.25, .0001 * s.atk())),
+  'エミリエ': hit(a=1, bonus=lambda s: min(.36, .00015 * s.atk())), 'ファルカ': hit(a=1, bonus=lambda s: 2 * min(.25, .0001 * s.atk())),
   'シュヴルーズ': raw(lambda s: (s.atk() + s.ba * min(.4, s.hp() / 1e5)) * (1.35 + s.ele) * s.crit(), a=1, h=.01, em=False),
   'リサ': hit(a=1, add=lambda s: .35 * D.agg(s.em), em=1), 'コレイ': hit(a=1, add=lambda s: .4 * sp(s.em), em=1), 'ティナリ': hit(a=1.2, add=lambda s: .45 * sp(s.em), bonus=lambda s: min(.6, .0006 * s.em), em=1),
-  'ドリー・超激化': hit(a=.4, add=lambda s: .35 * D.agg(s.em), em=1), 'ヨォーヨ・超激化': hit(a=.54, add=lambda s: .4 * sp(s.em), em=1), '久岐忍・超激化': hit(a=.45, e=.25, add=lambda s: .4 * D.agg(s.em)),
+  'ドリー・超激化': hit(a=.4, add=lambda s: .35 * D.agg(s.em), em=1), 'ヨォーヨ・超激化': hit(a=.54, add=lambda s: .4 * sp(s.em), em=1), '久岐忍・超激化': hit(a=5, h=.4545, e=2, add=lambda s: 5 * D.agg(s.em)),      # 元素爆発はHPで伸びる
+  'チャスカ・蒸発・溶解': hit(a=1, amp=.35), '北斗・超激化': hit(a=1, add=lambda s: .19 * D.agg(s.em), em=1),
   'アルハイゼン': hit(a=3.3, e=4.84, add=lambda s: sp(s.em), bonus=lambda s: min(1, .001 * s.em)),
   'ナヒーダ': raw(lambda s: (1.86 * s.atk() + 3.72 * s.em + sp(s.em)) * (1.35 + s.ele + min(.8, .001 * max(0, s.em - 200))) * D.S(s, cr=s.cr + min(.24, .0003 * max(0, s.em - 200))).crit(), a=1),
   '早柚': raw(lambda s: .5 * .95 * s.atk() * (1.35 + s.ele) * s.crit() + .5 * 868 * (1.6 + 16 * s.em / (2000 + s.em)), a=1),
   'カーヴェ': raw(lambda s: .5 * 1.6 * s.atk() * (1.35 + s.ele) * s.crit() + .4 * 2893 * (1.495 + 16 * s.em / (2000 + s.em)), a=1),
-  'シトラリ': hit(a=18.3, e=26.4, amp=.5), '藍硯': hit(a=16.5, e=29.4), 'アイノ': hit(a=9.7, e=7),
-  'ノエル': hit(a=1, d=.72), 'アルベド': hit(a=9, d=19.2), '荒瀧一斗': hit(a=1.95, d=2.37), 'ゴロー': hit(a=1.93, d=11), '千織': hit(a=1, d=1.25), 'カチーナ': hit(d=1),
+  'シトラリ': hit(a=18.3, e=26.4, amp=.5), '藍硯': hit(a=16.5, e=29.4), 'ジン・サンファイア（拡散）': raw(lambda s: .5 * 14 * s.atk() * (1.35 + s.ele) * s.crit() + 12 * 868 * (1.6 + 16 * s.em / (2000 + s.em)), a=1),
+  # 月感電：元素爆発の間に7回。参加する人のうち2番目に強い人の分は半分だけ足される
+  'アイノ・月感電': raw(lambda s: (.5 * (9.65 * s.atk() + 7 * s.em) * (1.35 + s.ele) + 7 * .5 * 2604 * st(s.em, .3)) * s.crit(), a=1),
+  'ノエル': hit(a=1, d=.72), 'アルベド': hit(a=2.35, d=19.2), '荒瀧一斗': hit(a=1.95, d=2.37), 'ゴロー': hit(a=1.93, d=11), '千織': hit(a=1, d=1.25), 'カチーナ': hit(d=1),
   '胡桃': hit(a=1, h=.0626, amp=1), '夜蘭': hit(h=1), 'レイラ': hit(a=4.4, h=1.08), '神里綾人': hit(a=1.165, h=.045), 'ヌヴィレット': hit(h=1), 'フリーナ': hit(h=1), 'シグウィン': hit(h=1), 'ムアラニ': hit(h=1, amp=1),
   'ディシア・反応なし': hit(a=1.85, h=.032), 'ディシア・蒸発・溶解': hit(a=1.85, h=.032, amp=1),
   # 月反応の直接ダメージは防御力で減らない代わりにダメージアップが乗らない。ふつうの攻撃は半分にして足し合わせる
   'コロンビーナ': raw(lambda s: s.hp() * (.5 * 2.9 * (1.35 + s.ele) + 1.25 * st(s.em, .8)) * s.crit(), h=1),
   '兹白': raw(lambda s: s.defe() * (.5 * 7.9 * (1.35 + s.ele) + 5.85 * st(s.em, .4)) * s.crit(), d=1),
   'リンネア': raw(lambda s: s.defe() * (.5 * 8.6 * (1.35 + s.ele) + 4.5 * st(s.em + .05 * s.defe(), .4)) * s.crit(), d=1),
-  'イルーガ': hit(d=1, e=2), 'ネフェル': raw(lambda s: (.5 * (1.02 * s.atk() + 2.04 * s.em) * (1.35 + s.ele) + 5.76 * s.em * st(s.em, .4)) * s.crit(), a=.3),
-  'ラウマ': raw(lambda s: (.5 * 8 * (1.73 * s.atk() + 3.46 * s.em) * (1.35 + s.ele + min(.32, .0004 * s.em)) + 8.2 * s.em * st(s.em, .4)) * s.crit(), a=.5),
+  'ネフェル': raw(lambda s: (.5 * (1.02 * s.atk() + 2.04 * (s.em + 220)) * (1.35 + s.ele) + 5.76 * (s.em + 220) * st(s.em + 220, .4)) * s.crit(), a=.3),
   # 支える値が2つのステータスで決まる子
   '早柚／回復': raw(lambda s: 1.44 * s.atk() + 1101 + .8 * (300 + 1.2 * s.em), a=1), '久岐忍／回復': raw(lambda s: .064 * s.hp() + 600 + .75 * s.em, h=1),
   'ニィロウ／バフ': raw(lambda s: 1 + 16 * s.em / (2000 + s.em) + min(4, max(0, .09 * (s.hp() / 1000 - 30))), h=1)})
@@ -121,18 +123,27 @@ if __name__ == '__main__':
   a, b = {k: stat(v) for k, v in a.items()}, {k: stat(v) for k, v in b.items()}
   print('impact.csv とのずれ（最大）', far); rows, miss, same = [], [], {}
   for r in csv.DictReader((SRC / 'eff_draft.csv').open(encoding='utf-8')):
-    n, ty, eff = r['キャラ'], r['型'], r['有効OPの案'].split('・'); sup = r['役割'] != '本人の火力'; o, how = None, ''
-    if ty == 'チャージ込み' and sup: o, how = same.get((n, r['役割'])) or same[n, ''], '前の行と同じ'      # 切らさないためのチャージは、強さの数字では測れない
+    n, ty, eff = r['キャラ'], r['型'], r['有効OPの案'].split('・'); sup = r['仕事'] != '本人の火力'; o, how = None, ''
+    if ty == 'チャージ込み' and sup: o, how = same.get((n, r['仕事'])) or same[n, ''], '前の行と同じ'      # 切らさないためのチャージは、強さの数字では測れない
     elif (n, ty) in a and not sup: o, how = a[n, ty], '式'
-    elif eff == [ONLY] and not sup or eff == ['HP%', ONLY] and not sup: o, how = {k: (100,) * 3 if k == 'em' else (0,) * 3 for k in OPS}, '反応'
+    elif not sup and [x for x in eff if x not in r['兼ねる仕事']] == [ONLY]: o, how = {k: (100,) * 3 if k == 'em' else (0,) * 3 for k in OPS}, '反応'
     elif sup and (k := f'{n}／{"バフ" if r["役割"] == "味方を強くする" else "回復"}') in b: o, how = b[k], '概算'
     elif sup: o, how = {k: (100,) * 3 if X.OP[k] in eff else (0,) * 3 for k in OPS}, 'これだけ'
     elif (k := n + ('・' + ty if ty else '')) in b: o, how = b[k], '概算'
     else: miss.append((n, ty))
-    same.setdefault((n, r['役割'] if sup else ''), o)      # 支える仕事のOPがない子（ゴロー・アイノなど）は、本人の火力の行を使う
-    rows.append([n, r['役割'], ty, how, *([x for k in OPS for x in ('/'.join(map(str, o[k])),)] if o else [''] * len(OPS))])
-  with (SRC / 'impact_all.csv').open('w', encoding='utf-8', newline='') as f: w = csv.writer(f, lineterminator='\n'); w.writerow(['キャラ', '役割', '型', '出し方', *(X.OP[k] for k in OPS)]); w.writerows(rows)
+    same.setdefault((n, r['仕事'] if sup else ''), o)      # 支える仕事のOPがない子（ゴロー・アイノなど）は、本人の火力の行を使う
+    rows.append([n, r['仕事'], ty, how, *([x for k in OPS for x in ('/'.join(map(str, o[k])),)] if o else [''] * len(OPS))])
+  with (SRC / 'impact_all.csv').open('w', encoding='utf-8', newline='') as f: w = csv.writer(f, lineterminator='\n'); w.writerow(['キャラ', '仕事', '型', '出し方', *(X.OP[k] for k in OPS)]); w.writerows(rows)
   print(len(rows), '型を書いた。式がない：', miss); G = X.grade
+  # 検査：KQMの順番（本人の火力）と数字の食い違い。式の数え漏れは、ここに出る
+  for r, x in zip(csv.DictReader((SRC / 'eff_draft.csv').open(encoding='utf-8')), rows):
+    q, o = r['KQMの優先順'], dict(zip((X.OP[k] for k in OPS), x[4:]))
+    if r['仕事'] != '本人の火力' or r['型'] == 'チャージ込み' or x[3] == '反応' or not re.search('[>≥=≫≈・]', q): continue
+    v = {k: int(z.split('/')[0]) for k, z in o.items()}; v['会心'] = max(v.pop('会心率'), v.pop('会心ダメージ')); has = [k for k in v if (k.replace('元素', '') if k != '元素チャージ効率' else 'チャージ') in q]
+    bad = [f'{k}{v[k]}はKQMにあるのに小さい' for k in has if v[k] < 20] + [f'{k}{v[k]}はKQMにないのに大きい' for k in v if k not in has and v[k] >= 30]
+    names = [(k, q.index(k.replace('元素', '') if k != '元素チャージ効率' else 'チャージ')) for k in has]; names.sort(key=lambda z: z[1])
+    bad += [f'{n1}>{n2}の順なのに{v[n1]}と{v[n2]}' for (n1, _), (n2, _) in zip(names, names[1:]) if v[n2] > v[n1] + 15]
+    if bad: print('  要確認', x[0], x[2], x[3], '｜', '、'.join(bad), '｜', q)
   # 答え合わせ：式の形が同じ型で、概算と正確な式をくらべる
   P = {'攻撃力だけ': (R['魈'], [('北斗', '元素爆発'), ('フィッシュル', 'オズ・反応なし'), ('刻晴', '雷の通常攻撃・重撃'), ('ヴァレサ', '落下攻撃'), ('オロルン', '宿霊玉・元素爆発'), ('神里綾華', '元素爆発・凍らない敵'), ('神里綾華', '元素爆発・凍結'), ('重雲', '元素スキル・元素爆発'), ('甘雨', '重撃・反応なし／凍結'), ('エスコフィエ', '元素スキル・耐性ダウン'), ('スカーク', '七相一閃の通常攻撃'), ('チャスカ', '重撃（ほか3人が別々の元素）'), ('イファ', '風のアタッカー'), ('ドゥリン', '白焔の龍（耐性ダウン）')], '魈'),
        '蒸発・溶解': (None, [('甘雨', '重撃・溶解'), ('ドゥリン', '黒蝕の龍（蒸発・溶解）')], '宵宮・蒸発・溶解'), '激化': (None, [('フィッシュル', 'オズ・超激化'), ('刻晴', '超激化')], 'コレイ')}
