@@ -345,6 +345,10 @@ const wepsOf=n=>LOOK.weapons[LOOK.weapon_of[n]]||{};
 const setEr=L=>L.reduce((a,x)=>{ const m=/元素チャージ効率\+(\d+)/.exec(RANK.SET_BONUS2[x]||''); return a+(m?m[1]/100:0); },0);
 function erLook(n,t,o,b){ const W=wepsOf(n), w0=W[t.weapon], L=t.sup?(t.kqm.quiet?[]:eAll(t).map(x=>x[0])):[LOOK.er_min[n]||0], lo=L.length?Math.min(...L)/100:0;
   const bare=erOf(t,o)-(w0[1]==='er'?w0[2]:0)-setEr(t.set)+setEr(b.four?[b.four]:b.two), top=Math.max(0,...Object.values(W).filter(w=>w[1]==='er').map(w=>w[2])); return {bare,lo,st:!lo||bare>=lo-5e-4?'':bare+top<lo-5e-4?'no':'wep'}; }
+/* チャージが、KQMの表のいちばん重い条件も超えているとき、事実を1行だけ（警告ではない）。武器は分からないので数えず、突破と聖遺物だけで比べる。条件つきの固有天賦も数えない＝控えめ側 */
+const ER_DMG=['雷電将軍','モナ','アリョーシャ']; // チャージが天賦で火力になる子
+function erOver(n,sum,b){ const M=LOOK.er_max[n]; if(!M) return null; const v=Math.floor(100*(1+(LOOK.er_asc[n]||0)+sum.er+setEr(b.four?[b.four]:b.two))+.05); if(v<=M[0]) return null;
+  return ['チャージ',`武器を除いて${v}%。KQMの表のいちばん重い条件（${M[0]}%${M[1]?'以上':''}）も超えています。${ER_DMG.includes(n)?'この子は、チャージが火力にもなります。':''}`,M]; }
 /* 武器を1本当てた土台：型の式に入っている基準の武器の固有効果（own）を引き、その武器の基礎攻撃力・伸びる項目・固有効果（精錬1）を足す。full＝条件つきの効果も発動している。
    入れるのは会心・攻撃力%・熟知などの項目だけ。ダメージアップは、どのサブOPにもほぼ同じ倍率で掛かるので入れない（合う・合わないも、替えたときの伸びも、ほとんど変わらない） */
 const condOf=(t,p)=>t.sup&&p.s||p.c||[]; // 条件つきの分。サポーターは控えにいる前提の値があればそちら
@@ -430,7 +434,7 @@ function look(inv){ const by=new Map(); for(const a of inv.arts) if(a.loc){ if(!
     if(sn) (sn==='4セットなし'?X:L)(sn,sn==='4セットなし'?'4セット効果が発動していません。':sn==='2＋2'?'4セットではなく、2セットが2つです。':`KQMのガイド（${LOOK.sets[n].ver}版）にも、このアプリの表にも出てこないセットです。わざとなら、このままで大丈夫。`);
     if(low.length) X(`強化途中 ${low.length}`,`${low.map(s=>`${SJ[s]}が+${lvOf(eq[s])}`).join('、')}です。`);
     if(bad.length) X(`メインOP違い ${bad.map(s=>SJ[s]).join('・')}`,bad.map(s=>`${SJ[s]}の${mainJ(eq[s].p.main)}は、この子の${all.some(t=>t.sup)?'仕事':'火力'}に効きません。`).join(''));
-    if(k===5){ r.sum=SLOTS.reduce((o,s)=>addV(o,put({...K0},eq[s],ELEMENTS[n])),{...K0}); r.rk=rankOf(n,eq,b);
+    if(k===5){ r.sum=SLOTS.reduce((o,s)=>addV(o,put({...K0},eq[s],ELEMENTS[n])),{...K0}); r.rk=rankOf(n,eq,b); const o=erOver(n,r.sum,b); if(o) r.nt.push(o);
       if(all.length){ const E=all.map(t=>{ prep(t,ELEMENTS[n]); return erLook(n,t,addV(new S(t.b),r.sum),b); }); r.erl=E.reduce((p,x)=>x.bare>p.bare?x:p);
         if(E.every(x=>x.st==='no')) L('チャージ不足',`チャージは武器を除いて${Math.floor(r.erl.bare*100+.05)}%。チャージの武器を持っても、KQMの目安のいちばん軽い条件（${Math.round(r.erl.lo*100)}%）に届きません。`);
         else if(E.every(x=>x.st)) r.nt.push(['要チャージ武器',`チャージは武器を除いて${Math.floor(r.erl.bare*100+.05)}%。KQMの目安のいちばん軽い条件（${Math.round(r.erl.lo*100)}%）に届かせるには、チャージの伸びる武器が要ります。`]);
@@ -630,7 +634,7 @@ const favP=(cr,q,n)=>1-(1-Math.min(1,Math.max(0,cr))*q)**n;
 function favHtml(r,has){ if(!has) return ''; const H=[1,2,3,4,5];
   return `<details class="fav"><summary>西風武器が発動する確率（会心率${Math.floor(r.cr*100+.05)}%のとき）</summary><table class="er"><thead><tr><th scope="row">出場中のヒット数</th>${H.map(n=>`<th scope="col">${n}</th>`).join('')}</tr></thead><tbody>${[['精錬5',1],['精錬1',.6]].map(([l,q])=>`<tr><th scope="row">${l}</th>${H.map(n=>`<td>${Math.floor(favP(r.cr,q,n)*100+1e-6)}%</td>`).join('')}</tr>`).join('')}</tbody></table><p class="nt">1回以上発動する確率。敵2体に同時に当たれば2ヒット。控えにいる間のヒットは数えない。会心が出たときの発動率は、精錬5で100%、精錬1で60%。</p></details>`; }
 function detail(n){ const r=RES.find(x=>x.n===n); if(!r) return; const d=$('dlg'), p=r.plan, mv=Object.fromEntries((p?p.mv:r.sw?[r.sw.a]:[]).map(a=>[a.slot,a])), job=(h,x)=>`<section class="job"><h3>${h}</h3>${x}</section>`;
-  const why=[...r.lb,...r.nt].map(([h,x])=>`<div class="ln"><span>${esc(h)}<small>${esc(x)}</small></span></div>`).join('');
+  const why=[...r.lb,...r.nt].map(([h,x,g])=>`<div class="ln"><span>${esc(h)}<small>${esc(x)}${g?`<br>→ <a href="https://keqingmains.com/q/${esc(g[2])}-quickguide/" target="_blank" rel="noopener">KQMのガイドの表を見る</a>（英語・${esc(g[3])}版）`:''}</small></span></div>`).join('');
   const top=d.open&&d.dataset.n===n?d.scrollTop:0;
   d.innerHTML=`<div class="pt" style="--el:${ELC[ELEMENTS[n]]||'#e9d39a'}">${artOf(n,300,60)}<div class="nm" id="dnm">${elIc(ELEMENTS[n])}${esc(n)}</div><button class="x" data-x aria-label="閉じる"></button></div>
     <div class="db">${r.rk?`<div class="ty">${rkBig(r.rk)}${xpHtml(r.rk)}<p class="nt">有効OPの伸びの合計は、理論値の<b class="num">${Math.floor(100*xpOf(r.rk).p)}%</b>。秘境をあと1か月まわしても、増えるのは平均で<b class="num">${(100*moreOf(r.rk)).toFixed(1)}%</b>です。</p>${gemTxt(r)}<small>希少ランク：同じだけのサブOPを、秘境だけで揃えるのにかかる平均の期間</small></div>`:''}<p class="say">${esc(r.b.txt||(r.k?'':'装備がありません。'))}</p>

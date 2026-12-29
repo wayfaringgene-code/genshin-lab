@@ -79,6 +79,9 @@ for n, r in wpn['by'].items():
     for L in r['w'].values() if isinstance(r['w'], dict) else [r['w']]:
         for x in L: assert x in look['weapons'][look['weapon_of'][n]] or x in wpn['star3'], f'src/theater/wpn_kqm.json：{n} の「{x}」が look.json にない'
 look['wpn'] = wpn
+look['er_max'] = json.loads(rd(SRC, 'theater', 'er_max.json'))             # KQMのチャージの表のいちばん重い条件（python3 tools/kqm_er.py --max）
+assert set(look['er_max']) <= known, 'er_max.json のキャラ名が builds.csv にない'
+look['er_asc'] = json.loads(rd(SRC, 'theater', 'er_asc.json'))             # 突破でチャージが伸びる子（Lv90。genshin-db）
 wtext = json.loads(rd(SRC, 'theater', 'wpn_text.json'))                     # 固有効果の文（tools/build_wpn_text.py）
 for n in wpn['psv']: assert n in wtext, f'src/theater/wpn_text.json に「{n}」がない（python3 tools/build_wpn_text.py）'
 for n, x in wtext.items(): assert os.path.exists(os.path.join(SRC, 'icons', 'weapon', x['i'] + '.webp')), f'src/icons/weapon/ に「{n}」の絵がない（python3 tools/build_wpn_text.py）'

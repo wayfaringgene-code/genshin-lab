@@ -4,6 +4,7 @@
 #           python3 tools/kqm_er.py mavuika Fav  … 表にない子。ガイドの名前と、武器の行を選ぶ語（省略可）。表の中身も全部出す
 #   行の選び方：同じ元素の味方がもう1人・無凸・型の武器 → 残った幅のまん中を5%きざみ。書き込みはしない（1つに絞れない子は人が選んで「当てた行」に書く）
 #   サポートの表（src/theater/er_kqm.json。画面にそのまま出す日本語の写し）の数字が、いまのガイドと同じかも見る
+#           python3 tools/kqm_er.py --max [HTMLを置いたフォルダ]  … 全員の表の「いちばん重い条件」を抜いて src/theater/er_max.json を書き直す（フォルダがあれば、そこの <ガイドの名前>.html を読む）
 #   KQMに迷惑をかけないよう、1ページずつ1.5秒あけて読む。動かすのはゲームの更新ごとに1回で足りる。公開ページからは読みに行かない
 import csv, json, re, sys, time, urllib.request
 from collections import Counter
@@ -54,11 +55,44 @@ def rng(x):
   m = re.search(r'(\d{3}) ?%? ?[–-] ?(\d{3})', x) or re.search(r'(\d{3})() ?%', x)
   return (int(m[1]), int(m[2] or m[1])) if m else None
 
+NO_MAX = {'ネフェル': '表が「元素爆発は1周おき」の条件しか載せていないので、いちばん重い条件とは言えない'}
+def heavy(out):
+  """いちばん重い条件（表の中でいちばん大きい数字, 「以上」と書いてあるか）。表がなければ None。文の中の数字は拾わない"""
+  best = None
+  for i in [i for i, x in enumerate(out) if isinstance(x, str) and len(x) < 60 and re.search(r'(ER|Energy Recharge) (Requirement|Req|Recommend)', x)]:
+    for x in out[i:i + 25]:
+      if isinstance(x, str):
+        if re.match(r'(Artifact Stats|Artifacts?$|Artifact Sets|Stat Priority|Weapons$)', x): break
+        continue
+      if any('Sands' in r for r in x[1][:2]): break
+      for c in (c for r in x[1] for c in r.split(' | ') if 'Particles' not in c and 'less' not in c):
+        for m in re.finditer(r'(?<![\d.])([1-4]\d\d) ?(%\+?|\+)', c):
+          v = (int(m[1]), '+' in m[2] or bool(re.search(r'[>≥] ?$', c[:m.start()])))
+          if best is None or v > best: best = v
+  return best if best and best[0] > 100 else None      # 100%だけの表は「盛らなくてよい」の意味（バーバラ）
+
+def write_max(folder=None):
+  slugs = {r['キャラ']: r['ガイド'] for r in csv.DictReader((CSV.parent / 'eff_draft.csv').open(encoding='utf-8')) if r['ガイド']}
+  out, none = {}, []
+  for n, slug in slugs.items():
+    p = P()
+    if folder: p.feed((Path(folder) / f'{slug}.html').read_text(encoding='utf-8'))
+    else: p.feed(fetch(slug))
+    ver = next((x for x in p.out if isinstance(x, str) and x.startswith('Updated for')), '')
+    ver = re.sub(r'^Updated for (Version )?', '', ver).strip(' .').translate({0x201c: None, 0x201d: None}); v = None if n in NO_MAX else heavy(p.out)
+    if v: out[n] = [v[0], int(v[1]), slug, ver]
+    else: none.append(n)
+  f = TABLES.parent / 'er_max.json'
+  f.write_text('{\n' + ',\n'.join(f'{json.dumps(n, ensure_ascii=False)}:{json.dumps(v, ensure_ascii=False)}' for n, v in out.items()) + '\n}\n', encoding='utf-8', newline='\n')
+  print(f'{len(out)}人を書いた。書かない子（表がない・盛らなくてよい・NO_MAX）：' + '・'.join(none))
+
+def fetch(slug):
+  time.sleep(max(0, _last[0] + 1.5 - time.time())); _last[0] = time.time()
+  return urllib.request.urlopen(urllib.request.Request(f'https://keqingmains.com/q/{slug}-quickguide/', headers={'User-Agent': UA}), timeout=40).read().decode('utf-8')
+
 def guide(slug):
   """(ガイドの版, 文章, 表)"""
-  time.sleep(max(0, _last[0] + 1.5 - time.time())); _last[0] = time.time()
-  h = urllib.request.urlopen(urllib.request.Request(f'https://keqingmains.com/q/{slug}-quickguide/', headers={'User-Agent': UA}), timeout=40).read().decode('utf-8')
-  p = P(); p.feed(h); o, txt, tables = p.out, [], []
+  p = P(); p.feed(fetch(slug)); o, txt, tables = p.out, [], []
   ver = next((x for x in o if isinstance(x, str) and x.startswith('Updated for')), '?')
   at = [i for i, x in enumerate(o) if isinstance(x, str) and x.startswith('ER Requirements') and len(x) < 60]
   if not at: raise ValueError('ER Requirements の節がない')
@@ -89,6 +123,7 @@ def pick(txt, tables, weapon=''):
   return 5 * int((lo + hi) / 10 + .5), L
 
 if __name__ == '__main__':
+  if sys.argv[1:2] == ['--max']: write_max(*sys.argv[2:3]); sys.exit()
   if len(sys.argv) > 1:
     ver, txt, tables = guide(sys.argv[1]); v, L = pick(txt, tables, sys.argv[2] if len(sys.argv) > 2 else '')
     print(ver, *txt, *(' | '.join(r) for _, g in tables for r in g), '', f'候補：{v}', *L, sep='\n'); sys.exit()
