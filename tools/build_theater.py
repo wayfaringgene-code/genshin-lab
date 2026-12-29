@@ -66,7 +66,7 @@ def rank_js():
     bonus = re.search(r'SET_BONUS2=(\{.*?\})', card.replace('\r', ''), re.S).group(1)
     tiers = re.search(r'karat:\{name:.*?tiers:(\[\[.*?\]\])\}', card).group(1)
     return ("(()=>{ const LS=store.get('settings',null)||{}, S={p4:LS.p4||.2,runsPerDay:LS.runsPerDay||9,target:{}}, SET_BONUS2=" + dump(json.loads(bonus)) + ', TIERS=' + tiers + ";\n" + '\n'.join(out) +
-            "\nreturn { stats:charStats, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), ROLL, MAINS, SET_BONUS2, model, box:boxPlan }; })()").replace('</', '<\\/')
+            "\nreturn { stats:charStats, key:effKeyOf, fmt:fmtMonths, tier:d=>TIERS.reduce((t,x)=>d>=x[0]?x:t,TIERS[0]), tiers:TIERS, ROLL, MAINS, SET_BONUS2, model, box:boxPlan }; })()").replace('</', '<\\/')
 
 look = json.loads(rd(SRC, 'theater', 'look.json'))
 for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig')):
@@ -78,8 +78,12 @@ for n, r in wpn['by'].items():
         for x in L: assert x in look['weapons'][look['weapon_of'][n]] or x in wpn['star3'], f'src/theater/wpn_kqm.json：{n} の「{x}」が look.json にない'
 look['wpn'] = wpn
 
+# 聖遺物1個ずつの名前（ゲームの画面と同じ見出しに使う）。スキャナーの名前の表から、★5のあるセットだけ
+g = rd(SRC, 'scanner', 'data.js'); g = json.JSONDecoder().raw_decode(g[g.index('GSCAN_DATA=') + 11:])[0]
+pieces = {x['n']: [x['p'].get(k, '') for k in ('flower', 'plume', 'sands', 'goblet', 'circlet')] for x in g['sets'].values() if 5 in x['r']}
+
 s = rd(SRC, 'theater', 'index.html')
-for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
+for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
     assert s.count(key) == 1, key
     s = s.replace(key, val)
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)

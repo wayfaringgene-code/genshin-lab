@@ -20,6 +20,8 @@
 2. **武器・天賦の動画を読み込めるようにする**。UIDは優先しない（ショーケースの子しか読めず、対象の全員に届かない。持ち主の見立て）
 3. **ダメージ計算は何の役に立ったのか、成果物は何なのか**を整理する（下の4）
 
+> **2026-12-29 追記**：UIの改善の1回目を、ブランチ `claude/happy-carson-mtctbi`（`claude/intelligent-ramanujan-ofy2dc` の続き）で作った。区切りの帯と目次、希少ランクのゲージ、ゲームと同じ聖遺物の表示、廻聖の回数。決まりは `docs/THEATER_LOOK.md`。確認用ページにはまだ出していない
+
 ## 2. いまの状態
 
 - 確認用ページ：https://wayfaringgene-code.github.io/genshin-lab/theater/next/ （`main` の `21a68be`。作業ブランチのシアターと同じ）。本番の `/theater/` は前の判定のまま
