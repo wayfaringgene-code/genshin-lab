@@ -80,6 +80,7 @@ flowchart LR
 
 ### 聖遺物のアイコン（聖遺物のページ・育成候補）
 ゲーム公式の部位ごとの絵を `src/icons/relic/`（96px の WebP、`{Enka のセットの番号}_{部位}.webp`。部位は 1＝杯・2＝羽・3＝冠・4＝花・5＝砂）に置いている。`relic.json` がセット名 → セットの番号で、組み立てのときにカードのページに埋め込む。対象はスキャナーの表で★5のあるセット（2026-11-15 に46セット・230枚）。新しいセットが出たら Claude に「聖遺物のアイコンを更新して」と頼む。中身は `python3 tools/build_relic_icons.py`（Enka の対応表 `tools/enka_tables.json` とスキャナーの表に新しいセットが入ったあとで。まだ絵がないセットだけ、1秒に1枚ずつ取る）。
+- `tools/build_wpn_text.py`：武器の固有効果の文（`src/theater/wpn_text.json`）と武器の絵（`src/icons/weapon/`）を用意する。シアターの武器カード用。`--draft 武器名` で新しい武器の下書き
 - enka.network に接続できる環境が要る（作業環境「genshin-lab」）
 - 絵がないセットは、★5の色の四角だけが出る
 

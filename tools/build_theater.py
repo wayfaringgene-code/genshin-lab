@@ -79,13 +79,16 @@ for n, r in wpn['by'].items():
     for L in r['w'].values() if isinstance(r['w'], dict) else [r['w']]:
         for x in L: assert x in look['weapons'][look['weapon_of'][n]] or x in wpn['star3'], f'src/theater/wpn_kqm.json：{n} の「{x}」が look.json にない'
 look['wpn'] = wpn
+wtext = json.loads(rd(SRC, 'theater', 'wpn_text.json'))                     # 固有効果の文（tools/build_wpn_text.py）
+for n in wpn['psv']: assert n in wtext, f'src/theater/wpn_text.json に「{n}」がない（python3 tools/build_wpn_text.py）'
+for n, x in wtext.items(): assert os.path.exists(os.path.join(SRC, 'icons', 'weapon', x['i'] + '.webp')), f'src/icons/weapon/ に「{n}」の絵がない（python3 tools/build_wpn_text.py）'
 
 # 聖遺物1個ずつの名前（ゲームの画面と同じ見出しに使う）。スキャナーの名前の表から、★5のあるセットだけ
 g = rd(SRC, 'scanner', 'data.js'); g = json.JSONDecoder().raw_decode(g[g.index('GSCAN_DATA=') + 11:])[0]
 pieces = {x['n']: [x['p'].get(k, '') for k in ('flower', 'plume', 'sands', 'goblet', 'circlet')] for x in g['sets'].values() if 5 in x['r']}
 
 s = rd(SRC, 'theater', 'index.html')
-for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
+for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__WTEXT__*/{}', dump(wtext)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
     assert s.count(key) == 1, key
     s = s.replace(key, val)
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
