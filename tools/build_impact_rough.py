@@ -20,7 +20,7 @@ one = lambda em: 1
 def hit(a=0, h=0, d=0, e=0, x=0, amp=0, add=lambda s: 0, bonus=lambda s: 0, em=False):
   r = half(amp) if amp else one
   f = lambda s: (a * s.atk() + h * s.hp() + d * s.defe() + e * s.em + add(s)) * (1 + s.ele + s.phys + .35 + x + bonus(s)) * s.crit() * r(s.em)
-  return f, dict(a=a, h=h, d=d, em=bool(em or e or amp))
+  return f, dict(a=a, h=h, d=d, em=bool(em or e or amp), amp=amp)
 def raw(f, a=0, h=0, d=0, em=True): return f, dict(a=a, h=h, d=d, em=em)
 st = D.star
 R = {}
@@ -133,6 +133,11 @@ WHAT = {'久岐忍・超激化': '5＝元素スキル1.36＋草輪0.454×8回。
   '藍硯': '16.5＝翦月輪1.73×2＋元素爆発4.34×3。29.4＝天賦で熟知の3.09倍×2＋7.74倍×3。', '北斗・超激化': '0.19は、稲妻（攻撃力の1.73倍）の3発に1発が超激化になる分です。',
   'ナヒーダ': '1.86と3.72は、滅浄三業の倍率。', 'アルハイゼン': '3.3と4.84は、光幕の攻撃を中心にした1回ぶん。', 'ノエル': '0.72＝元素爆発で、防御力の72%が攻撃力に加わる分。',
   '夜蘭': 'HPだけで伸びる技なので、倍率は1にまとめています。', 'レイラ': '4.4＝元素スキルの攻撃力ぶん、1.08＝元素爆発のHPぶん。', 'モナ・反応なし': '0.2 × チャージは天賦（チャージの20%が水元素ダメージになる）。', '胡桃': '0.063 × HP は、元素スキルで攻撃力に加わる分。'}
+WHAT['チャスカ・蒸発・溶解'] = '6発のうち、元素を付けられるのは2発に1回なので、反応できるのは最初に撃つ6番目と、4番目の弾の2発まで（KQM）。1発が6発ぶんの火力の2割強なので、1発だけ反応で約22%、2発とも反応で約44%。35%は、その間に置いた仮の値です。'
+def often(k):
+  """蒸発・溶解が、どのくらい起きる前提か"""
+  r = 1 if k in ('甘雨・重撃・溶解', 'ドゥリン・黒蝕の龍（蒸発・溶解）') else R[k][1].get('amp', 0) if k in R else 0
+  return '' if not r else f'【反応の前提】ダメージの{"全部" if r == 1 else f"{r:.0%}"}が蒸発・溶解する、と仮定しています。実際の回数を数えた値ではありません。' + ('反応しない攻撃が多いほど、熟知の数字は下がります。' if r == 1 else '')
 def show(t, xs, mid):
   """表の数字（真ん中の値）にいちばん近い武器と味方を1つ選んで、式と数字を書き出す"""
   k = min(range(len(xs)), key=lambda i: sum(abs(xs[i][o] - mid[o][0]) for o in OPS)); return k
@@ -169,7 +174,7 @@ if __name__ == '__main__':
   for d, sm, nm in ((a, SA, lambda k: '・'.join(k)), (b, SB, lambda k: k)):
     for k, xs in d.items():
       if not xs: continue
-      t, need, z = sm[k][show(None, xs, stat(xs))]; XP[nm(k)] = dict(explain(t, need, z), what=WHAT.get(nm(k), t['memo']))
+      t, need, z = sm[k][show(None, xs, stat(xs))]; XP[nm(k)] = dict(explain(t, need, z), what=often(nm(k)) + WHAT.get(nm(k), t['memo']))
   a, b = {k: stat(v) for k, v in a.items()}, {k: stat(v) for k, v in b.items()}
   (SRC / 'eff_calc.json').write_text('{\n' + ',\n'.join(f'{json.dumps(k, ensure_ascii=False)}:{json.dumps(v, ensure_ascii=False)}' for k, v in XP.items()) + '\n}\n', encoding='utf-8', newline='\n')
   print('impact.csv とのずれ（最大）', far); rows, miss, same = [], [], {}
