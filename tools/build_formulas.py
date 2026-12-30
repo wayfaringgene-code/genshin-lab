@@ -4,8 +4,10 @@
   - 式は tools/types_def.py だけにある。ここでは、式を「もとになる値×上乗せ×元素ダメージ×反応×会心」の列に分けて、日本語に直すだけ
   - 画面に出す式を文字のまま読み返して計算し（read）、元の式と合わなければ止まる
   - 「伸びるOP」は、お手本の装備から、サブOPを抜いた所・半分・そのままの3か所で、5回ぶん足したときの伸びの平均（docs/IMPACT.md と同じ測り方。味方のバフなし・基準の武器）
-  - 式で伸びるOPと、いまの有効OP（src/eff_draft.csv）が食い違う型は赤くする。理由を決めてあるものは KNOWN に書く"""
-import ast, html, json, math, re, sys
+  - 式で伸びるOPと、いまの有効OP（src/eff_draft.csv）が食い違う型は赤くする。理由を決めてあるものは KNOWN に書く
+  - 「合うメインOP」（src/eff_draft.csv）は、お手本の装備の1か所だけを替えて、その部位でいちばん良いものの何%かを出す（mains_of）。
+    KQMの表にない分（src/mains_added.csv）が ADDED 未満なら、根拠がないので組み立てを止める。KQMの表にある分が WEAK 未満なら赤くする（式の誤りか、味方のバフ込みのすすめ）"""
+import ast, csv, html, json, math, re, sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -98,6 +100,37 @@ def gains(i):
     top = max(o.values()) or 1
     return {k: 100 * x / top for k, x in o.items()}
 
+# 合うメインOP。サブOPは、お手本のままと、自由な分を半分にした2通りで比べ、良いほうを取る（会心の上限で、たまたま低く出るのを避ける）
+ADDED, WEAK, LATER = 95, 90, '見直し待ち'      # 95＝シアターで「出せる」とみなす線（docs/TYPES_BASE.md）
+MKEY = {**eff_uses.CODE, '物理ダメージ': 'PHYS'}; MSTAT = {'CR': 'cr', 'CD': 'cd', 'ATK%': 'atkp', 'HP%': 'hpp', 'DEF%': 'defp', 'EM': 'em', 'PHYS': 'phys'}; MNAME = {**{v: k for k, v in MKEY.items()}, 'HEAL': '治療効果'}
+def mains_of(i, ok):
+    """[[(メインOP, 何%か。測らないものは None), …] × 砂・杯・冠]。チャージの砂・治療効果の冠は火力で測れない。会心率と会心ダメージの冠は、サブOPしだいで入れ替わるので測らない"""
+    t = D.T[i]; _, m, n = B.solve(t); out = []
+    for j, L in enumerate(ok):
+        v = {x: [t['f'](B.state(t, m[:j] + ('ele' if x[:4] == 'DMG_' else MSTAT[x],) + m[j + 1:], {k: 2 + (y - 2) * q for k, y in n.items()})) for q in (1, .5)] for x in L if x[:4] == 'DMG_' or x in MSTAT}
+        top = [max(x[q] for x in v.values()) for q in (0, 1)] if v else []
+        out.append([(x, None if x not in v or x in ('CR', 'CD') else 100 * max(v[x][q] / top[q] for q in (0, 1))) for x in L])
+    return out
+def mains_added():
+    """KQMの表にないのに足したメインOP → {(キャラ, 型, 砂0・杯1・冠2, メインOP): 扱い}"""
+    out = {(r['キャラ'], r['型'], '砂杯冠'.index(r['部位']), eff_uses.MAIN[r['メインOP']]): r['扱い'] for r in eff_uses.rd('mains_added.csv')}
+    assert set(out.values()) <= {'', LATER}, 'src/mains_added.csv の「扱い」は、空欄か「見直し待ち」'
+    return out
+def mains_check(M):
+    """M＝{(キャラ, 型): mains_of の答え}。根拠のないメインOPが表に残っていれば止める → 見直し待ちの数"""
+    add, bad, P = mains_added(), [], {(*k, j, x): p for k, S in M.items() for j, L in enumerate(S) for x, p in L}
+    name = lambda k: f'{k[0]}「{k[1]}」の{"砂杯冠"[k[2]]}の{MNAME.get(k[3]) or k[3][4:] + '元素ダメージ'}'
+    for k, w in add.items():
+        if k not in P: bad.append(f'{name(k)}：src/mains_added.csv にあるが、src/eff_draft.csv にない。mains_added.csv の行を消す'); continue
+        low = P[k] is not None and P[k] < ADDED
+        if low and not w: bad.append(f'{name(k)}：KQMの表になく、式でも {P[k]:.1f}%（{ADDED}%未満）。src/eff_draft.csv と src/mains_added.csv から外す')
+        if w and not low: bad.append(f'{name(k)}：見直し待ちだが、もう {ADDED}%以上。「扱い」を空欄に戻す')
+    for r in eff_uses.rd('eff_draft.csv'):
+        k = (r['キャラ'], r['型'])
+        if r['メインOPの根拠'] == 'KQM＋式' and not r['扱い'] and k in M and r['仕事'] == eff_uses.FIRE and not any(x[:2] == k for x in add): bad.append(f'{k[0]}「{k[1]}」：式で足したメインOPを src/mains_added.csv に書く')
+    assert not bad, '合うメインOPの検査：\n  ' + '\n  '.join(bad)
+    return add
+
 def family(t, x):
     if t['role'] == D.SUP: return 7
     if re.fullmatch(r's\.atk\(\) \* s\.dmg\([^s]*\) \* s\.crit\(\)', x): return 0
@@ -107,7 +140,7 @@ FAMILY = ['攻撃力×元素ダメージ×会心', '攻撃力×元素ダメー�
 WORD = {**OP, 'ele': '元素ダメージ', 'phys': '物理', 'heal': '治療効果', 'fatk': '攻撃力'}
 given = lambda d: '・'.join(WORD[k] + (f'+{v:.0f}' if k in ('em', 'fatk') else f'+{num(round(v * 100, 1))}%') for k, v in d.items() if abs(v) > 1e-9) or 'なし'
 
-def row(t, col, g, eff):
+def row(t, col, g, eff, M, add):
     sup = t['role'] == D.SUP; why = {k: KNOWN.get((t['char'], t['name'], k)) for k in OP}; bad, note = [], [w for w in why.values() if w]
     if sup and not t['eff']: note.append('支援の強さは、聖遺物では変わらない。この式は本人の火力の目安')
     elif sup and t['cap'] and not any(g.values()): note.append(f'お手本では上限（{t["cap"][0]} {t["cap"][1]:,}）に届いているので、伸びは0になる')
@@ -119,8 +152,13 @@ def row(t, col, g, eff):
     cell = lambda k: '<br>'.join(map(E, col[k])) or '<i>—</i>'
     mid = f'<td colspan="2">{cell("mix")}</td>' if col['mix'] else f'<td>{cell("dmg")}</td><td>{cell("react")}</td>'
     chips = ''.join(f'<span class="{"h" if g[k] >= 60 else "m" if g[k] >= 30 else "l"}">{OP[k]} {g[k]:.0f}</span>' for k in sorted(OP, key=lambda k: -g[k]) if g[k] >= 5) or '<i>—</i>'
-    return bool(bad), (f'<tr{" class=ng" if bad else ""}><th scope="row">{E(t["char"])}<small>{E(t["name"])}</small></th><td class="b">{cell("base")}</td><td>{cell("up")}</td>{mid}<td>{"○" if col["crit"] else "<i>—</i>"}</td><td class="g">{chips}</td>'
-        f'<td>{E("・".join(OP[k] for k in OP if k in eff))}{"".join(f"<b>{E(x)}</b>" for x in bad)}{"".join(f"<em>{E(x)}</em>" for x in note)}</td>'
+    def mark(j, x, p):
+        k = (t['char'], t['name'], j, x); c = 'x' if p is not None and p < (ADDED if k in add else WEAK) else ''
+        return c, f'<span{" class=x" if c else ""}>{E("元素" if x[:4] == "DMG_" else MNAME[x])}{"" if p is None else f" {p:.0f}"}{"<u>式</u>" if k in add else ""}</span>'
+    X = [[mark(j, x, p) for x, p in L] for j, L in enumerate(M or [])]
+    main = ''.join(f'<div><i>{"砂杯冠"[j]}</i>{"".join(h for _, h in L)}</div>' for j, L in enumerate(X)) or '<i>—</i>'
+    return bool(bad), any(c for L in X for c, _ in L), (f'<tr{" class=ng" if bad else ""}><th scope="row">{E(t["char"])}<small>{E(t["name"])}</small></th><td class="b">{cell("base")}</td><td>{cell("up")}</td>{mid}<td>{"○" if col["crit"] else "<i>—</i>"}</td><td class="g">{chips}</td>'
+        f'<td>{E("・".join(OP[k] for k in OP if k in eff))}{"".join(f"<b>{E(x)}</b>" for x in bad)}{"".join(f"<em>{E(x)}</em>" for x in note)}</td><td class="g m3">{main}</td>'
         f'<td class="p">いつも：{E(given(t["show"]))}<br>戦闘中：{E(given(t["buff"]))}<em>{E(t["set"])}／{E(t["weapon"])}</em>{f"<em>{E(t["memo"])}</em>" if t["memo"] else ""}</td></tr>')
 
 def main(dst):
@@ -128,17 +166,19 @@ def main(dst):
     assert len(src) == len(D.T)
     with ProcessPoolExecutor() as ex: G = list(ex.map(gains, range(len(D.T)), chunksize=4))
     uses, code, F, ng = eff_uses.embed(), {v: FULL[k] for k, v in eff_uses.CODE.items()}, [[] for _ in FAMILY], 0
+    MA = eff_uses.type_mains(); hit = [i for i, t in enumerate(D.T) if t['role'] != D.SUP]; KY = lambda i: (D.T[i]['char'], D.T[i]['name'])      # 支援のメインOPは、式の値だけでは決めていない
+    M = {KY(i): mains_of(i, MA[KY(i)]) for i in hit}; add = mains_check(M); nx = 0
     for t, call, g in zip(D.T, src, G):
         body = next(a for a in call.args if isinstance(a, ast.Lambda)).body; col = columns(body, JP(t)); verify(t, col)
-        u = next(x for x in uses[t['char']] if t['name'] in x['ty']); bad, h = row(t, col, g, {code[k] for k in max(u['v'], key=len)})
-        ng += bad; F[family(t, ast.unparse(body))].append(h)
-    head = '<thead><tr>' + ''.join(f'<th scope="col">{x}</th>' for x in ('キャラ・型', 'もとになる値', '上乗せ', '元素ダメージなど', '反応', '会心', '伸びるOP（いちばんを100）', 'いまの有効OP', '前提（聖遺物のほかに足す分）')) + '</tr></thead>'
+        u = next(x for x in uses[t['char']] if t['name'] in x['ty']); bad, weak, h = row(t, col, g, {code[k] for k in max(u['v'], key=len)}, M.get((t['char'], t['name'])), add)
+        ng += bad; nx += weak; F[family(t, ast.unparse(body))].append(h)
+    head = '<thead><tr>' + ''.join(f'<th scope="col">{x}</th>' for x in ('キャラ・型', 'もとになる値', '上乗せ', '元素ダメージなど', '反応', '会心', '伸びるOP（いちばんを100）', 'いまの有効OP', '合うメインOP（部位でいちばんを100）', '前提（聖遺物のほかに足す分）')) + '</tr></thead>'
     tables = ''.join(f'<h2 id="f{i}">{f}<small>{len(L)}型</small></h2><div class="sc" tabindex="0" role="group" aria-label="{f}（横に送れます）"><table>{head}<tbody>{"".join(L)}</tbody></table></div>' for i, (f, L) in enumerate(zip(FAMILY, F)))
     nav = ''.join(f'<a href="#f{i}">{f} {len(L)}</a>' for i, (f, L) in enumerate(zip(FAMILY, F)))
     page = (ROOT / 'src/theater/formulas.html').read_text(encoding='utf-8')
-    for k, v in dict(N=len(D.T), C=len({t['char'] for t in D.T}), NG=ng, AGG=f'{D.AGG:,.0f}', NAV=nav, TABLES=tables).items():
+    for k, v in dict(N=len(D.T), C=len({t['char'] for t in D.T}), NG=ng, NX=nx, AGG=f'{D.AGG:,.0f}', NAV=nav, TABLES=tables).items():
         assert '{{' + k + '}}' in page, k; page = page.replace('{{' + k + '}}', str(v))
     Path(dst).parent.mkdir(parents=True, exist_ok=True); Path(dst).write_text(page, encoding='utf-8')
-    print('wrote', dst, f'{len(D.T)}型 食い違い{ng}')
+    print('wrote', dst, f'{len(D.T)}型 食い違い{ng} メインOPの見直し候補{nx}')
 
 if __name__ == '__main__': main(sys.argv[1])

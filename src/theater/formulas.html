@@ -16,11 +16,12 @@ th,td{padding:7px 9px; border-top:1px solid #2b3054; text-align:left; vertical-a
 thead th{font-size:11px; font-weight:400; color:#9aa0b8; white-space:nowrap} th:first-child{position:sticky; left:0; width:130px; background:#0f1228}
 th small{display:block; font-weight:400; color:#9aa0b8} .b{font-weight:700; color:#fff} i{font-style:normal; color:#7f86a6} em{display:block; font-size:11px; font-style:normal; color:#9aa0b8}
 .g{width:210px} .g span{display:inline-block; margin:0 4px 4px 0; padding:0 7px; border-radius:3px; background:#1c2146; white-space:nowrap} .g .h{background:#6b5520; color:#ffe9b0; font-weight:700} .g .m{background:#39345a; color:#e6dcff} .g .l{color:#9aa0b8}
+.m3{width:230px} .m3 div{display:flex; flex-wrap:wrap; align-items:baseline} .m3 i{margin-right:6px} .g .x{background:#7a2433; color:#ffd9d0; font-weight:700} .m3 u{text-decoration:none; margin-left:4px; font-size:10px; opacity:.8}
 .p{width:270px; font-size:11px; color:#c3c6d6} .ng td,.ng th:first-child{background:#3a1c26} .ng td:not(.b) b{display:block; color:#ff9d86}
 </style>
 </head>
 <body>
-<h1>計算式の一覧<small>{{C}}人・{{N}}型。式と有効OPの食い違い {{NG}}型</small></h1>
+<h1>計算式の一覧<small>{{C}}人・{{N}}型。式と有効OPの食い違い {{NG}}型・メインOPの見直し候補 {{NX}}型</small></h1>
 <p>左から順に、全部を掛けたものが火力（支援の子は、バフや回復の元になる値）です。シアターの計算と同じ式から、自動で作っています。</p>
 <ul class="key">
 <li>「(1＋雷元素＋63%)」の63%は、天賦・セット・武器で増えるダメージの合計です。</li>
@@ -31,6 +32,7 @@ th small{display:block; font-weight:400; color:#9aa0b8} .b{font-weight:700; colo
 <li>月反応・星反応(熟知)＝1＋6×熟知÷(熟知＋2000)</li>
 </ul>
 <p>「伸びるOP」は、お手本の装備に各OPを5回ぶん足したときの伸びで、いちばん伸びるものを100としています。60以上は金、30以上は紫。赤い行は、式で伸びるOPと、いまの有効OPが食い違う型です。</p>
+<p>「合うメインOP」は、お手本の装備の1か所だけを替えたときの火力で、その部位でいちばん良いものを100としています。「式」の印は、KQMの表になく、式などから足したものです。赤いものは見直しの候補です（KQMの表にあるものは90未満、「式」は95未満）。KQMは味方のバフ込みですすめているので、元素ダメージのバフが多い編成では、攻撃力%などの杯がこの数字より良くなります。会心の冠・チャージの砂・治療効果の冠は、火力だけでは決まらないので数字を出していません。</p>
 <p>この表で分かるのは、式と有効OPのつじつまです。倍率や、「3回に1回は激化」のような仮定が正しいかは、別に確かめる必要があります。</p>
 <nav aria-label="式の形">{{NAV}}</nav>
 {{TABLES}}
