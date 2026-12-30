@@ -22,6 +22,51 @@ assert seasons and all(set(q['elements']) <= set('炎水風雷草氷岩') for q 
 port = {v['name']: [v['file'], round((v['bb'][0] + v['bb'][2]) / 2, 3), v['bb'][1]] for v in json.loads(rd(SRC, 'portraits', 'portraits.json')).values() if v.get('file')}
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
+# 式を掛け算の部品に分け、部品ごとに名前を付ける（「伸びの出し方」。src/theater/index.html の fxBody）。名前は式の形から決まるので、型を足しても手で書かなくてよい
+STAT = dict(atk='攻撃力', defe='防御力', hp='HP', em='元素熟知', er='チャージ', heal='治癒効果')
+def factors(n):
+    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Mult): return factors(n.left) + factors(n.right)
+    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div) and not re.search(r's\.', ast.unparse(n.right)):
+        L = factors(n.left); return L[:-1] + [ast.BinOp(L[-1], ast.Div(), n.right)]
+    return [n]
+def stats_in(x):      # 出てくるステータス（表示の順）
+    return [k for k, r in (('atk', r's\.atk\(|s\.ba\b'), ('defe', r's\.defe\('), ('hp', r's\.hp\('), ('em', r's\.em\b'), ('cr', r's\.crit\('), ('cd', r's\.crit\('), ('ele', r's\.dmg\(|s\.ele\b'), ('phys', r's\.phys\b'), ('er', r's\.er\b'), ('heal', r's\.heal\b')) if re.search(r, x)]
+def linear(n):        # 攻撃力＋防御力×0.72 のように、ステータスと数の足し算だけなら、そのまま書く
+    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+        a, b = linear(n.left), linear(n.right); return a and b and a + '＋' + b
+    F = factors(n); c, v = 1, []
+    for x in F:
+        u = ast.unparse(x); m = re.fullmatch(r's\.(atk|defe|hp)\(\)|s\.(em)', u)
+        if m: v.append(STAT[m.group(1) or m.group(2)])
+        elif re.search(r'[a-z]', re.sub(r'\de-\d', '', u)): return ''
+        else: c *= eval(u)
+    return '' if len(v) > 1 else (v[0] + (f'×{c:.4g}' if abs(c - 1) > 1e-9 else '') if v else f'{c:,.0f}')
+def label(n, el, name):
+    x = ast.unparse(n); k = stats_in(x); react = re.search(r'\b(amp|agg|star)\(', x)
+    if x == 's.crit()': return '会心（率×ダメージ）'
+    m = re.fullmatch(r'min\(s\.(\w+)\(\), (\d+)\)', x)
+    if m: return f'{STAT[m.group(1)]}（{int(m.group(2)):,}まで）'
+    if not react and x != 's.em' and linear(n): return linear(n)
+    if x.startswith('base7(') or re.match(r'\(?1 \+ min\(', x): return f'{STAT[k[0]]}による上乗せ'
+    if re.search(r'/ \(2000 \+ s\.em\)', x): return f'{name}（元素熟知）'
+    dmg = [y for y in (('phys' in k) and '物理ダメージ', ('ele' in k) and f'{el}元素ダメージ') if y]
+    more = [STAT[y] for y in k if y in STAT]
+    if not react: return 'と'.join(dmg) + (f'（{"・".join(more)}で増える分も）' if more and dmg else '') if dmg else f'{more[0]}（チャージで増える分も）' if more[1:] == ['チャージ'] else '・'.join(more)
+    r = dict(amp='蒸発・溶解', agg='激化', star='星反応' if '星' in name else '月反応')[react.group(1)]
+    base = [y for y in more if y != '元素熟知'] if not dmg and not x.startswith('star(') else []
+    return 'と'.join(base + dmg + [f'{r}（{"・".join(["元素熟知"] + [y for y in more if y != "元素熟知" and y not in base])}）'])
+def parts_js(B, t, body, el, to_js):
+    F = [f for f in factors(body) if stats_in(ast.unparse(f))]; L = [label(f, el, t['name']) for f in F]; ns = vars(B.D)
+    for a, x in zip(L, F): assert a and not re.search(r'[a-z_]', a), f'部品の名前が付かない：{t["char"]}「{t["name"]}」{ast.unparse(x)} → {a}'
+    q = []      # 部品を掛けたものと元の式の比が、ステータスを変えても同じ（＝定数しか落としていない）こと
+    for z in (0, 1, 2):
+        s = B.D.S(ba=800 + 90 * z, bd=700, bh=12000, atkp=.5 + .2 * z, defp=.4 + .1 * z, hpp=.3 + .2 * z, em=60 + 90 * z, er=1.1 + .2 * z, cr=.5 + .1 * z, cd=1 + .3 * z, ele=.5 + .1 * z, phys=.2 * z, heal=.1 * z, fatk=100, fdef=50, fhp=500)
+        v = 1
+        for x in F: v *= eval(ast.unparse(x), dict(ns, s=s))
+        q.append(t['f'](s) / v)
+    assert max(q) / min(q) - 1 < 1e-9, f'部品を掛けても元の式にならない：{t["char"]}「{t["name"]}」'
+    return dump(stats_in(ast.unparse(body))), '[' + ','.join(f'[{dump(a)},s=>{to_js(x)}]' for a, x in zip(L, F)) + ']'
+
 def types_js():
     sys.path.insert(0, os.path.join(ROOT, 'tools'))
     import build_types as B, eff_uses
@@ -38,7 +83,9 @@ def types_js():
     for t, call in zip(B.D.T, src):
         u = use.get((t['char'], t['name']))
         assert u in ('', '○', '×'), f'src/types.csv：{t["char"]}「{t["name"]}」の「使う」は ○・×・空欄のどれか（行がないときは tools/build_types.py で作り直す）'
-        js = re.sub(r'\b(min|max)\(', r'Math.\1(', ast.unparse(next(a for a in call.args if isinstance(a, ast.Lambda)).body))
+        body = next(a for a in call.args if isinstance(a, ast.Lambda)).body
+        to_js = lambda n: re.sub(r'\b(min|max)\(', r'Math.\1(', ast.unparse(n))
+        js = to_js(body)
         assert ' if ' not in js and '**' not in js and '//' not in js, js
         v, m, n = B.solve(t)
         c = lambda x: 'DMG_' + elems[t['char']] if x == 'ele' else code[x]
@@ -52,7 +99,7 @@ def types_js():
             f = farm['types'].get(t['char'] + '｜' + t['name'], {})
             assert f.get('key') == d['key'], f'src/theater/farm.json が古い：{t["char"]}「{t["name"]}」。node tools/make_farm.mjs で作り直す'
             d['farm'] = f['pct']
-        out.setdefault(t['char'], []).append(dump(d)[:-1] + ',"f":s=>' + js + '}')
+        out.setdefault(t['char'], []).append(dump(d)[:-1] + ',"f":s=>' + js + ',"k":%s,"p":%s}' % parts_js(B, t, body, elems[t['char']], to_js))
     return '{' + ','.join(f'{json.dumps(k, ensure_ascii=False)}:[{",".join(v)}]' for k, v in out.items()) + '}'
 
 def rank_js():
