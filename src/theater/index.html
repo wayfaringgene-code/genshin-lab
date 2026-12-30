@@ -171,9 +171,10 @@ h2{margin:0; white-space:nowrap; font-size:18px; font-weight:800; color:var(--cr
 .hero{margin-bottom:20px; background:radial-gradient(70% 80% at 66% 45%,color-mix(in srgb,var(--el) 30%,transparent),transparent)} .hero::after{content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg,#070918 8%,rgba(7,9,24,.8) 34%,transparent 64%)}
 .hero{display:flex; align-items:flex-end; gap:16px; height:auto; min-height:372px; padding-block:84px 18px} .hero .rcw{flex:0 0 160px; transform:rotate(-2.5deg); filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))} .hero .rc{outline:2px solid var(--gold-hi); outline-offset:1px}
 .hero .tx{flex:1; min-width:0; text-shadow:0 0 10px #05060d,0 0 4px #05060d} .hero .rk2{text-shadow:none} .hero .tx>span:not(.rk2){display:block} .hero .cap{font-size:12px; color:var(--gold-2)} .hero .nm{margin:2px 0; font-size:21px; line-height:1.3; font-weight:800; color:var(--cream); text-wrap:balance} .hero .sb{font-size:12px; line-height:1.5; color:var(--ink2)}
-/* 冒頭のひと言：ばっちりな子の顔 → あとの子は、することを1行ずつ */
-.hi{margin:0 0 22px} .hi h2{margin:0; font-size:20px; line-height:1.4; font-weight:800; color:var(--cream)} .hi h2 b{font-size:1.4em; color:var(--gold-hi)} .hi>p{margin:2px 0 0; font-size:12px; color:var(--ink2)} .fcs{display:grid; grid-template-columns:repeat(auto-fill,44px); justify-content:space-between; gap:8px 6px; margin-top:12px} .fcs button,.fcs .face{display:grid; width:44px; height:44px} .fcs .face{box-shadow:inset 0 0 0 1px var(--gold)}
-.tdo{list-style:none; margin:10px 0 0; padding:0} .tdo button{display:grid; grid-template-columns:44px 1fr auto; align-items:center; column-gap:12px; width:100%; min-height:56px; padding:6px 2px; border-bottom:1px solid var(--hair)} .tdo .face{width:44px; height:44px} .tdo .nm{display:block; font-size:15px; font-weight:700; line-height:1.35; color:var(--cream)} .tdo .wt{display:block; font-size:13px; line-height:1.45; color:var(--c)} .tdo .ic{width:20px; height:20px; color:var(--c)} .hi details{margin:0; border:0} .hi details>summary{padding:12px 2px}
+/* 冒頭のひと言。「ばっちり」の立ち絵カードは横1列で、押すと全員を並べる */
+.hi{margin:0 0 20px} .hi h2{margin:0; font-size:20px; line-height:1.4; font-weight:800; color:var(--cream)} .hi h2 b{font-size:1.4em; color:var(--gold-hi)} .hi>p{margin:2px 0 0; font-size:12px; color:var(--ink2)} .hi.rest{margin:30px 0 0}
+.hi .pos:not(.all){display:flex; margin-inline:-16px; padding:2px 16px 8px; overflow-x:auto; scroll-snap-type:x proximity; scroll-padding-inline:16px; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:var(--edge) transparent} .hi .pos:not(.all) .po{flex:0 0 156px; scroll-snap-align:start} .hi .mr{margin-top:8px}
+
 .gem{display:block; font-size:12px; line-height:1.5; color:var(--gold-2)}
 .sts{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr)); gap:18px; margin-top:12px; align-items:start}
 .st{border:1px solid color-mix(in srgb,var(--el) 32%,transparent); background:linear-gradient(180deg,color-mix(in srgb,var(--el) 9%,#0a0c1c),#080a18 60%)}
@@ -554,7 +555,7 @@ const rkBig=(k,z)=>{ const i=lvR(k.age), t=RANK.tiers[i]; return `<span class="r
 /* 伸びしろ：いまと同じメインOP・セットで秘境をあと30日まわしたとき、有効OPの伸びの合計が平均で何割増えるか（部位ごとに、いまの1個を超えた分だけ足す） */
 const moreOf=k=>SLOTS.reduce((a,s)=>{ const x=k.slots[s], M=x.M; let t=0; for(let r=Math.round((x.rv||0)/10)+1;r<=M.ceiling;r++) t+=10*M.pge(r,30); return a+t; },0)/k.tot;
 /* 一覧の4つの区切り。色と印は、見出し・上の目次・1人ずつの見出しで同じものを使う */
-const CAT={stay:['このまま舞台へ','このまま','#f6e2a8','<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.500l-5.400 3 1.200-6L3.300 9.300l6.100-.7z"/>'],fix:['聖遺物をととのえる','ととのえる','#f2a98f','<path d="M14.500 6.500a4 4 0 0 0-5.300 5.100L4 16.800 7.200 20l5.200-5.200a4 4 0 0 0 5.100-5.300l-2.600 2.600-2.500-.5-.5-2.500z"/>'],swap:['聖遺物を替える','替える','#93bdf5','<path d="M4 8.500h15M15 4.500l4 4-4 4M20 15.500H5M9 11.500l-4 4 4 4"/>'],dig:['聖遺物を探す','探す','#8fdcc0','<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500M10.500 8v5M8 10.500h5"/>']};
+const CAT={stay:['ばっちり','ばっちり','#f6e2a8','<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.500l-5.400 3 1.200-6L3.300 9.300l6.100-.7z"/>'],fix:['聖遺物をととのえる','ととのえる','#f2a98f','<path d="M14.500 6.500a4 4 0 0 0-5.300 5.100L4 16.800 7.200 20l5.200-5.200a4 4 0 0 0 5.100-5.300l-2.600 2.600-2.500-.5-.5-2.500z"/>'],swap:['聖遺物を替える','替える','#93bdf5','<path d="M4 8.500h15M15 4.500l4 4-4 4M20 15.500H5M9 11.500l-4 4 4 4"/>'],dig:['聖遺物を探す','探す','#8fdcc0','<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500M10.500 8v5M8 10.500h5"/>']};
 const catIc=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${CAT[k][3]}</svg>`, catSec=(k,L,say,body)=>L.length?`<section class="cat" id="c-${k}" style="--c:${CAT[k][2]}"><div class="band">${catIc(k)}<h2>${CAT[k][0]}</h2><span class="n num">${L.length}<small>人</small></span><p>${say}</p></div>${body}</section>`:'';
 const ELC={炎:'#ff8a66',水:'#58b8ff',風:'#6fe0b8',雷:'#b790ff',草:'#a9d860',氷:'#8fdcff',岩:'#f0c25a'}, artOf=(n,h,x)=>{ const P=PORTRAITS[n]; return P?`<img class="art" loading="lazy" src="../portraits/${encodeURI(P[0])}" alt="" style="height:${h}px;left:calc(${x}% - ${Math.round(P[1]*2*h)}px);top:${Math.round(-P[2]*h*.8)}px">`:''; };
 /* 差し引き：替えると増えるもの・減るもの。効かないものは「ほか」にまとめず、そもそも書かない */
@@ -650,12 +651,12 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
     <div><h3>指定元素</h3><div class="pick">${Object.keys(ELF).map(e=>pk(ST.el.includes(e),`data-el="${e}"`,elIc(e)+e)).join('')}</div></div>
     <div><h3>特別招待（押すと外れます）</h3><div class="pick">${ST.sp.map(n=>pk(1,`data-sp="${esc(n)}"`,esc(n))).join('')}<select id="addsp" aria-label="特別招待を足す"><option value="">足す…</option>${others.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div></div>
     ${ST.off.length+ST.skip.length?`<div><h3>出さない子（押すと戻ります）</h3><div class="pick">${[...new Set([...ST.skip,...ST.off])].map(n=>pk(0,`data-on="${esc(n)}"`,esc(n))).join('')}</div></div>`:''}
-    <div class="how"><p>1人は1か所にだけ、上から順に当てはめて入れています。合格・不合格は付けません（「このまま舞台へ」も、強さの合格ではなく「手持ちに替える1個がない」の意味）。</p>
+    <div class="how"><p>1人は1か所にだけ、上から順に当てはめて入れています。合格・不合格は付けません（「ばっちり」も、強さの合格ではなく「手持ちに替える1個がない」の意味）。</p>
     <p><b>聖遺物をととのえる</b>：空き（下に書く教官のほかは、★4も空きとみなす）、4セット効果が出ていない、+${LVOK}未満、その子に効かないメインOP。揃え方は、KQMのガイドにあるセットの中から、直す数がいちばん少ないもの。倉庫と、この月に出さない子の聖遺物だけを使い、+${LVOK}未満も「+20まで平均どおりに伸びたら」で比べる（伸び2回ぶん以上良くなければ、すぐ使えるほうを選ぶ）。メインOPは、火力の式がある使い方なら火力で比べ、ないものは表で絞る（表はKQMのガイドから。西風武器あり・なしでも変わる）。倉庫でだめなら、廻聖（選べないセットは秘境）で足りない部位が出る見込みを書く。</p>
     <p><b>聖遺物を替える</b>：<b>最高の1個ではなく、どの武器を持っていても${Math.round(SAFE*100)}%以上伸びる1個</b>。同じ種類の★4・★5の武器を1本ずつ持たせて計算する。武器しだいで損になりうるものは出さない。サポーターは、火力ではなくバフや回復の元になる値で見て、メインOPは変えない。サポーターとKQMのチャージの目安がある子には、チャージが減るものを出さない（余っているぶんは別）。</p>
     <p><b>聖遺物を探す</b>：手持ちには替える1個がなく、まとめて廻聖1回（★5を${LOT*3}個入れて${LOT}個。廻聖で選べないセットは秘境7日）で良くなる見込みが五分以上。画面で選ぶ回数は見込みの数字だけを変え、この分け方は変えない。「良くなる」は、有効OPの伸び1回ぶん以上。</p>
     <p><b>合う武器</b>：KQMのガイドがすすめる武器のうち、サブOPの配分の無駄が${Math.round(FIT*100)}%以内になるもの。たとえば会心率が高い子に会心率の武器を持たせると、会心率が余るので外す。武器の固有効果（精錬1）は、会心・攻撃力・熟知などの分だけ計算に入れる。入れた伸びは武器名の右に、入れていないものはキャラを押した先に書いてある。サポーターは合う・合わないを決めず、いまの聖遺物で持ったときの値を並べる（仕事の大きさを決めるステータス、西風が発動する確率、味方に渡るバフ、チャージ）。武器の強さの順位は付けていない（並びはKQMの順）。</p>
-    <p><b>このまま舞台へ</b>：手持ちに替える1個がなく、まとめて廻聖1回では良くなる見込みが五分に届かない子。</p>
+    <p><b>ばっちり</b>：手持ちに替える1個がなく、まとめて廻聖1回では良くなる見込みが五分に届かない子。</p>
     <p><b>希少ランク</b>：いまの聖遺物と同じだけのサブOPを、秘境だけで揃えるのにかかる平均の期間。命ノ星座カードと同じ計算。どれだけ珍しいかで、強さではない。数えるのは、キャラを押した先に書いてある「数えたOP」だけ。使い方をまだ選んでいない子は、いまの聖遺物がいちばん珍しくなる使い方で始める。支援のチャージと、西風武器のための会心率は、数えたほうが珍しければ数える（替えても、はっきり差がつくまでは前の数え方のまま）。ゲージは、有効OPの伸びの合計を、理論値（どの部位も、全部が有効OPに最高の幅で伸びたとき）と比べたもの。区切りは C・B・A・S の始まり。${RANK.tiers.slice(1).map(x=>x[1]+'は'+(x[0]<30?x[0]+'日':RANK.fmt(x[0]).replace(/年0か月/,'年'))).join('、')}から。命ノ星座カードの★1〜★5と同じ区切りで、武器やキャラの★とは別のもの。</p>
     <p><b>このアプリが決めた線</b>：伸び${Math.round(SAFE*100)}%、強化+${LVOK}、配分の偏りと武器の無駄${Math.round(SKEW*100)}%、見込みの五分。どれもKQMの基準ではない。決めるのは自分で。</p>
     <p>★4の聖遺物は、${Object.keys(S4.sets).join('・')}だけ数える（+16で完成）。4セット効果が出ているか、KQMのガイドがその子の選択肢に挙げていて2個以上付けているとき。こちらからすすめるのは、支援の使い方で★5では揃えられないときだけ。${R4T}武器はLv90・精錬1。キャラのLv・天賦・武器は分からないので、キャラを押して自分で印を付ける。</p>
@@ -664,14 +665,11 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
 /* 表の顔：この月に出す子が付けている中で、いちばん珍しい1個（docs/THEATER_LOOK.md） */
 const topGem=L=>L.filter(r=>r.gem).sort((x,y)=>y.rk.slots[y.gem].age-x.rk.slots[x.gem].age)[0];
 const heroHtml=r=>{ const k=r.rk.slots[r.gem], a=r.eq[r.gem]; return `<button class="hero" data-n="${esc(r.n)}" style="--el:${ELC[ELEMENTS[r.n]]||'#e9d39a'}">${artOf(r.n,330,70)}${relWrap(a,effR(r),'')}<span class="tx"><span class="cap">${esc(SEASON.title.replace('の舞台',''))}いちばんの1個</span><span class="nm">${esc(r.n)}の${SJ[r.gem]}</span>${rkBig(k)}<span class="sb">同じだけのサブOPを秘境だけで揃えるのに、平均でこれだけかかります</span></span></button>`; };
-/* 冒頭のひと言：先に「ばっちり」（＝このまま舞台へ）、そのあとに残りの子の「すること」を手間の少ない順に1行ずつ。手間＝育てる数、動かす数の順 */
-const work=r=>r.sw&&r.box==='swap'?[0,1]:r.box==='dig'?[98,0]:r.plan?[r.plan.up,r.plan.mv.length]:[99,0], byWork=(x,y)=>{ const a=work(x), b=work(y); return a[0]-b[0]||a[1]-b[1]; };
+/* 冒頭のひと言：先に「ばっちり」の子を立ち絵カードで、そのあとに残りの子。1人は1か所だけ。並びは手間の少ない順（育てる数 → 動かす数。揃わない子は最後） */
+const work=r=>r.plan?[r.plan.up,r.plan.mv.length]:[99,0], byWork=(x,y)=>{ const a=work(x), b=work(y); return a[0]-b[0]||a[1]-b[1]; };
 const fixTtl=r=>{ const p=r.plan, n=p?p.mv.length:0; return p?(p.up===n?`${n}個育てれば揃う`:p.up?`あと${n}個で揃う（${p.up}個は育てる）`:`あと${n}個で揃う`):r.need?'まだ揃っていない':r.low?'強化の途中':'効かない1個がある'; };
-const todoTxt=r=>{ if(r.box==='swap'){ const P=proofOf(r,r.sw); return `${SJ[r.sw.s]}を替える${P?`と、${esc(what(P.t))} <b class="num">${span(P.lo,P.hi)}%</b>`:''}`; } return r.box==='dig'?`${r.dig.box?'廻聖':'秘境'}で、もっと良くなれる`:fixTtl(r)+(r.plan&&!r.plan.up?'（付けるだけ）':''); };
-const todoLi=r=>`<li><button data-n="${esc(r.n)}" style="--c:${CAT[r.box][2]}">${face(r.n)}<span><span class="nm">${esc(r.n)}</span><span class="wt">${todoTxt(r)}</span></span>${catIc(r.box)}</button></li>`;
-function hiHtml(stay,rest){ const L=rest.slice().sort(byWork), N=5, ul=q=>`<ul class="tdo">${q.map(todoLi).join('')}</ul>`;
-  return `${stay.length?`<section class="hi"><h2>この<b class="num">${stay.length}</b>人は、ばっちり！</h2><p>聖遺物が揃っていて、手持ちに替えたい1個もない子です。</p><div class="fcs">${stay.map(r=>`<button data-n="${esc(r.n)}" aria-label="${esc(r.n)}">${face(r.n)}</button>`).join('')}</div></section>`:''}
-    ${L.length?`<section class="hi"><h2>${stay.length?'あとは':'まずは'}、この<b class="num">${L.length}</b>人をどうするか</h2><p>手間の少ない順です。押すと、くわしく見られます。</p>${ul(L.slice(0,N))}${L.length>N?`<details><summary>ほかの${L.length-N}人</summary>${ul(L.slice(N))}</details>`:''}</section>`:''}`; }
+const hiHtml=stay=>stay.length?`<section class="hi" id="c-stay"><h2>この<b class="num">${stay.length}</b>人は、ばっちり！</h2><p>聖遺物が揃っていて、手持ちに替えたい1個もない子です。文字は希少ランク（D・C・B・A・S）、ゲージは有効OPの伸びの量で、右端が理論値です。</p><div class="pos${ALL?' all':''}" id="pos">${stay.map(poster).join('')}</div>${stay.length>2?`<button class="pk mr" data-all aria-expanded="${ALL}" aria-controls="pos">${allTxt(stay.length)}</button>`:''}</section>`:'';
+let ALL=false; const allTxt=n=>ALL?'横1列に戻す':`${n}人を並べて見る`;
 
 let RES=null, INV=null, CNT=[0,0];
 const monTabs=()=>{ const L=liveMon(), day=s=>{ const m=/-(\d+)-(\d+)T(\d+:\d+)/.exec(s.end); return `${+m[1]}月${+m[2]}日 ${m[3].replace(/^0/,'')}`; }; $('mon').innerHTML=L.length<2?'':L.map((s,i)=>`<button data-mon="${s.id}"${s===SEASON?' aria-current="true"':''}>${esc(s.title.replace('の舞台',''))}<small>${i?day(L[i-1])+'から':day(s)+'まで'}</small></button>`).join(''); };
@@ -679,13 +677,13 @@ function render(keep){ $('title').textContent=SEASON.title; $('els').innerHTML=S
   INV=DEMO?demoInv():store.get('inv',null); const cfg=$('cfg'), open=!!(cfg&&cfg.open);
   if(!INV||!Array.isArray(INV.arts)||!INV.arts.length){ $('main').innerHTML=`<div class="frame empty"><i></i><i></i><i></i><i></i><h2>まだ手持ちの聖遺物がありません</h2><p>命ノ星座カードの「取り込む」で、聖遺物の一覧を映した動画かGOOD形式のファイルを読み込むと、同じ端末のこのページで全員まとめて確認できます。</p><a class="btn" href="../#import">取り込みに行く</a><button class="btn" id="demo">見本で見る</button></div>`;
     $('demo').onclick=()=>{ DEMO=true; ST=Object.assign(ST,{off:[],skip:[]}); render(); }; return; }
-  if(!keep||!RES) RES=look(INV); const G=k=>RES.filter(r=>r.box===k), age=r=>r.rk?r.rk.age:-1, top=topGem(RES), fix=G('fix').sort(byWork), sws=G('swap').sort((x,y)=>y.sw.F.length-x.sw.F.length||y.sw.g-x.sw.g), dig=G('dig').sort((x,y)=>y.dig.all-x.dig.all), stay=G('stay').sort((x,y)=>age(y)-age(x)), none=G('none'), [a,b]=CNT=[RES.filter(r=>r.ok).length,RES.filter(r=>r.ok||r.plan).length], [,mo,da]=String(INV.at||'').split('-').map(Number);
-  $('main').innerHTML=`${top?heroHtml(top):''}${hiHtml(stay,[...fix,...sws,...dig])}<div class="frame"><i></i><i></i><i></i><i></i><div class="sum"><div class="l"><span class="chip">揃っている</span><b class="num">${a}<span>人</span></b></div>${b>a?`<div class="r">揃えて育てれば<span class="plus num">+${b-a}<span>人</span></span></div>`:''}</div>${gauge(a,b)}<p class="say">${sayTxt(a,b)}</p></div>
+  if(!keep||!RES) RES=look(INV); const G=k=>RES.filter(r=>r.box===k), age=r=>r.rk?r.rk.age:-1, top=topGem(RES), fix=G('fix').sort(byWork), sws=G('swap').sort((x,y)=>y.sw.F.length-x.sw.F.length||y.sw.g-x.sw.g), dig=G('dig').sort((x,y)=>y.dig.all-x.dig.all), stay=G('stay').sort((x,y)=>age(y)-age(x)), none=G('none'), rest=sws.length+fix.length+dig.length, [a,b]=CNT=[RES.filter(r=>r.ok).length,RES.filter(r=>r.ok||r.plan).length], [,mo,da]=String(INV.at||'').split('-').map(Number);
+  $('main').innerHTML=`${top?heroHtml(top):''}${hiHtml(stay)}<div class="frame"><i></i><i></i><i></i><i></i><div class="sum"><div class="l"><span class="chip">揃っている</span><b class="num">${a}<span>人</span></b></div>${b>a?`<div class="r">揃えて育てれば<span class="plus num">+${b-a}<span>人</span></span></div>`:''}</div>${gauge(a,b)}<p class="say">${sayTxt(a,b)}</p></div>
     <p class="fresh">${DEMO?'見本の手持ちです。実際の装備ではありません。':`${mo&&da?`${mo}月${da}日に`:''}取り込んだ手持ち。装備を動かしたら<a href="../#import">取り込み直す</a>`}</p>
-    <nav class="go" aria-label="一覧の目次">${[['stay',stay],['fix',fix],['swap',sws],['dig',dig]].map(([k,l])=>l.length?`<a href="#c-${k}" style="--c:${CAT[k][2]}"><span class="n num">${catIc(k)}${l.length}</span>${CAT[k][1]}</a>`:'').join('')}</nav>
-    ${catSec('stay',stay,'装備が揃っていて、手持ちに替えたい1個もない子です。文字は希少ランク（D・C・B・A・S）。ゲージは有効OPの伸びの量で、右端が理論値です。',`<div class="pos">${stay.map(poster).join('')}</div>`)}
-    ${catSec('fix',fix,'空き・セット・強化・メインOPに、先に直すところがある子です。まず倉庫から探し、この月に出すほかの子からは取りません。手間の少ない順（育てる数、動かす数の順）に並べています。',`<div class="sts">${fix.map(fixHtml).join('')}</div>`)}
+    ${rest?`<section class="hi rest"><h2>${stay.length?'あとは':'まずは'}、この<b class="num">${rest}</b>人をどうするか</h2><p>付け替えるだけの子から順に並べています。</p></section>`:''}
+    <nav class="go" aria-label="一覧の目次">${[['swap',sws],['fix',fix],['dig',dig]].map(([k,l])=>l.length?`<a href="#c-${k}" style="--c:${CAT[k][2]}"><span class="n num">${catIc(k)}${l.length}</span>${CAT[k][1]}</a>`:'').join('')}</nav>
     ${catSec('swap',sws,'手持ちの中に、もっと良い1個がある子です。付け替えるだけで良くなります。',`<div class="sts">${sws.map(swapHtml).join('')}</div>`)}
+    ${catSec('fix',fix,'空き・セット・強化・メインOPに、先に直すところがある子です。まず倉庫から探し、この月に出すほかの子からは取りません。手間の少ない順（育てる数、動かす数の順）に並べています。',`<div class="sts">${fix.map(fixHtml).join('')}</div>`)}
     ${catSec('dig',dig,'手持ちには良い1個がなく、廻聖や秘境で新しく手に入れると良くなりやすい子です。',boxSets()+`<div class="sts">${dig.map(digHtml).join('')}</div>`)}
     ${sec('装備なし',none,'持っていない子は、押して外せます',tiles(none),'dim')}
     ${settings(open)}`;
@@ -733,6 +731,7 @@ function detail(n){ const r=RES.find(x=>x.n===n); if(!r) return; const d=$('dlg'
   d.dataset.n=n; if(!d.open) d.showModal(); d.scrollTop=top; }
 document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(e.target===$('dlg')){ $('dlg').close(); return; } if(!t) return; const D=t.dataset, d=$('dlg');
   if(D.n) detail(D.n);
+  else if('all' in D){ ALL=!ALL; $('pos').classList.toggle('all',ALL); t.setAttribute('aria-expanded',String(ALL)); t.textContent=allTxt($('pos').children.length); if(!ALL) $('c-stay').scrollIntoView(); }
   else if('x' in D) d.close();
   else if(D.m){ const n=d.dataset.n, o=ST[D.m]; if(o[n]) delete o[n]; else o[n]=1; save(); t.setAttribute('aria-pressed',String(!!o[n])); render(); }
   else if(D.go){ const w=d.querySelector('.row5'), c=w.children[+D.go]; w.scrollTo({left:c.offsetLeft-w.offsetLeft-20,behavior:'smooth'}); }
