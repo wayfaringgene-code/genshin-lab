@@ -1,5 +1,7 @@
 # 引き継ぎ：シアターを使う人の目で見直す（2026-12-30）
 
+> この回は終わり。続きは [HANDOFF_THEATER_LAYOUT.md](HANDOFF_THEATER_LAYOUT.md)
+
 先に `MAINTENANCE.md`、次にこのメモ、それから `docs/THEATER_LOOK.md`（見せ方の決まり）を読む。`docs/HANDOFF_THEATER_UI.md` は前の回の記録。
 
 ## 0. 提案の結果（2026-12-30）
