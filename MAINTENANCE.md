@@ -95,7 +95,6 @@ flowchart LR
 ### 幻想シアターのページを直す（試作）
 - **毎月**：`src/theater/season.json` は月の並び（終わる日の早い順）。新しい月を1つ足し、終わった月は消す。書くのは `id`・`title`・`elements`（指定元素）・`opening`（開幕）・`special`（特別招待）・`end`（終わる日時。毎月1日 4:00）・`checked`。キャラ名は `src/builds.csv` と同じ書き方（違うと組み立てが止まる）。**終わっていない月が2つ以上あれば、画面の上にタブで並ぶ**。`end` を過ぎた月は、データを直さなくても画面から消える（全部過ぎると、最後の月を「終わりました。次の月は準備中です」と添えて出す）。遊ぶ人が変えた元素・特別招待・「今回は出さない」は月ごと、「持っていない」は全部の月で共通に端末に残る
 - 新キャラが出たら：元素の表 `src/theater/elements.json` を `python3 tools/build_elements.py <API-docs の store/gi>` で作り直す
-- 使い方の表（`src/eff_draft.csv`）に使い方を足したら、`src/theater/look.json` の `short` に短い名前も足す（`short_words` の言葉だけ、6文字まで。抜けると `tools/check_ui.mjs` が知らせる）
 - 新しい月の対象に、すすめるセットのない子（`src/builds.csv` の「使えるセット」が空）がいたら、`src/theater/look.json` の `plan_sets` に足す（docs/KQM_BUILDS.md）。ないと「揃え方」をすすめられない
 - 画面と判定は `src/theater/index.html`、組み立ては `tools/build_theater.py`。使えるセットは `src/builds.csv`、メインOPは `src/eff_draft.csv`（どちらもカードと共通。変えたら `node tools/make_farm.mjs` が要ることがある。組み立てが止まって知らせる） 型を足しただけなら `--new` で増えたぶんだけ作れる
 - `tools/build_wpn_text.py`：武器の固有効果の文（`src/theater/wpn_text.json`）と武器の絵（`src/icons/weapon/`）を用意する。シアターの武器カード用。`--draft 武器名` で新しい武器の下書き
