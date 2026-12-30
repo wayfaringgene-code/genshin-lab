@@ -1,5 +1,7 @@
 # 引き継ぎ：幻想シアターの支度 → UIの改善（2026-12-29）
 
+> **2026-12-30：ここに書いた一覧は本番（`/theater/`）に出した。確認用ページ `/theater/next/` は片付けた。** 以下は当時の記録。いまの決まりは THEATER_LOOK.md と EFF_ALL.md
+
 先に `MAINTENANCE.md`、次にこのメモ、それから `docs/THEATER_LOOK.md`（見せ方の決まり）を読む。
 
 **作業ブランチは `claude/intelligent-ramanujan-ofy2dc`**。新しい一覧の元（`src/theater/index.html`・`look.json`・`wpn_kqm.json`・検査の道具）は、まだこのブランチにしかない。`main` にあるのは組み立て済みの確認用ページだけなので、`main` から始めると古い一覧を直すことになる。

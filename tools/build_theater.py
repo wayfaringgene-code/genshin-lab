@@ -12,11 +12,11 @@ rd = lambda *p: open(os.path.join(*p), encoding='utf-8').read()
 card, dst = rd(sys.argv[1]), sys.argv[2]
 m = re.search(r'^var (GOOD_NAMES=\{.*\}, BUILDS=\{.*\}, ICONS=\{[^}]*\}, RELICS=\{[^}]*\});$', card.replace('\r', ''), re.M | re.S)
 assert m, 'カードの中に、キャラ・セットの表が見つからない'
-season, elems = json.loads(rd(SRC, 'theater', 'season.json')), json.loads(rd(SRC, 'theater', 'elements.json'))
+seasons, elems = json.loads(rd(SRC, 'theater', 'season.json')), json.loads(rd(SRC, 'theater', 'elements.json'))
 known = set(re.findall(r'"([^"]+)": \{"eff"', m.group(1)))
-bad = [n for n in season['opening'] + season['special'] if n not in known]
+bad = [n for q in seasons for n in q['opening'] + q['special'] if n not in known]
 assert not bad, 'season.json のキャラ名が builds.csv にない：' + '・'.join(bad)
-assert set(season['elements']) <= set('炎水風雷草氷岩'), season['elements']
+assert seasons and all(set(q['elements']) <= set('炎水風雷草氷岩') for q in seasons) and [q['end'] for q in seasons] == sorted({q['end'] for q in seasons}), 'season.json の指定元素か、月の並び（終わる日の早い順）がおかしい'
 port = {v['name']: [v['file'], round((v['bb'][0] + v['bb'][2]) / 2, 3), v['bb'][1]] for v in json.loads(rd(SRC, 'portraits', 'portraits.json')).values() if v.get('file')}
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
@@ -93,7 +93,7 @@ g = rd(SRC, 'scanner', 'data.js'); g = json.JSONDecoder().raw_decode(g[g.index('
 pieces = {x['n']: [x['p'].get(k, '') for k in ('flower', 'plume', 'sands', 'goblet', 'circlet')] for x in g['sets'].values() if 5 in x['r']}
 
 s = rd(SRC, 'theater', 'index.html')
-for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASON__*/{}', dump(season)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__WTEXT__*/{}', dump(wtext)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
+for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASONS__*/[]', dump(seasons)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__WTEXT__*/{}', dump(wtext)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
     assert s.count(key) == 1, key
     s = s.replace(key, val)
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
