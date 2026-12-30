@@ -11,7 +11,7 @@ const out=await p.evaluate(()=>{ const bad=[], o={試した子:0,教官を足し
     r=run(n,full.slice(2),four.slice(0,2)); ok(r.k===(on?5:3),n+' 教官2個の数え方');
     /* 倉庫：使い方の推定で合うメインOPが変わるので、その子が使いうるものを全部1個ずつ */ const st=SLOTS.flatMap((s,i)=>(i<2?[mains[i]]:[...new Set([mains[i],...mainsAll(RANK.useList(n)||[],i-2)])]).map(m=>mk(s,m,''))); r=run(n,rest,[...four.slice(0,2),...st]); if(on){ ok(r.plan&&r.plan.set===X+' 4セット'&&r.plan.mv.length===2,n+' 残りの教官を足さない'); if(r.plan) o.教官を足した++; }
     r=run(n,rest,st); const sup=useOf(n).u&&useOf(n).u.s; ok(!!(r.plan&&r.plan.mv.some(a=>a.r))===!!(on&&sup),n+' ★5が無いときの教官'); if(r.plan) o.最後の手段++;
-    r=run(n,full,st); ok(!(r.sw&&r.sw.a.r)&&!(r.plan&&r.plan.mv.some(a=>a.r)),n+' ★5が揃っているのに★4をすすめた'); }
+    r=run(n,full,st); ok(!(r.sw&&r.sw.mv.some(a=>a.r))&&!(r.plan&&r.plan.mv.some(a=>a.r)),n+' ★5が揃っているのに★4をすすめた'); }
   for(const r of look({arts:base,arts4:SLOTS.flatMap((s,i)=>['HP','ATK','EM','EM','EM'].slice(i,i+1).flatMap(m=>[mk(s,m,''),mk(s,m,'',0)]))})) if(r.plan&&r.plan.mv.some(a=>a.r)){ o.見本で教官をすすめた++; ok(who.includes(r.n)&&r.plan.set===X+' 4セット',r.n+' に教官を混ぜた'); }
   for(const [s,m,v] of [['flower','HP','3,571'],['plume','ATK','232'],['sands','EM','139'],['goblet','DMG_炎','34.8%'],['circlet','CR','23.2%'],['circlet','CD','46.4%']]) ok(gMain(mk(s,m,''))===v,`${m} が ${gMain(mk(s,m,''))}（正しくは ${v}）`);
   const w1=who.find(n=>names.includes(n)&&five(n).length===5); ok(/取り込み直す/.test(run(w1,five(w1).slice(1)).fix.join(''))&&!/取り込み直す/.test(run(w1,five(w1).slice(1),[]).fix.join('')),'前の版の手持ちに、取り込み直しの案内がない'); return {bad,o}; });
