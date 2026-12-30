@@ -377,7 +377,7 @@ function cardAppInit(){
     <div class="panel" style="margin-top:14px"><h2>保存した立ち絵</h2><p class="note" style="margin-bottom:8px">この端末（このブラウザ）にだけ保存されています。ほかの人には見えません。大きい画像は、長い辺1600pxに縮めて保存します（カードの見た目は変わりません）。</p><div id="cPortraits"></div></div>
     <div class="panel" style="margin-top:14px"><h2>カードの登場の演出</h2><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="cRevealOn">UIDで取り込んだあと、カードが机に落ちてくる演出を出す</label><p class="note" style="margin-top:6px">演出の途中で画面を押す（Enter・スペースでも）と次のカードへ進み、右上の「スキップ」で最後まで飛べます。</p></div>
     <div class="panel" style="margin-top:14px" id="cMoveHost"><h2>データの引っ越し</h2></div>
-    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.12。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
+    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.13。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
   const mh=$('cMoveHost'); [...(det||mv).childNodes].forEach(n=>mh.appendChild(n)); mv.remove();
   { const cb=$('cRevealOn'); cb.checked=!store.get('revealOff',0); cb.addEventListener('change',()=>store.set('revealOff',cb.checked?0:1)); }
   // ドラッグで取り込み（どのページでも）
@@ -1195,6 +1195,7 @@ function ymShort(d){ return d>=365&&Math.abs(d/365-Math.round(d/365))<.02?Math.r
 function moLabels(){ const o={}; for(const d of [7,30,90,365,1095,3650]) o[d]=ymShort(d); return o; }
 function moTicks(T){ return T.filter(t=>t[0]>=7).map(([d])=>[d,ymShort(d)]); }
 /* ================= 手持ちの聖遺物・育成候補（v2.3 試作） ================= */
+const GOOD_STAR4=/*__STAR4__*/[];
 var GOOD_NAMES=/*__GOOD_NAMES__*/{}, BUILDS=/*__BUILDS__*/{}, ICONS=/*__ICONS__*/{}, RELICS=/*__RELICS__*/{};
 // 聖遺物のアイコン（src/icons/relic、tools/build_relic_icons.py）。Enka の部位の番号：1＝杯・2＝羽・3＝冠・4＝花・5＝砂
 const RELIC_PART={goblet:1,plume:2,circlet:3,flower:4,sands:5};
@@ -1230,9 +1231,11 @@ function goodParse(txt){ let d; try{ d=JSON.parse(String(txt)); }catch(e){ retur
 // 手持ちを入れ替える。戻り値は知らせる文（失敗は null）
 function invFromGood(txt){ const d=typeof txt==='string'?goodParse(txt):txt; if(!d) return null;
   const arts=d.artifacts.filter(a=>a&&a.rarity===5&&GOOD_STAT[a.mainStatKey]&&a.slotKey).map(a=>({set:goodSet(a.setKey),slot:a.slotKey,lk:!!a.lock,loc:goodChar(a.location),p:goodPiece(a)}));
+  /* ★4でも使うセット（src/theater/star4.json）：カードでは使わず、シアターの支度だけが読む別の欄に残す */
+  const arts4=d.artifacts.filter(a=>a&&a.rarity===4&&GOOD_STAR4.includes(goodSet(a.setKey))&&GOOD_STAT[a.mainStatKey]&&a.slotKey).map(a=>({set:goodSet(a.setKey),slot:a.slotKey,lk:!!a.lock,loc:goodChar(a.location),p:goodPiece(a),r:4}));
   if(!arts.length) return '。★5の聖遺物がなかったので、手持ちは前のままです';
-  const ok=invSave({at:todayStr(),src:d.source||'',arts}); const eq=arts.filter(a=>a.loc).length;
-  return ok?`。手持ちとして★5の聖遺物 ${arts.length.toLocaleString()}個（装備中 ${eq}・装備なし ${(arts.length-eq).toLocaleString()}）を保存しました`:'。手持ちが大きすぎて、この端末に保存できませんでした（このページを開いている間だけ使えます）'; }
+  const ok=invSave({at:todayStr(),src:d.source||'',arts,arts4}); const eq=arts.filter(a=>a.loc).length;
+  return ok?`。手持ちとして★5の聖遺物 ${arts.length.toLocaleString()}個（装備中 ${eq}・装備なし ${(arts.length-eq).toLocaleString()}）を保存しました${arts4.length?`。★4の${[...new Set(arts4.map(a=>a.set))].join('・')} ${arts4.length}個も、シアターの支度用に残しました`:''}`:'。手持ちが大きすぎて、この端末に保存できませんでした（このページを開いている間だけ使えます）'; }
 // GOODファイルから：装備中のキャラをキャラ一覧へ（動画の取り込みと同じ形）、★5すべてを手持ちへ
 function goodImportFile(txt,box){ const d=goodParse(txt); if(!d){ box.textContent='GOOD形式のファイルではないようです（"format":"GOOD" が見つかりません）'; return; }
   const by=new Map(), notes={low:0,partial:0}, date=todayStr();
@@ -1241,7 +1244,7 @@ function goodImportFile(txt,box){ const d=goodParse(txt); if(!d){ box.textConten
     const set=Object.entries(cnt).sort((x,y)=>y[1]-x[1]).filter(e=>e[1]>=2).map(e=>goodSet(e[0])+(e[1]>=4?'4':'2')).join('＋');
     chars.push({id:'scan-'+key,name:goodChar(key),set,pieces,date}); }
   let r=chars.length?moveImport(JSON.stringify({app:'genshin-lab-chars',v:1,chars})):'装備中のキャラは見つかりませんでした';
-  const ex=[]; if(notes.partial) ex.push(`+20になっていない装備中の聖遺物 ${notes.partial}個は、いまの値で評価しています`); if(notes.low) ex.push(`装備中の★4以下 ${notes.low}個は外しました`);
+  const ex=[]; if(notes.partial) ex.push(`+20になっていない装備中の聖遺物 ${notes.partial}個は、いまの値で評価しています`); if(notes.low) ex.push(`装備中の★4以下 ${notes.low}個は、カードには入れていません`);
   r+=(invFromGood(d)||'')+(ex.length?'。'+ex.join('。'):'')+'。';
   buildsApply(); importDone(box,r,chars.map(c=>c.name)); renderChars(); }
 /* ---- 1個を+20まで上げたときの見込み（「1個を評価」と同じ数え方）：{cur（いまの有効RV%）, dist:[[10%単位, 確率]], rem} ---- */
@@ -1542,6 +1545,8 @@ assert set(_uses) <= set(_builds), 'src/builds.csv にいない：' + '・'.join
 if set(_builds) - set(_uses): print('有効OPの表（src/eff_draft.csv）にいないので、builds.csv の有効OPを使う：' + '・'.join(set(_builds) - set(_uses)))
 assert s.count('/*__USES__*/{}') == 1
 s = s.replace('/*__USES__*/{}', _json.dumps(_uses, ensure_ascii=False))
+assert s.count('/*__STAR4__*/[]') == 1
+s = s.replace('/*__STAR4__*/[]', _json.dumps(list(_json.load(open(os.path.join(_root, 'src', 'theater', 'star4.json'), encoding='utf-8'))['sets']), ensure_ascii=False))
 assert s.count('/*__GOOD_NAMES__*/{}') == 1 and s.count('/*__BUILDS__*/{}') == 1
 s = s.replace('/*__GOOD_NAMES__*/{}', _json.dumps(_gn, ensure_ascii=False)).replace('/*__BUILDS__*/{}', _json.dumps(_builds, ensure_ascii=False))
 # --- カードのデザインの見直し（試作・docs/ROADMAP.md の 2.9）：constellationCardSVG(c,st,'v2') ---

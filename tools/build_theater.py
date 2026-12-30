@@ -91,6 +91,14 @@ for n, x in wtext.items(): assert os.path.exists(os.path.join(SRC, 'icons', 'wea
 # 聖遺物1個ずつの名前（ゲームの画面と同じ見出しに使う）。スキャナーの名前の表から、★5のあるセットだけ
 g = rd(SRC, 'scanner', 'data.js'); g = json.JSONDecoder().raw_decode(g[g.index('GSCAN_DATA=') + 11:])[0]
 pieces = {x['n']: [x['p'].get(k, '') for k in ('flower', 'plume', 'sands', 'goblet', 'circlet')] for x in g['sets'].values() if 5 in x['r']}
+# ★4でも使うセット（src/theater/star4.json）。メインOPの値は、スキャナーの表から★4の+0〜+16を写す
+star4 = {k: v['who'] for k, v in json.loads(rd(SRC, 'theater', 'star4.json'))['sets'].items()}
+for k, L in star4.items():
+    x = next(x for x in g['sets'].values() if x['n'] == k); assert 4 in x['r'] and 5 not in x['r'], f'star4.json：{k} は★4のセットではない'
+    assert set(L) <= known and k in json.loads(rd(SRC, 'icons', 'relic', 'relic.json')), f'star4.json：{k} のキャラ名か、絵（python3 tools/build_relic_icons.py）がない'
+    pieces[k] = [x['p'][s] for s in ('flower', 'plume', 'sands', 'goblet', 'circlet')]
+main4 = {a: g['main']['4'][b] for a, b in dict(fhp='hp', fatk='atk', hpp='hp_', atkp='atk_', defp='def_', cr='critRate_', cd='critDMG_', em='eleMas', er='enerRech_', heal='heal_', phys='physical_dmg_', ele='pyro_dmg_').items()}
+look['star4'] = {'sets': star4, 'main': main4}
 
 s = rd(SRC, 'theater', 'index.html')
 for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASONS__*/[]', dump(seasons)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__WTEXT__*/{}', dump(wtext)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):

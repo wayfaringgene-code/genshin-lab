@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 聖遺物のアイコン（ゲーム公式の部位ごとの絵）を Enka.Network から取ってきて、src/icons/relic/ に登録する。
 #   使い方：python3 tools/build_relic_icons.py [--all]
-#   - 対象は聖遺物ビデオスキャナーの表（src/scanner/data.js）で★5のあるセット。セットの番号は Enka の対応表（tools/enka_tables.json の set）
+#   - 対象は聖遺物ビデオスキャナーの表（src/scanner/data.js）で★5のあるセットと、★4でも使うセット（src/theater/star4.json）。セットの番号は Enka の対応表（tools/enka_tables.json の set）
 #   - Enka の絵の名前は UI_RelicIcon_{セットの番号}_{部位}（部位：1＝杯・2＝羽・3＝冠・4＝花・5＝砂）
 #   - すでに絵があるセットは取らない（新しいセットだけ取る）。取り直すときは --all
 #   - Enka に負担をかけないよう、1秒に1枚ずつ。User-Agent にこのリポジトリを書く
@@ -21,7 +21,8 @@ PART = {'goblet': 1, 'plume': 2, 'circlet': 3, 'flower': 4, 'sands': 5}
 def five_star_sets():
     s = open(os.path.join(ROOT, 'src', 'scanner', 'data.js'), encoding='utf-8').read()
     d, _ = json.JSONDecoder().raw_decode(s, s.index('{', s.index('GSCAN_DATA')))
-    return [v['n'] for v in d['sets'].values() if 5 in v.get('r', [])]
+    four = json.load(open(os.path.join(ROOT, 'src', 'theater', 'star4.json'), encoding='utf-8'))['sets']
+    return [v['n'] for v in d['sets'].values() if 5 in v.get('r', []) or v['n'] in four]
 
 def fetch(sid, n):
     url = f'https://enka.network/ui/UI_RelicIcon_{sid}_{n}.png'
