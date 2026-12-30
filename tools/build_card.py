@@ -253,6 +253,11 @@ a.btn{text-decoration:none; display:inline-block}
 .uv-h b{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif; font-size:20px; letter-spacing:.1em; margin-right:10px}
 .uv-card svg{display:block; width:100%; height:auto; border-radius:6px; box-shadow:0 12px 36px rgba(0,0,0,.55)}
 .uv-sec{border-top:1px solid var(--line); padding-top:10px} .uv-sec h3{margin:0 0 4px; font-size:14px}
+.vm{min-width:0} .vm h4{margin:14px 0 0; font-size:13px; font-weight:600} .vm .note{margin:6px 0 0} .vm details{margin-top:8px} .vm summary{font-size:12px; color:var(--muted); cursor:pointer}
+.vm-h{margin:8px 0; display:grid; gap:2px; font-size:14px; line-height:1.7} .vm-h b{font-size:17px; color:var(--gold-hi)} .vm-h.near b{color:inherit}
+.vm-t{overflow-x:auto} .vm-t table{width:100%; max-width:520px; table-layout:fixed; border-collapse:separate; border-spacing:4px; margin:0 -4px; font-size:14px} .vm-t th,.vm-t thead td{border:0; background:none} .vm-t th{font-weight:400; font-size:13px; padding:4px; text-align:center} .vm-t tbody th{text-align:left; padding-left:0}
+.vm-t th small{display:block; font-size:11px; color:var(--muted)} .vm-t td{min-width:60px; text-align:center; font-variant-numeric:tabular-nums} .vm-t tbody td{padding:9px 8px; border-radius:6px; background:rgba(255,255,255,.04); border:1px solid transparent}
+.vm-t td.top{font-weight:700; color:var(--gold-hi)} .vm-t td.now{border-color:var(--gold)} .vm-t td i{font-style:normal; font-weight:400; font-size:11px; margin-left:6px; color:var(--muted)}
 .rv-demo{position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:8000; background:rgba(10,12,28,.94); border:1px solid rgba(233,211,154,.4); border-radius:10px; padding:10px 12px; display:grid; gap:6px; font-size:12px; width:min(calc(100% - 24px),560px); box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .rv-demo .row{gap:6px; flex-wrap:wrap; align-items:center}
 .rv-demo button[aria-pressed="true"]{border-color:var(--gold); color:var(--gold-hi)}
@@ -377,7 +382,7 @@ function cardAppInit(){
     <div class="panel" style="margin-top:14px"><h2>保存した立ち絵</h2><p class="note" style="margin-bottom:8px">この端末（このブラウザ）にだけ保存されています。ほかの人には見えません。大きい画像は、長い辺1600pxに縮めて保存します（カードの見た目は変わりません）。</p><div id="cPortraits"></div></div>
     <div class="panel" style="margin-top:14px"><h2>カードの登場の演出</h2><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="cRevealOn">UIDで取り込んだあと、カードが机に落ちてくる演出を出す</label><p class="note" style="margin-top:6px">演出の途中で画面を押す（Enter・スペースでも）と次のカードへ進み、右上の「スキップ」で最後まで飛べます。</p></div>
     <div class="panel" style="margin-top:14px" id="cMoveHost"><h2>データの引っ越し</h2></div>
-    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.17。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
+    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.18。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
   const mh=$('cMoveHost'); [...(det||mv).childNodes].forEach(n=>mh.appendChild(n)); mv.remove();
   { const cb=$('cRevealOn'); cb.checked=!store.get('revealOff',0); cb.addEventListener('change',()=>store.set('revealOff',cb.checked?0:1)); }
   // ドラッグで取り込み（どのページでも）
@@ -622,6 +627,7 @@ function uidDraw(){ if(!UV) return; const c=uidFind(UV.id); if(!c) return uidClo
   UV.ov.innerHTML=`<div class="uv-box"><div class="uv-h"><div><b>${esc(c.name||'')}</b>${sk?`<span class="note">${esc(sk)}</span>`:''}</div><button class="rv-x" type="button" data-ux aria-label="閉じる">×</button></div>
     <div class="uv-card">${rvUniq(cardSVG(c,st,'SK'))}</div>
     <div class="btns"><button class="btn primary" type="button" data-ush>共有</button><button class="btn" type="button" data-upng>PNGで保存</button><button class="btn" type="button" data-uwebp>WebP</button></div><p class="note" data-umsg2 aria-live="polite">${msgText}</p>
+    ${MAINS_CHECK.html(c,UID_SHOW.date)}
     <div class="uv-sec"><h3>有効OP</h3>${useList(c.name)?`${useHtml(c)}${useList(c.name).length>1?'<p class="note">使い方を変えると、希少ランクの数え方も変わります（キャラ一覧・シアターも同じ使い方になります）。</p>':''}</div>`:`<p class="note">${c.effGuess?'<b class="err">推定</b>：装備から見立てたものです。':''}同じ名前・同じセットのキャラ（キャラ一覧・ラボも）に、まとめて効きます。</p>
       <div class="checks">${effOptsFor(c).map(s2=>`<label class="chk"><input type="checkbox" data-ue="${s2}" ${c.eff.includes(s2)?'checked':''}><span>${effChip(s2)}</span></label>`).join('')}</div>${c.effGuess?'<button class="btn" type="button" data-ueok style="margin-top:6px">これでよい</button>':''}</div>`}
     <div class="uv-sec"><h3>立ち絵</h3><div class="btns"><label class="btn" style="cursor:pointer">立ち絵を選ぶ<input type="file" accept="image/*" hidden data-uart></label>${CARD_IMG[id]?`<label class="row" style="gap:6px;font-size:12px;color:var(--muted)">大きさ<input type="range" min="60" max="170" step="5" value="${CARD_ZOOM[id]||100}" data-uzoom style="width:120px"></label>`:''}${own?'<button class="btn" type="button" data-uartdel>立ち絵を外す</button>':''}</div>
@@ -1202,6 +1208,7 @@ function moTicks(T){ return T.filter(t=>t[0]>=7).map(([d])=>[d,ymShort(d)]); }
 /* ================= 手持ちの聖遺物・育成候補（v2.3 試作） ================= */
 const GOOD_STAR4=/*__STAR4__*/[];
 var GOOD_NAMES=/*__GOOD_NAMES__*/{}, BUILDS=/*__BUILDS__*/{}, ICONS=/*__ICONS__*/{}, RELICS=/*__RELICS__*/{};
+/*__MAINS_CHECK__*/
 // 聖遺物のアイコン（src/icons/relic、tools/build_relic_icons.py）。Enka の部位の番号：1＝杯・2＝羽・3＝冠・4＝花・5＝砂
 const RELIC_PART={goblet:1,plume:2,circlet:3,flower:4,sands:5};
 function relicIcon(a){ const id=RELICS[a.set], n=RELIC_PART[a.slot]; return id&&n?`<img class="ia-ic" src="icons/relic/${id}_${n}.webp" alt="" loading="lazy" decoding="async">`:`<span class="ia-ic"></span>`; }
@@ -1548,6 +1555,9 @@ s = s.replace('/*__RELICS__*/{}', _relics.strip())  # 聖遺物のアイコン�
 _uses = _eu.embed()  # 有効OPの使い方の表（src/eff_draft.csv）
 assert set(_uses) <= set(_builds), 'src/builds.csv にいない：' + '・'.join(set(_uses) - set(_builds))
 if set(_builds) - set(_uses): print('有効OPの表（src/eff_draft.csv）にいないので、builds.csv の有効OPを使う：' + '・'.join(set(_builds) - set(_uses)))
+import calc_js as _cj
+assert s.count('/*__MAINS_CHECK__*/') == 1
+s = s.replace('/*__MAINS_CHECK__*/', _cj.card_js().rstrip())  # あなたの武器で、裏をとる（src/card_mains.js・src/calc.js。v2.18）
 assert s.count('/*__USES__*/{}') == 1
 s = s.replace('/*__USES__*/{}', _json.dumps(_uses, ensure_ascii=False))
 assert s.count('/*__STAR4__*/[]') == 1

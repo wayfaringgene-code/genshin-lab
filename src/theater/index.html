@@ -254,9 +254,7 @@ footer{margin-top:28px; font-size:12px; color:var(--muted)}
 /*__TABLES__*/
 const SEASONS=/*__SEASONS__*/[], ELEMENTS=/*__ELEMENTS__*/{}, PORTRAITS=/*__PORTRAITS__*/{};
 const CHECK=/*__CHECK__*/{}; // 検算のページがある子（src/check/chars.csv）
-/* 型の式で使う関数（tools/types_def.py と同じもの。式そのものは組み立てのときに埋め込む） */
-class S{ constructor(o){ Object.assign(this,o); } atk(){ return this.ba*(1+this.atkp)+311+this.fatk; } defe(){ return this.bd*(1+this.defp)+this.fdef; } hp(){ return this.bh*(1+this.hpp)+4780+this.fhp; } crit(){ return 1+Math.min(1,Math.max(0,this.cr))*this.cd; } dmg(x=0){ return 1+this.ele+x; } }
-const AGG=1.15*1446.85, LV=1446.85, amp=(em,r=0)=>1+2.78*em/(1400+em)+r, agg=(em,r=0)=>AGG*(1+5*em/(1200+em)+r), star=(em,r=0)=>1+6*em/(2000+em)+r, base7=a=>1+Math.min(a/100*.007,.14);
+/*__CALC__*/ // src/calc.js（カードと同じ計算）
 const TYPES=/*__TYPES__*/{};
 const SLOTS=['flower','plume','sands','goblet','circlet'], SJ={flower:'花',plume:'羽',sands:'砂',goblet:'杯',circlet:'冠'};
 const MAINJ={HP:'HP',ATK:'攻撃力','HP%':'HP%','ATK%':'攻撃力%','DEF%':'防御力%',ER:'元素チャージ効率',EM:'元素熟知',CR:'会心率',CD:'会心ダメージ',HEAL:'治療効果',PHYS:'物理ダメージ'};
@@ -287,12 +285,11 @@ const save=()=>{ if(!DEMO) store.set('theater',ST); };
 const lend=()=>ST.lend!==false;
 const isTarget=n=>!ST.off.includes(n)&&!ST.skip.includes(n)&&inCast(n);
 const inCast=n=>ST.sp.includes(n)||ST.el.includes(ELEMENTS[n])||(ELEMENTS[n]==='*'&&ST.el.length>0);
-const lvOf=a=>a.p.lv==null?20:a.p.lv;
 /* ★4でも使うセット（src/theater/star4.json）。手持ちの別の欄（arts4、r:4）から読む。+16で完成。数えるのは、4セット効果が出ているか、ガイドに挙がる子が2個以上付けているときだけ。
    すすめるのは、ガイドに挙がる子が2個以上もう付けているときと、支援の使い方で、★5では揃えられないときだけ。伸び幅も上限も★5と違うので、★4の入った子の希少ランクは出さない */
 const S4=LOOK.star4, s4of=n=>Object.keys(S4.sets).filter(x=>S4.sets[x].includes(n)), cnt4=(eq,x)=>SLOTS.filter(s=>eq[s]&&eq[s].r&&eq[s].set===x).length, has4=eq=>SLOTS.some(s=>eq[s]&&eq[s].r), real=x=>x.s&&parseFloat(x.v)>0;
+const S4main=S4.main;
 /* メインOPの値（k＝項目）。★5は式、★4は表のとおり */
-const mainV=(a,k)=>a.r?S4.main[k][Math.min(16,lvOf(a))]:({fhp:4780,fatk:311}[k]||MAINV[k])*(.15+.85*lvOf(a)/20);
 /* 使い方と有効OP（docs/EFF_ALL.md）：カード・ラボと同じ決め方・同じ保存（lab:effUse）。1回の一覧づくりの間は USE に取っておき、替える前と後を同じ有効OPで数える。見本は端末に残さない */
 let USE={}; const DEMO_USE={}, useOf=(n,eq)=>USE[n]||(USE[n]=RANK.use({name:n,pieces:Object.fromEntries(SLOTS.filter(s=>(eq||{})[s]&&!eq[s].r).map(s=>[s,eq[s].p]))},DEMO?DEMO_USE:null)||{L:[],v:((BUILDS[n]||{}).eff)||[]});
 const effOf=n=>useOf(n).v;
@@ -341,27 +338,19 @@ function rankAfter(n,eq,mv){ const put1=f=>{ const q={...eq}; mv.forEach(a=>q[a.
   let s=[...n].reduce((a,c)=>(a*31+c.codePointAt(0))%2147483647,7)||7; const rnd=()=>(s=s*16807%2147483647)/2147483647, L=[]; for(let i=0;i<40;i++){ const q=put1(a=>grow1(a,rnd)), k=rankOf(n,q,key); if(k) L.push({k,eq:q}); } if(!L.length) return {k:null}; L.sort((a,b)=>a.k.age-b.k.age);
   return {...L[L.length>>1],lo:L[Math.floor(L.length*.1)].k,hi:L[Math.ceil(L.length*.9)-1].k}; }
 /* ---- 型ごとの基準との比（docs/TYPES_BASE.md）。KQM標準のお手本の式の値を100%とする。武器・天賦は基準と同じとみなす。一覧では使わず、キャラを押した先の「KQM標準とくらべる」だけに出す ---- */
-const KEYS=['cr','cd','atkp','hpp','defp','em','er','ele','phys','heal','fatk','fhp','fdef'], K0=Object.fromEntries(KEYS.map(k=>[k,0]));
-const S2K={CR:'cr',CD:'cd','ATK%':'atkp','HP%':'hpp','DEF%':'defp',EM:'em',ER:'er',HEAL:'heal',PHYS:'phys',ATK:'fatk',HP:'fhp',DEF:'fdef'};
-const MAINV={cr:.311,cd:.622,atkp:.466,hpp:.466,defp:.583,em:186.5,er:.518,ele:.466,phys:.583,heal:.359};
-const keyOf=(m,el)=>m==='DMG_'+el?'ele':S2K[m];
-function put(o,a,el){ const k=keyOf(a.p.main,el); if(a.slot==='flower') o.fhp+=mainV(a,'fhp'); else if(a.slot==='plume') o.fatk+=mainV(a,'fatk'); else if(k) o[k]+=mainV(a,k);
-  for(const s of a.p.subs||[]){ const q=S2K[s.s]; if(q&&!s.off) o[q]+=(parseFloat(s.v)||0)*(q==='em'||q[0]==='f'?1:.01); } return o; }
 /* 火力・仕事の式は、選んだ使い方のものだけ。同じ使い方に2つ以上あるときは、types.csv の「使う」で選ぶ */
 const typesOf=n=>{ const u=useOf(n).u, L=(TYPES[n]||[]).filter(t=>!u||u.ty.includes(t.name)), on=L.filter(t=>t.use==='○'), ok=on.length?on:L.filter(t=>t.use!=='×'); return ok.length?ok:L; };
 const erOf=(t,s)=>s.er-(t.buff.er||0);
-/* 変換（熟知の52%ぶん攻撃力、など）は、足し終わった値から計算する */
-const conv=s=>{ const y=new S(s); for(const [k,v] of s.cv){ const [a,b]=k.split('>'), x=a==='hp'?s.hp():a==='er'?Math.max(0,s.er-1):s[a]; y[b]+=k==='er>atkp'?Math.sign(v)*Math.min(.8,Math.abs(v)*x):v*x; } return y; };
-const score=(t,s)=>t.f(s.cv?conv(s):s); // アタッカーの火力、またはサポートの見る項目（t.eff）の値。チャージは掛けない
 /* サポートの基準：バフや回復の元になる値（t.eff）をお手本と比べる。聖遺物で変わらない子（t.eff が空）はセットが揃えばよい。最高は100%。
    チャージは合否に使わない。KQMのガイドの表（t.kqm）と並べて見せるだけ */
 const cap100=x=>Math.min(100,x), eRng=x=>{ const m=/(\d{3})(?:〜(\d{3}))?/.exec(x); return m&&[+m[1],+(m[2]||m[1])]; };
 const eAll=t=>t.eAll||(t.eAll=t.kqm.tables.flatMap(b=>b.rows.flatMap(w=>w.slice(1).map(eRng))).filter(Boolean)), eTop=t=>Math.max(0,...eAll(t).map(x=>x[1]))/100;
 /* 欄ごと：2＝幅の上まで届く、1＝幅の中、0＝届かない。全体：'no'＝どの欄にも届かない、'all'＝どの欄も上まで届く、'some'＝条件しだい、''＝表がない */
 const eHit=(er,x)=>er*100>=x[1]-.05?2:er*100>=x[0]-.05?1:0, eState=(t,er)=>{ const L=eAll(t).map(x=>eHit(er,x)); return !L.length?'':L.every(x=>x===2)?'all':L.every(x=>!x)?'no':'some'; };
-function prep(t,el){ if(t.b) return t; t.b={...K0,ba:0,bd:0,bh:0,...t.base}; t.b.cr+=.05; t.b.cd+=.5; t.b.er+=1; for(const o of [t.show,t.buff]) for(const k in o) t.b[k]+=o[k];
-  const full={...t.b}; t.main.forEach(m=>{ const k=keyOf(m,el); full[k]+=MAINV[k]; }); for(const k in t.roll) full[k]+=t.roll[k]; t.full=full; t.ref=score(t,new S(full)); t.b.fatk-=311; t.b.fhp-=4780; // 羽・花が付いていない分
+function prep(t,el){ if(t.full) return t; baseOf(t); /* 土台は src/calc.js */
+  const full={...t.b}; full.fatk+=311; full.fhp+=4780; t.main.forEach(m=>{ const k=keyOf(m,el); full[k]+=MAINV[k]; }); for(const k in t.roll) full[k]+=t.roll[k]; t.full=full; t.ref=score(t,new S(full));
   t.dim=KEYS.filter(k=>{ const lo={...full}; lo[k]-=k==='em'?20:k[0]==='f'?200:.03; return score(t,new S(lo))<t.ref*(1-1e-9)||k==='er'&&(t.sup||t.need); }); return t; }
+for(const n in TYPES) for(const t of TYPES[n]) prep(t,ELEMENTS[n]); // baseW（src/calc.js）は土台しか用意しないので、お手本の値（full・ref・dim）は先に全部作っておく
 const total=(t,vs)=>{ const o=new S(t.b); for(const v of vs) if(v) for(const k of KEYS) o[k]+=v[k]; return o; };
 const pctOf=(t,vs)=>t.sup&&!t.eff?100:(p=>t.sup?cap100(p):p)(100*score(t,total(t,vs))/t.ref);
 /* サポートの同点の決め方：基準に届いたら、チャージが多いほう（KQMの表のいちばん重い条件まで。元素爆発が要らない子は見ない）→余った分 */
@@ -398,7 +387,6 @@ function weakOf(n,eq,t){ const el=ELEMENTS[n], vs=SLOTS.map(s=>put({...K0},eq[s]
    合否も%も出さない。ラベルは「武器や編成を選ばなくても言えること」だけ。替える候補は、最高の1個ではなく「どの武器で考えても良くなる1個」だけ。なければ黙る */
 const LOT=13, LOTS=[1,3,5,10,20]; // まとめて廻聖1回：★5を39個入れて13個できる（ゲームで一度に入れられる上限）。LOTS＝画面で選べる回数
 const SAFE=.03, SKEW=.10, JUNK=3; // 替える候補：どの武器でも火力がこれ以上伸びる。偏り：どの武器でもこれより多く損をしている
-const addV=(o,v,g=1)=>{ for(const k of KEYS) o[k]+=g*v[k]; return o; }, valOf=(t,b,v)=>score(t,addV(new S(b),v));
 function bonusOf(eq){ const c={}; for(const s of SLOTS) if(eq[s]) c[eq[s].set]=(c[eq[s].set]||0)+1; const v=Object.entries(c).sort((a,b)=>b[1]-a[1]), four=v[0]&&v[0][1]>=4?v[0][0]:'', two=four?[]:v.filter(x=>x[1]>=2).map(x=>x[0]).sort();
   return {four,two,on:!!four||two.length===2,key:four?four+'4':two.map(x=>x+'2').join('＋'),txt:four?four+' 4セット':two.map(x=>x+' 2セット').join('＋')}; }
 /* セット：4セットの名前がKQMのガイドにも表にもなければ「ふだんと違う」。ガイドより新しいセットには言わない。ガイドのない子は表だけで見る（表もない子と、廻聖で選べない新しいセットには言わない） */
@@ -411,7 +399,6 @@ function mainBad(n,a){ const i=SLOTS.indexOf(a.slot)-2, m=a.p.main, el=ELEMENTS[
   if(/^DMG_/.test(m)&&m!=='DMG_'+el) return el!=='*'; if(!T.length||(T.some(t=>t.sup)&&!['HP%','DEF%','PHYS','HEAL'].includes(m))) return false;
   return !T.some(t=>{ prep(t,el); const k=keyOf(m,el), hi={...t.full}; hi[k]+=MAINV[k]; return score(t,new S(hi))>t.ref*1.001; }); }
 const noType=n=>!!TYPES[n]&&!typesOf(n).length; // 選んだ使い方の式がまだない（ほかの使い方の式はある）
-const wepsOf=n=>LOOK.weapons[LOOK.weapon_of[n]]||{};
 /* チャージ：武器の分を除いた値と、KQMの表のいちばん軽い条件。チャージの武器を持っても届かなければ「不足」、武器しだいなら「要チャージ武器」 */
 const setEr=L=>L.reduce((a,x)=>{ const m=/元素チャージ効率\+(\d+)/.exec(RANK.SET_BONUS2[x]||''); return a+(m?m[1]/100:0); },0);
 function erLook(n,t,o,b){ const W=wepsOf(n), w0=W[t.weapon], L=t.sup?(t.kqm.quiet?[]:eAll(t).map(x=>x[0])):[LOOK.er_min[n]||0], lo=L.length?Math.min(...L)/100:0;
@@ -420,15 +407,8 @@ function erLook(n,t,o,b){ const W=wepsOf(n), w0=W[t.weapon], L=t.sup?(t.kqm.quie
 const ER_DMG=['雷電将軍','モナ']; // チャージが天賦で火力になる子。アリョーシャは200%で頭打ちで、この1行が出るとき（280%超）には火力にならないので入れない
 function erOver(n,sum,b){ const M=LOOK.er_max[n]; if(!M) return null; const v=Math.floor(100*(1+(LOOK.er_asc[n]||0)+sum.er+setEr(b.four?[b.four]:b.two))+.05); if(v<=M[0]) return null;
   return ['チャージ',`武器を除いて${v}%。KQMの表のいちばん重い条件（${M[0]}%${M[1]?'以上':''}）も超えています。${ER_DMG.includes(n)?'この子は、チャージが火力にもなります。':''}`,M]; }
-/* 武器を1本当てた土台：型の式に入っている基準の武器の固有効果（own）を引き、その武器の基礎攻撃力・伸びる項目・固有効果（精錬1）を足す。full＝条件つきの効果も発動している。
-   入れるのは会心・攻撃力%・熟知などの項目だけ。ダメージアップは、どのサブOPにもほぼ同じ倍率で掛かるので入れない（合う・合わないも、替えたときの伸びも、ほとんど変わらない） */
-const condOf=(t,p)=>t.sup&&p.s||p.c||[]; // 条件つきの分。サポーターは控えにいる前提の値があればそちら
-/* 型ごとに違う子（own・job）は「キャラ｜型」で引く。武器の一覧も、いま選んでいる使い方の型のぶんだけ */
-const wpnK=(k,n,t)=>t&&LOOK.wpn[k][n+'｜'+t.name]||LOOK.wpn[k][n], wpnL=(K,ts)=>{ if(Array.isArray(K.w)) return K.w; const L=ts.flatMap(t=>K.w[t.name]||[]); return [...new Set(L.length?L:Object.values(K.w).flat())]; };
-const inScope=(n,z)=>!z||[...z].some(c=>(LOOK.wpn.main[n]||'').includes(c));
-function baseW(n,t,w,full){ prep(t,ELEMENTS[n]); const x=wepsOf(n)[w]||LOOK.wpn.star3[w], w0=wepsOf(n)[t.weapon], b={...t.b}, p=LOOK.wpn.psv[w]||{}, cv=[], on=(k,v)=>{ if(k.includes('>')) cv.push([k,v]); else b[k]+=v; };
-  b.ba+=x[0]-w0[0]; b[w0[1]]-=w0[2]; b[x[1]]+=x[2]; if(!b.bh) b.bh=LOOK.wpn.hp[n]||0; if(!b.bd) b.bd=LOOK.wpn.df[n]||0; for(const [k,v] of wpnK('own',n,t)||[]) on(k,-v);
-  for(const e of [...(p.a||[]),...(full?condOf(t,p):[]).flatMap(c=>c[1])]) if(inScope(n,e[2])) on(e[0],e[1]); if(cv.length) b.cv=cv; return b; }
+/* 武器の一覧も、いま選んでいる使い方の型のぶんだけ */
+const wpnL=(K,ts)=>{ if(Array.isArray(K.w)) return K.w; const L=ts.flatMap(t=>K.w[t.name]||[]); return [...new Set(L.length?L:Object.values(K.w).flat())]; };
 /* 同じ武器種の★4・★5を全部、1本ずつ当てた土台。固有効果の条件つきの分あり・なし、味方のバフあり・なし。gridI＝条件つきまで発動・バフなしの行 */
 function gridOf(n,t){ if(t.grid) return t.grid; const G=[]; t.gridN=[]; t.gridI=[];
   for(const nm of Object.keys(wepsOf(n))){ t.gridN.push(nm); for(const f of (LOOK.wpn.psv[nm]||{}).c?[0,1]:[0]){ const b=baseW(n,t,nm,f); t.gridI[t.gridN.length-1]=G.length; G.push(b,{...b,fatk:b.fatk+800,em:b.em+100}); } }

@@ -69,25 +69,18 @@ def parts_js(B, t, body, el, to_js):
 
 def types_js():
     sys.path.insert(0, os.path.join(ROOT, 'tools'))
-    import build_types as B, build_mains, eff_uses
+    import build_types as B, build_mains, calc_js, eff_uses
     MN = build_mains.table()             # 合うメインOPの中の本命（式から毎回計算する）
     MAINS = eff_uses.type_mains()      # 認めるメインOP（src/eff_draft.csv）
-    src = [n for n in ast.walk(ast.parse(rd(ROOT, 'tools', 'types_def.py'))) if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == 't']
-    src.sort(key=lambda n: n.lineno)
-    assert len(src) == len(B.D.T)
-    use = {(r['キャラ'], r['型']): r['使う'].strip() for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig'))}
+    use = calc_js.uses()
     code = dict(cr='CR', cd='CD', atkp='ATK%', hpp='HP%', defp='DEF%', em='EM', er='ER', phys='PHYS', heal='HEAL')
     # 「秘境〇日ぶん」の表（N 日回った装備がKQM標準の何%か）。--no-farm は、その表を作る tools/make_farm.mjs だけが使う
     farm = {} if '--no-farm' in sys.argv else json.loads(rd(SRC, 'theater', 'farm.json'))
     kqm = json.loads(rd(SRC, 'theater', 'er_kqm.json'))
     out = {}
-    for t, call in zip(B.D.T, src):
-        u = use.get((t['char'], t['name']))
-        assert u in ('', '○', '×'), f'src/types.csv：{t["char"]}「{t["name"]}」の「使う」は ○・×・空欄のどれか（行がないときは tools/build_types.py で作り直す）'
-        body = next(a for a in call.args if isinstance(a, ast.Lambda)).body
-        to_js = lambda n: re.sub(r'\b(min|max)\(', r'Math.\1(', ast.unparse(n))
-        js = to_js(body)
-        assert ' if ' not in js and '**' not in js and '//' not in js, js
+    for t, body in calc_js.bodies():
+        u = use[t['char'], t['name']]
+        js = calc_js.to_js(body)
         v, m, n = B.solve(t)
         c = lambda x: 'DMG_' + elems[t['char']] if x == 'ele' else code[x]
         d = dict(name=t['name'], sup=int(t['role'] == B.D.SUP), eff=t['eff'] or '', use=u, set=t['set'].replace('＋', '+').split('+'), weapon=t['weapon'], base=t['base'], show=t['show'], buff=t['buff'], need=B.need_er(t) or 0,
@@ -101,7 +94,7 @@ def types_js():
             f = farm['types'].get(t['char'] + '｜' + t['name'], {})
             assert f.get('key') == d['key'], f'src/theater/farm.json が古い：{t["char"]}「{t["name"]}」。node tools/make_farm.mjs で作り直す'
             d['farm'] = f['pct']
-        out.setdefault(t['char'], []).append(dump(d)[:-1] + ',"f":s=>' + js + ',"k":%s,"p":%s}' % parts_js(B, t, body, elems[t['char']], to_js))
+        out.setdefault(t['char'], []).append(dump(d)[:-1] + ',"f":s=>' + js + ',"k":%s,"p":%s}' % parts_js(B, t, body, elems[t['char']], calc_js.to_js))
     return '{' + ','.join(f'{json.dumps(k, ensure_ascii=False)}:[{",".join(v)}]' for k, v in out.items()) + '}'
 
 def rank_js():
@@ -152,7 +145,7 @@ main4 = {a: g['main']['4'][b] for a, b in dict(fhp='hp', fatk='atk', hpp='hp_', 
 look['star4'] = {'sets': star4, 'main': main4}
 
 s = rd(SRC, 'theater', 'index.html')
-for key, val in (('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASONS__*/[]', dump(seasons)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__WTEXT__*/{}', dump(wtext)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
+for key, val in (('/*__CALC__*/', rd(SRC, 'calc.js').rstrip()), ('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASONS__*/[]', dump(seasons)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__WTEXT__*/{}', dump(wtext)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
     assert s.count(key) == 1, key
     s = s.replace(key, val)
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)

@@ -19,11 +19,13 @@
 
 | できること | 場所 | 確かめ方 |
 |---|---|---|
-| 火力の式（87人・115型） | `tools/types_def.py` だけ。画面用のJSは `build_theater.py` がここから訳す | `/theater/formulas/`（計算式の一覧）、[TYPES_BASE.md](TYPES_BASE.md) |
+| 概算の火力の式（くわしい式がない子も含めた、全121人の有効OPのもと） | `tools/build_impact_rough.py` の `R`。武器は仮の4本、セットは全員同じ仮の値 | 杯の比較にそのまま使わない（くわしい式がある26型・104通りで照らすと、チャスカの杯だけ外れる）。くわしい式に直す下書きに使う |
+| 火力の式（87人・115型。火力の型は62人・79型） | `tools/types_def.py` だけ。画面用のJSは `build_theater.py` がここから訳す | `/theater/formulas/`（計算式の一覧）、[TYPES_BASE.md](TYPES_BASE.md) |
 | いちばん良いメインOPとサブOPの配り方 | `tools/build_types.py` の `solve` | `build_types.py --check` |
-| 武器を替えた型 | `tools/build_impact.py` の `arms`・`arm`（Python）、`src/theater/index.html` の `baseW`・`gridOf`（画面） | `check_mains.mjs`（両方が同じ答え） |
+| 武器を替えた型 | `tools/build_impact.py` の `arms`・`arm`（Python）、`src/calc.js` の `baseW`（シアターとカード） | `check_mains.mjs`（両方が同じ答え） |
 | 本命・武器しだい・バフしだい・重ねすぎ | `tools/build_mains.py` | 同上 |
-| 聖遺物1個を足した値・替えたときの伸び | 画面の `put`・`addV`・`valOf`・`swapOf`・`stepsOf`・`solve` | `check_swap.mjs`・`check_plan.mjs` |
+| 聖遺物1個を足した値・替えたときの伸び | `src/calc.js` の `put`・`addV`・`valOf`、シアターの `swapOf`・`stepsOf`・`solve` | `check_swap.mjs`・`check_plan.mjs` |
+| 砂×杯を、持っている武器で比べる | `src/card_mains.js`（[CARD_MAINS.md](CARD_MAINS.md)） | `check_card_mains.mjs`（シアターの計算と同じ答え） |
 | 珍しさ（希少ランク） | カードの `rvDist`・`model`・`charStats`（シアターは組み立てのときに抜き出す） | `check_use.mjs` |
 
 ## 分かったこと（式から出た、使い回せる知識）
@@ -36,8 +38,8 @@
 
 ## 足りないもの・弱い所
 
-1. **画面の計算が `src/theater/index.html` の中に埋まっている**。ほかのアプリが使うには写すしかない。使う前に、1つの部品（例：`src/calc.js`）に切り出し、組み立てで各ページに入れる。切り出しの前後で `check_mains`・`check_swap`・`check_plan`・`check_wpn` が同じ数字になること
-2. **カードのフリンズの式が別にある**（`build_card.py` の `DMG_MODELS`）。`types_def.py` と二重なので、1ができたら置き換える
+1. 済み（2026-12-30）：画面の計算を `src/calc.js` に切り出した。ほかのアプリは `tools/calc_js.py` の `card_js` をまねて取り込む
+2. **カードのフリンズの式が別にある**（`build_card.py` の `DMG_MODELS`）。`types_def.py` と二重なので、`src/calc.js` に置き換える
 3. 武器の「ダメージ+◯%」の量がない（207本中97本。あるなしだけ）。精錬2〜5・Lv90未満もない
 4. 前提は無凸・天賦Lv10・精錬1。支援の子は、火力の式から本命を付けない
 
