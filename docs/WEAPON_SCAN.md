@@ -20,11 +20,11 @@
 
 ## 渡す形
 
-`lab:wpn` に `{at:日付, by:{キャラ名:{name,lv,r,src} か null}, on:{キャラ名:日付}}`。`{name,lv,r,src}` は [WEAPON_READY.md](WEAPON_READY.md) の形のまま。`src` は、動画が `video`、手で選んだものが `hand`。動画に映った子だけを書き替え、映っていない子はそのまま残す。
+`lab:wpnCard` に `{at:日付, by:{キャラ名:{name,lv,r,src} か null}, on:{キャラ名:日付}}`。`{name,lv,r,src}` は [WEAPON_READY.md](WEAPON_READY.md) の形のまま。`src` は、動画が `video`、手で選んだものが `hand`。動画に映った子だけを書き替え、映っていない子はそのまま残す。
 
-- UIDのカードは、UIDの武器を使い続ける。`lab:wpn` はキャラ一覧の子に使う
+- UIDのカードは、UIDの武器を使い続ける。`lab:wpnCard` はキャラ一覧の子に使う
 - 計算は、いまと同じくLv90の値。Lv90未満なら、そう書く
-- シアターはまだ読んでいない
+- シアターはまだ読んでいない。シアターで自分で選んだ武器は `lab:wpn` で、別の場所・別の形。混ぜない
 
 ## 作り
 

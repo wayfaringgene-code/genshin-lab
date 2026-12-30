@@ -413,9 +413,9 @@ function scanOnMessage(e){ const fr=$('scanFrame'); if(!fr||e.source!==fr.conten
     catch(err){ r='読み取り結果を受け取れませんでした（'+(err&&err.message||err)+'）'; }
     let names=[]; try{ names=(JSON.parse(d.json).chars||[]).map(c=>c.name); }catch(err){} importDone($('scanMsg'),r,names);
     try{ fr.contentWindow.postMessage({type:'gscan:done',msg:r},'*'); }catch(err){} } }
-/* ---- 動画や手入力の武器（lab:wpn。docs/WEAPON_READY.md）：{at, by:{キャラ名:{name,lv,r,src}か null}, on:{キャラ名:日付}} ---- */
-const wpnBook=()=>{ const v=store.get('wpn',null); return v&&typeof v==='object'&&v.by&&typeof v.by==='object'?v:{at:'',by:{},on:{}}; };
-function wpnPut(L){ const B=wpnBook(), d=todayStr(); B.on=B.on||{}; for(const n in L){ B.by[n]=L[n]; B.on[n]=d; } B.at=d; try{ localStorage.setItem('lab:wpn',JSON.stringify(B)); return true; }catch(e){ return false; } }
+/* ---- 動画や手入力の武器（lab:wpnCard。シアターで選んだ武器 lab:wpn とは別。docs/WEAPON_READY.md）：{at, by:{キャラ名:{name,lv,r,src}か null}, on:{キャラ名:日付}} ---- */
+const wpnBook=()=>{ const v=store.get('wpnCard',null); return v&&typeof v==='object'&&v.by&&typeof v.by==='object'?v:{at:'',by:{},on:{}}; };
+function wpnPut(L){ const B=wpnBook(), d=todayStr(); B.on=B.on||{}; for(const n in L){ B.by[n]=L[n]; B.on[n]=d; } B.at=d; try{ localStorage.setItem('lab:wpnCard',JSON.stringify(B)); return true; }catch(e){ return false; } }
 // 動画の武器を入れる。確かめられなかった子は null（手で選んだ武器があれば、そのまま残す）。戻り値は知らせる文
 function wpnFromScan(W){ if(!W||!W.by) return ''; const B=wpnBook(), L={}, un=(W.unsure||[]).filter(n=>n&&!W.by[n]), lost=(W.unsure||[]).some(n=>!n);
   for(const n in W.by){ const w=W.by[n]; if(w&&w.name) L[n]={name:String(w.name),lv:+w.lv||0,r:Math.min(5,Math.max(1,+w.r||1)),src:'video'}; } const k=Object.keys(L).length;

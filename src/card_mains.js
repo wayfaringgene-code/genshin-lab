@@ -3,7 +3,7 @@
 const NEAR=.02; // これより小さい差は「ほぼ同じ」。いちばん良いサブOP1回ぶん（まん中の値で約2.4%）より小さい
 /* 逆転する境目を探す目盛り。tools/build_mains.py の UP と同じ（docs/THEATER_LOOK.md「合うメインOPの言葉」）。武器の「ダメージ+◯%」はもう計算に入っているので、ここで足すのは味方のバフなどの残り */
 const UP=[[Array.from({length:50},(_,i)=>(i+1)/50),x=>({up:x}),x=>`ダメージアップがあと約${Math.max(1,Math.round(x*10))*10}%増えると`],[Array.from({length:20},(_,i)=>(i+1)*50),x=>({fatk:x}),x=>`攻撃力があと約${Math.max(1,Math.round(x/100))*100}増えると`]];
-/* 武器の入口はここだけ（docs/WEAPON_READY.md）。分からなければ null。UIDのカードはUIDの武器、ほかは動画か手で入れた武器（lab:wpn） */
+/* 武器の入口はここだけ（docs/WEAPON_READY.md）。分からなければ null。UIDのカードはUIDの武器、ほかは動画か手で入れた武器（lab:wpnCard） */
 const weaponOf=c=>{ if(c&&!c.uidStat&&!isUid(c)) return wpnBook().by[String(c.name||'').trim()]||null; const w=c&&c.uidStat&&c.uidStat.w, n=w&&WID[w.id]; return n?{name:n,lv:+w.lv||0,r:Math.min(5,Math.max(1,+w.r||1)),src:'uid'}:null; };
 /* 固有効果の表にある武器。ない武器（春の水など）は、固有効果が抜けた計算になるので比べない */
 const KNOWN=new Set(Object.values(WID));

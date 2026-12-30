@@ -55,7 +55,7 @@ def label(n, el, name):
     r = dict(amp='蒸発・溶解', agg='激化', star='星反応' if '星' in name else '月反応')[react.group(1)]
     base = [y for y in more if y != '元素熟知'] if not dmg and not x.startswith('star(') else []
     return 'と'.join(base + dmg + [f'{r}（{"・".join(["元素熟知"] + [y for y in more if y != "元素熟知" and y not in base])}）'])
-def parts_js(B, t, body, el, to_js):
+def parts_js(B, t, body, el, up_js):
     F = [f for f in factors(body) if stats_in(ast.unparse(f))]; L = [label(f, el, t['name']) for f in F]; ns = vars(B.D)
     for a, x in zip(L, F): assert a and not re.search(r'[a-z_]', a), f'部品の名前が付かない：{t["char"]}「{t["name"]}」{ast.unparse(x)} → {a}'
     q = []      # 部品を掛けたものと元の式の比が、ステータスを変えても同じ（＝定数しか落としていない）こと
@@ -65,7 +65,7 @@ def parts_js(B, t, body, el, to_js):
         for x in F: v *= eval(ast.unparse(x), dict(ns, s=s))
         q.append(t['f'](s) / v)
     assert max(q) / min(q) - 1 < 1e-9, f'部品を掛けても元の式にならない：{t["char"]}「{t["name"]}」'
-    return dump(stats_in(ast.unparse(body))), '[' + ','.join(f'[{dump(a)},s=>{to_js(x)}]' for a, x in zip(L, F)) + ']'
+    return dump(stats_in(ast.unparse(body))), '[' + ','.join(f'[{dump(a)},s=>{up_js(x)}]' for a, x in zip(L, F)) + ']'
 
 def types_js():
     sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -80,7 +80,7 @@ def types_js():
     out = {}
     for t, body in calc_js.bodies():
         u = use[t['char'], t['name']]
-        js = calc_js.to_js(body)
+        js = calc_js.to_js(body); up = lambda x, part=True: calc_js.to_js(calc_js.with_up(x, t['char'], part))      # 画面で使う式には、武器のダメージアップの枠を足す（武器が分かる子だけで使う。分からなければ0）
         v, m, n = B.solve(t)
         c = lambda x: 'DMG_' + elems[t['char']] if x == 'ele' else code[x]
         d = dict(name=t['name'], sup=int(t['role'] == B.D.SUP), eff=t['eff'] or '', use=u, set=t['set'].replace('＋', '+').split('+'), weapon=t['weapon'], base=t['base'], show=t['show'], buff=t['buff'], need=B.need_er(t) or 0,
@@ -94,7 +94,7 @@ def types_js():
             f = farm['types'].get(t['char'] + '｜' + t['name'], {})
             assert f.get('key') == d['key'], f'src/theater/farm.json が古い：{t["char"]}「{t["name"]}」。node tools/make_farm.mjs で作り直す'
             d['farm'] = f['pct']
-        out.setdefault(t['char'], []).append(dump(d)[:-1] + ',"f":s=>' + js + ',"k":%s,"p":%s}' % parts_js(B, t, body, elems[t['char']], calc_js.to_js))
+        out.setdefault(t['char'], []).append(dump(d)[:-1] + ',"f":s=>' + up(body, False) + ',"k":%s,"p":%s}' % parts_js(B, t, body, elems[t['char']], up))
     return '{' + ','.join(f'{json.dumps(k, ensure_ascii=False)}:[{",".join(v)}]' for k, v in out.items()) + '}'
 
 def rank_js():
@@ -124,6 +124,7 @@ wpn = json.loads(rd(SRC, 'theater', 'wpn_kqm.json')); wpn.pop('about')     # KQM
 for n, r in wpn['by'].items():
     for L in r['w'].values() if isinstance(r['w'], dict) else [r['w']]:
         for x in L: assert x in look['weapons'][look['weapon_of'][n]] or x in wpn['star3'], f'src/theater/wpn_kqm.json：{n} の「{x}」が look.json にない'
+wpn['up'] = {k: v for k, v in json.loads(rd(SRC, 'theater', 'wpn_up.json')).items() if k not in ('about', 'memo')}      # 武器のダメージアップの量と精錬（docs/WPN_UP.md）
 look['wpn'] = wpn
 look['er_max'] = json.loads(rd(SRC, 'theater', 'er_max.json'))             # KQMのチャージの表のいちばん重い条件（python3 tools/kqm_er.py --max）
 assert set(look['er_max']) <= known, 'er_max.json のキャラ名が builds.csv にない'
