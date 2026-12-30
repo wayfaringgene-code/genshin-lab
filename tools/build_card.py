@@ -377,7 +377,7 @@ function cardAppInit(){
     <div class="panel" style="margin-top:14px"><h2>保存した立ち絵</h2><p class="note" style="margin-bottom:8px">この端末（このブラウザ）にだけ保存されています。ほかの人には見えません。大きい画像は、長い辺1600pxに縮めて保存します（カードの見た目は変わりません）。</p><div id="cPortraits"></div></div>
     <div class="panel" style="margin-top:14px"><h2>カードの登場の演出</h2><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="cRevealOn">UIDで取り込んだあと、カードが机に落ちてくる演出を出す</label><p class="note" style="margin-top:6px">演出の途中で画面を押す（Enter・スペースでも）と次のカードへ進み、右上の「スキップ」で最後まで飛べます。</p></div>
     <div class="panel" style="margin-top:14px" id="cMoveHost"><h2>データの引っ越し</h2></div>
-    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.13。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
+    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.14。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
   const mh=$('cMoveHost'); [...(det||mv).childNodes].forEach(n=>mh.appendChild(n)); mv.remove();
   { const cb=$('cRevealOn'); cb.checked=!store.get('revealOff',0); cb.addEventListener('change',()=>store.set('revealOff',cb.checked?0:1)); }
   // ドラッグで取り込み（どのページでも）
@@ -390,6 +390,7 @@ function cardAppInit(){
   uidLoad(); homeInit(pHome); cardShowPage('home');
   renderChars();
   if(h0==='reveal'||window.REVEAL_DEMO) revealDemoPanel(); // showTab が先に # を書き換えるので、開いたときの値（h0）で見る
+  if(h0==='import'){ cardShowPage('scan'); const x=$('scanStartBox'); if(x) x.closest('.panel').scrollIntoView(); } // シアターから来た人：手持ちになる取り込み（動画・ファイル）の所を開く
   if(h0==='card2') cc2Proto(); // カードのデザインの見直し（試作・ROADMAP 2.9。作り手の確認用）
   if(location.hash) try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
 }
@@ -399,7 +400,7 @@ function scanOpen(){ const fr=$('scanFrame'); if(!fr||SCAN_LOADED) return; SCAN_
   setTimeout(()=>{ if(!SCAN_HELLO&&$('scanMsg')&&!$('scanMsg').textContent) $('scanMsg').innerHTML='読み取りの画面がまだ出ない場合は、少し待つか、ページを開き直してください。'; },20000); }
 function scanOnMessage(e){ const fr=$('scanFrame'); if(!fr||e.source!==fr.contentWindow) return; const d=e.data||{};
   if(d.type==='gscan:h'){ SCAN_HELLO=true; fr.style.height=Math.max(480,Math.ceil(+d.h||0)+4)+'px'; return; }
-  if(d.type==='gscan:lab'){ let r, n=0; try{ const j=JSON.parse(d.json); n=(j.chars||[]).length; const nt=j.notes||{};
+  if(d.type==='gscan:lab'){ INV_OK=false; let r, n=0; try{ const j=JSON.parse(d.json); n=(j.chars||[]).length; const nt=j.notes||{};
       r=n?moveImport(d.json):'装備中のキャラが見つかりませんでした（キャラが装備している聖遺物だけを取り込みます）。';
       if(d.good){ const iv=invFromGood(d.good); if(iv) r+=iv; }
       const ex=[]; if(nt.partial) ex.push(`+20になっていない聖遺物 ${nt.partial}個は、いまの値で評価しています`); if(nt.low) ex.push(`★4の聖遺物 ${nt.low}個は外しました`); if(ex.length) r+='。'+ex.join('。')+'。'; }
@@ -407,8 +408,12 @@ function scanOnMessage(e){ const fr=$('scanFrame'); if(!fr||e.source!==fr.conten
     let names=[]; try{ names=(JSON.parse(d.json).chars||[]).map(c=>c.name); }catch(err){} importDone($('scanMsg'),r,names);
     try{ fr.contentWindow.postMessage({type:'gscan:done',msg:r},'*'); }catch(err){} } }
 /* ---- 取り込みのあと：一覧へ・まとめて保存 ---- */
+/* INV_OK＝この取り込みで手持ちを端末に保存できた。シアターは保存した手持ちを読むので、そのときだけ入口を出す */
+var INV_OK=false;
 function importDone(box,msg,names){ const ids=[...new Set(names.map(n=>(CHARS.find(c=>c.name===n)||{}).id).filter(Boolean))];
-  box.innerHTML=`<p>${esc(msg)}</p>`+(ids.length?`<div class="btns" style="margin-top:6px"><button class="btn" data-go>キャラ一覧を見る</button><button class="btn primary" data-zip>この${ids.length}人のカードをまとめて保存（ZIP）</button></div><p class="note" data-zmsg aria-live="polite"></p>`:'');
+  const th=INV_OK?'<a class="btn primary" href="theater/">幻想シアターの支度を見る</a>':'';
+  box.innerHTML=`<p>${esc(msg)}</p>`+(ids.length?`<div class="btns" style="margin-top:6px">${th}<button class="btn" data-go>キャラ一覧を見る</button><button class="btn${th?'':' primary'}" data-zip>この${ids.length}人のカードをまとめて保存（ZIP）</button></div><p class="note" data-zmsg aria-live="polite"></p>`:th?`<div class="btns" style="margin-top:6px">${th}</div>`:'');
+  if(th) box.scrollIntoView({block:'center',behavior:'smooth'});
   const g=box.querySelector('[data-go]'); if(g) g.addEventListener('click',()=>cardShowPage('list'));
   const z=box.querySelector('[data-zip]'); if(z) z.addEventListener('click',()=>cardExportMany(ids,box.querySelector('[data-zmsg]'),z)); }
 /* ---- まとめて保存：1人ずつカードを描いて画像にし、ZIP（無圧縮）にまとめて1回で保存 ---- */
@@ -1229,12 +1234,12 @@ function goodPiece(a){ const subs=(a.substats||[]).map(x=>({s:GOOD_STAT[x.key],v
   while(subs.length<4) subs.push({s:'',v:''}); const p={main:GOOD_STAT[a.mainStatKey],subs:subs.slice(0,4)}; if(a.level<20) p.lv=a.level; return p; }
 function goodParse(txt){ let d; try{ d=JSON.parse(String(txt)); }catch(e){ return null; } return d&&d.format==='GOOD'&&Array.isArray(d.artifacts)?d:null; }
 // 手持ちを入れ替える。戻り値は知らせる文（失敗は null）
-function invFromGood(txt){ const d=typeof txt==='string'?goodParse(txt):txt; if(!d) return null;
+function invFromGood(txt){ INV_OK=false; const d=typeof txt==='string'?goodParse(txt):txt; if(!d) return null;
   const arts=d.artifacts.filter(a=>a&&a.rarity===5&&GOOD_STAT[a.mainStatKey]&&a.slotKey).map(a=>({set:goodSet(a.setKey),slot:a.slotKey,lk:!!a.lock,loc:goodChar(a.location),p:goodPiece(a)}));
   /* ★4でも使うセット（src/theater/star4.json）：カードでは使わず、シアターの支度だけが読む別の欄に残す */
   const arts4=d.artifacts.filter(a=>a&&a.rarity===4&&GOOD_STAR4.includes(goodSet(a.setKey))&&GOOD_STAT[a.mainStatKey]&&a.slotKey).map(a=>({set:goodSet(a.setKey),slot:a.slotKey,lk:!!a.lock,loc:goodChar(a.location),p:goodPiece(a),r:4}));
   if(!arts.length) return '。★5の聖遺物がなかったので、手持ちは前のままです';
-  const ok=invSave({at:todayStr(),src:d.source||'',arts,arts4}); const eq=arts.filter(a=>a.loc).length;
+  const ok=INV_OK=invSave({at:todayStr(),src:d.source||'',arts,arts4}); const eq=arts.filter(a=>a.loc).length;
   return ok?`。手持ちとして★5の聖遺物 ${arts.length.toLocaleString()}個（装備中 ${eq}・装備なし ${(arts.length-eq).toLocaleString()}）を保存しました${arts4.length?`。★4の${[...new Set(arts4.map(a=>a.set))].join('・')} ${arts4.length}個も、シアターの支度用に残しました`:''}`:'。手持ちが大きすぎて、この端末に保存できませんでした（このページを開いている間だけ使えます）'; }
 // GOODファイルから：装備中のキャラをキャラ一覧へ（動画の取り込みと同じ形）、★5すべてを手持ちへ
 function goodImportFile(txt,box){ const d=goodParse(txt); if(!d){ box.textContent='GOOD形式のファイルではないようです（"format":"GOOD" が見つかりません）'; return; }
