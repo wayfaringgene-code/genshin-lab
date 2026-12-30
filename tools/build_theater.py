@@ -69,7 +69,8 @@ def parts_js(B, t, body, el, to_js):
 
 def types_js():
     sys.path.insert(0, os.path.join(ROOT, 'tools'))
-    import build_types as B, eff_uses
+    import build_types as B, build_mains, eff_uses
+    MN = build_mains.table()             # 合うメインOPの中の本命（式から毎回計算する）
     MAINS = eff_uses.type_mains()      # 認めるメインOP（src/eff_draft.csv）
     src = [n for n in ast.walk(ast.parse(rd(ROOT, 'tools', 'types_def.py'))) if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == 't']
     src.sort(key=lambda n: n.lineno)
@@ -93,6 +94,7 @@ def types_js():
                  ok=MAINS[t['char'], t['name']], main=[c(x) for x in m], roll={k: round(x * B.ROLL[k], 5) for k, x in n.items()}, st=t['st'])
         assert all(x in o for x, o in zip(d['main'], d['ok'])), f'お手本のメインOPが src/eff_draft.csv にない：{t["char"]}「{t["name"]}」{d["main"]} {d["ok"]}'
         d['key'] = hashlib.sha1((dump({k: x for k, x in d.items() if k != 'use'}) + js).encode()).hexdigest()[:8]
+        if (t['char'], t['name']) in MN: d['mn'] = MN[t['char'], t['name']]
         if t['memo']: d['memo'] = t['memo']      # この計算のみなし。画面にそのまま出す
         if d['sup']: d['kqm'] = kqm[t['char']]      # KQMのチャージの表の写し。合否には使わず、そのまま見せる
         if farm:

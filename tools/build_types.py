@@ -36,7 +36,14 @@ def state(t, mains, n, buff=True):
   for k, v in n.items(): s[k] = s.get(k, 0) + v * ROLL[k]
   return s
 
+_MEMO = {}
 def solve(t, mains=None):
+  """solve_ の答え。types_def.py の型は、同じ計算をくり返さないよう覚えておく（武器を替えた型などは、そのつど計算）"""
+  if mains or not any(t is x for x in D.T): return solve_(t, mains)
+  if id(t) not in _MEMO: _MEMO[id(t)] = solve_(t)
+  r = _MEMO[id(t)]; return r and (r[0], r[1], dict(r[2]))
+
+def solve_(t, mains=None):
   """いちばん良い (値, メインOP, サブOPの回数)。回数は固定の2回も含む。mains を渡せばその組み合わせだけ"""
   need, best, free = need_er(t), None, [x for x in t['st'] if x != 'er']
   for m in ([mains] if mains else itertools.product(t['sa'], t['go'], t['ci'])):
