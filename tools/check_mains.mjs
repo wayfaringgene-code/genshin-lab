@@ -7,5 +7,8 @@ const r=await p.evaluate(()=>{ let n=0; const bad=[]; for(const c in TYPES) for(
     /* 基準の武器の条件つきの効果は、型の前提で入れていないものがある（星鷲の紅き羽の拡散など）。あり・なしのどちらかと合えばよい */
     const see=(w,i,Q,V)=>{ const off=E=>E.map((e,z)=>Math.abs(e-V[z])), E=(w===t.mn.at?[1,0]:[1]).map(f=>pct(w,i,Q,f)).sort((a,b)=>Math.max(...off(a))-Math.max(...off(b)))[0]; E.forEach((e,z)=>{ n++; if(Math.abs(e-V[z])>1) bad.push([c,t.name,w,SLOTS[i+2],Q[z],e+'≠'+V[z]].join(' ')); }); };
     t.mn.s.forEach((L,i)=>{ const q=L.filter(x=>x[1]!=null); if(q.length>1&&q.some(x=>x[1]===100)&&!L.some(x=>x[0]==='CR'||x[0]==='CD')) see(t.mn.at,i,q.map(x=>x[0]),q.map(x=>x[1])); });
+    /* 条件しだいには、条件がちょうど1つ。境目は、手前では本命が上、超えたら入れ替わること */
+    t.mn.s.forEach((L,i)=>L.forEach(x=>{ const q=t.mn.c.filter(y=>y[0]===i&&y[1]===x[0]); if(q.length!==(x[2]===2?1:0)) bad.push([c,t.name,SLOTS[i+2],x[0],'条件の数',q.length].join(' ')); }));
+    for(const [i,k,z,v] of t.mn.c) if(z==='d'||z==='a'){ const at=(m0,a)=>{ const x=new S({...t.b}); x.fhp+=4780; x.fatk+=311; t.main.forEach((m,j)=>{ const y=keyOf(j===i?m0:m,el); x[y]+=MAINV[y]; }); for(const r in t.roll) x[r]+=t.roll[r]; if(z==='a') x.fatk+=a; else { x.ele+=a; x.phys+=a; } return score(t,x); }, over=a=>at(k,a)>Math.max(...t.mn.s[i].filter(x=>x[2]===1).map(x=>at(x[0],a))), g=z==='a'?50:.02; n++; if(!over(v+g/2)||over(v-g*1.5)) bad.push([c,t.name,SLOTS[i+2],k,'境目',v].join(' ')); }
     if(t.mn.w){ const [W,X]=t.mn.w; for(const i in X) W.forEach((w,q)=>see(w,+i,X[i][0],X[i][1][q])); } } return {n,bad}; });
 console.log('比べた数字',r.n,r.bad.length?'問題 '+r.bad.length+'件\n'+r.bad.slice(0,20).join('\n'):'問題なし'); if(r.bad.length||r.n<300) process.exitCode=1; await b.close();

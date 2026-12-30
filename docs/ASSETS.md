@@ -23,7 +23,7 @@
 | 火力の式（87人・115型。火力の型は62人・79型） | `tools/types_def.py` だけ。画面用のJSは `build_theater.py` がここから訳す | `/theater/formulas/`（計算式の一覧）、[TYPES_BASE.md](TYPES_BASE.md) |
 | いちばん良いメインOPとサブOPの配り方 | `tools/build_types.py` の `solve` | `build_types.py --check` |
 | 武器を替えた型 | `tools/build_impact.py` の `arms`・`arm`（Python）、`src/calc.js` の `baseW`（シアターとカード） | `check_mains.mjs`（両方が同じ答え） |
-| 本命・武器しだい・バフしだい・重ねすぎ | `tools/build_mains.py` | 同上 |
+| 本命・条件しだい（逆転する境目も）・重ねすぎ | `tools/build_mains.py` | 同上 |
 | 聖遺物1個を足した値・替えたときの伸び | `src/calc.js` の `put`・`addV`・`valOf`、シアターの `swapOf`・`stepsOf`・`solve` | `check_swap.mjs`・`check_plan.mjs` |
 | 砂×杯を、持っている武器で比べる | `src/card_mains.js`（[CARD_MAINS.md](CARD_MAINS.md)） | `check_card_mains.mjs`（シアターの計算と同じ答え） |
 | 珍しさ（希少ランク） | カードの `rvDist`・`model`・`charStats`（シアターは組み立てのときに抜き出す） | `check_use.mjs` |
