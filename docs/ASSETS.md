@@ -25,7 +25,8 @@
 | 武器を替えた型 | `tools/build_impact.py` の `arms`・`arm`（Python）、`src/calc.js` の `baseW`（シアターとカード） | `check_mains.mjs`（両方が同じ答え） |
 | 本命・条件しだい（逆転する境目も）・重ねすぎ | `tools/build_mains.py` | 同上 |
 | 聖遺物1個を足した値・替えたときの伸び | `src/calc.js` の `put`・`addV`・`valOf`、シアターの `swapOf`・`stepsOf`・`solve` | `check_swap.mjs`・`check_plan.mjs` |
-| 砂×杯を、持っている武器で比べる | `src/card_mains.js`（[CARD_MAINS.md](CARD_MAINS.md)） | `check_card_mains.mjs`（シアターの計算と同じ答え） |
+| 武器のダメージアップの量と、精錬1〜5の値 | `src/theater/wpn_up.json`（`tools/build_wpn_up.py`。[WPN_UP.md](WPN_UP.md)） | `build_wpn_up.py --check`・`check_card_mains.mjs` |
+| 砂×杯を、持っている武器で比べる | `src/card_mains.js`（[CARD_MAINS.md](CARD_MAINS.md)） | `check_card_mains.mjs`（別の作り方の計算と同じ答え） |
 | 珍しさ（希少ランク） | カードの `rvDist`・`model`・`charStats`（シアターは組み立てのときに抜き出す） | `check_use.mjs` |
 
 ## 分かったこと（式から出た、使い回せる知識）
@@ -40,7 +41,7 @@
 
 1. 済み（2026-12-30）：画面の計算を `src/calc.js` に切り出した。ほかのアプリは `tools/calc_js.py` の `card_js` をまねて取り込む
 2. **カードのフリンズの式が別にある**（`build_card.py` の `DMG_MODELS`）。`types_def.py` と二重なので、`src/calc.js` に置き換える
-3. 武器の「ダメージ+◯%」の量がない（207本中97本。あるなしだけ）。精錬2〜5・Lv90未満もない
+3. 武器のLv90未満の値がない。量と精錬は用意した（[WPN_UP.md](WPN_UP.md)）が、シアターはまだ使っていない。シアターの `baseW` には、どの武器を当てても基準の武器の量が残っている
 4. 前提は無凸・天賦Lv10・精錬1。支援の子は、火力の式から本命を付けない
 
 ## 理想の聖遺物を選び出すアプリを作るなら
