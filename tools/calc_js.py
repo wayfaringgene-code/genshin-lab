@@ -35,6 +35,12 @@ def with_up(body, key):
     src = ast.unparse(body); out = V().visit(ast.parse(src, mode='eval').body); assert num[0] == (key == 'チャスカ'), (key, src)
     return add(out, at('rx')) if '16 * s.em' in src else out      # 開花・超開花・烈開花は star() を使わずに書いてある
 
+def up_js():
+    """ダメージアップの枠を足した式と量の表。シアターの画面はまだ使っていないので、tools/check_mains.mjs が確かめるときだけ当てる"""
+    up = json.loads(rd(SRC, 'theater', 'wpn_up.json')); F = {}
+    for t, b in bodies(): F.setdefault(t['char'], {})[t['name']] = to_js(with_up(b, t['char']))
+    return 'LOOK.wpn.up=' + dump(up) + ';const UPF={' + ','.join(dump(c) + ':{' + ','.join(f'{dump(n)}:s=>{j}' for n, j in L.items()) + '}' for c, L in F.items()) + '};'
+
 def uses():
     """src/types.csv の「使う」→ {(キャラ, 型): ○・×・空欄}"""
     use = {(r['キャラ'], r['型']): r['使う'].strip() for r in csv.DictReader(open(os.path.join(SRC, 'types.csv'), encoding='utf-8-sig'))}
@@ -52,3 +58,5 @@ def card_js():
     L = dict(weapons=look['weapons'], weapon_of=pick(look['weapon_of']), er_min=pick(look['er_min']), wpn=dict(star3=wpn['star3'], main=pick(wpn['main']), own=pick(wpn['own']), hp=pick(wpn['hp']), df=pick(wpn['df']), psv={k: {q: x for q, x in v.items() if q in 'acd'} for k, v in wpn['psv'].items()}, up={k: v for k, v in up.items() if k != 'about'}))
     head = 'const TYPES={' + ','.join(f'{json.dumps(k, ensure_ascii=False)}:[{",".join(v)}]' for k, v in T.items()) + '},\n ELEMENTS=' + dump({k: el[k] for k in T}) + ', S4main=null,\n LOOK=' + dump(L) + ',\n WID=' + dump({v['i']: k for k, v in R('wpn_text.json').items()}) + ';\n'
     return 'const MAINS_CHECK=window.MAINS_CHECK=(()=>{\n ' + (head + calc() + rd(SRC, 'card_mains.js')).rstrip().replace('\n', '\n ') + '\n})();\n'      # 行の頭を空ける：シアターが、カードの同じ名前の行を探して抜き出すため（build_theater.py の grab）
+
+if __name__ == '__main__' and sys.argv[1:] == ['--up']: print(up_js())

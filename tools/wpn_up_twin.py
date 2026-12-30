@@ -40,7 +40,8 @@ def val(t, s, cv, v, more):
         z[b] = z.get(b, 0) + (math.copysign(min(cap, abs(q)), m) if cap else q)
     RXN[0] = z.get('rx', 0); f = t['f'](z); up = z.get('up', 0) + z.get('upe', 0)
     if t['char'] == 'チャスカ': f += z.atk() * 3 * 2.998 * up * z.crit()      # ほかの元素の矢3本。杯の元素は効かないが、武器のダメージアップは効く
-    return f + (RXN[0] if '開花' in t['name'] and '月' not in t['name'] and t['f'](S()) == 1 else 0)      # 開花・超開花・烈開花は star() を使わない式
+    rx, RXN[0] = RXN[0], 0      # 残すと、このあとに t['f'] を直に呼ぶ計算（tools/build_mains.py）へ混ざる
+    return f + (rx if '開花' in t['name'] and '月' not in t['name'] and t['f'](S()) == 1 else 0)      # 開花・超開花・烈開花は star() を使わない式
 def main():
     out = []
     for c, ty, w, r, full, V, more in json.load(sys.stdin): t = T[c, ty]; s, cv = base(c, t, w, r, full); out.append([val(t, s, cv, v, more) for v in V])

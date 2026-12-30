@@ -3,13 +3,13 @@
 手で書く表ではないので、ファイルには残さない。組み立てのたびに計算し、シアター（build_theater.py）と計算式の一覧（build_formulas.py）が使う
 使い方: python3 tools/build_mains.py（一覧を出す）
   - お手本の装備の1か所だけを替えて比べる。サブOPはお手本のまま
-  - 武器は、KQMがおすすめに挙げているもの全部（build_impact.py の arms・arm。精錬1、条件つきの効果も発動）
+  - 武器は、KQMがおすすめに挙げているもの全部（build_impact.py の arms。精錬1、条件つきの効果も発動、「ダメージ+◯%」の量も入れる）
   - 札は3つだけ（docs/THEATER_LOOK.md の「合うメインOPの言葉」）。本命＝基準の武器・バフなしで1番（差が1%未満なら同着）。条件しだい＝条件がそろえば本命になる。これも可＝それ以外
   - 条件は、1つのメインOPに1つだけ：武器（1%以上の差をつけて1番になる）→ ダメージアップ（あと何%で逆転するか。+100%まで）→ 攻撃力（あといくつで逆転するか。+1000まで）の順で、先に当たったもの。チャージ・治癒効果は火力で測れないので、いつも条件しだい"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import build_types as B, build_impact as X, eff_uses
+import build_types as B, build_impact as X, eff_uses, wpn_up_twin as W2
 D = B.D
 KEY = {'CR': 'cr', 'CD': 'cd', 'ATK%': 'atkp', 'HP%': 'hpp', 'DEF%': 'defp', 'EM': 'em', 'PHYS': 'phys'}; key = lambda x: 'ele' if x[:4] == 'DMG_' else KEY.get(x)      # チャージ・治癒効果は、火力では測れない
 NAME = {v: k for k, v in eff_uses.MAIN.items() if v[:4] != 'DMG_'}; name = lambda x: NAME.get(x) or x[4:] + '元素ダメージ'
@@ -27,11 +27,22 @@ def mains_of(t, ok):
         out.append([(x, None if x not in v or x in ('CR', 'CD') else 100 * max(v[x][q] / top[q] for q in (0, 1))) for x in L])
     return out
 
+def arm(t, w):
+    """武器を w に替えた型（精錬1、条件つきも発動）。ダメージアップの量も入れる（src/theater/wpn_up.json。基準の武器の分は先に引く）。計算は、カードの確認に使っている tools/wpn_up_twin.py"""
+    if w == t['weapon']: return t
+    s, cv = W2.base(t['char'], t, w, 1, True); z = dict(cr=.05, cd=.5, er=1)
+    for d in (t['base'], t['show'], t['buff']):
+        for k, v in d.items(): z[k] = z.get(k, 0) + v
+    def f(x):
+        v = {k: x.get(k, 0) - z.get(k, 0) for k in {*x, *z}}; v['fatk'] += 311; v['fhp'] += 4780; return W2.val(t, s, cv, v, {})      # val は、羽と花の分が入った合計を受け取る
+    z.update({k: z.get(k, 0) for k in ('fatk', 'fhp')}); return {**t, 'f': f}
+
 def guide(t, ok):
     """1つの型の答え。s＝砂・杯・冠ごとの [メインOP, %（測らないものは null）, 札（1 本命／2 条件しだい／0 これも可）]
     c＝条件しだいの条件 [部位, メインOP, 'w' 武器・'d' ダメージアップ・'a' 攻撃力・'er' チャージ・'heal' 回復, 値（武器の名前の並び・+0.58・+700・null）]。条件しだいのメインOPに、必ず1つずつ
-    w＝武器ごとの数字 [武器名の並び, {部位:[[メインOP…], [[%…]…]]}]（武器で本命が替わる部位だけ）、x＝同じメインOPを砂と杯に重ねると落ちるもの [メインOP, 片方だけ, 両方, 重ねてもよい武器]"""
-    _, m, n = B.solve(t); W = X.arms(t); U = [X.arm(t, w) for w in W]
+    w＝武器ごとの数字 [武器名の並び, {部位:[[メインOP…], [[%…]…]]}]（武器で本命が替わる部位だけ）、x＝同じメインOPを砂と杯に重ねると落ちるもの [メインOP, 片方だけ, 両方, 重ねてもよい武器]
+    z＝表の武器のうち、ダメージアップの量を決められず、入れていないもの"""
+    _, m, n = B.solve(t); W = X.arms(t); U = [arm(t, w) for w in W]
     val = lambda u, mm, team: u['f'](X.at(u, mm, n, 1, {}, team)); out = dict(s=[], c=[], n=len(W), at=W[0]); wt = {}
     for j, L in enumerate(ok):
         Q = [x for x in L if key(x)]; put = lambda x: m[:j] + (key(x),) + m[j + 1:]
@@ -50,6 +61,8 @@ def guide(t, ok):
         out['c'] += [[j, x, *c] for x, c in cond.items()]
         out['s'].append(sorted(([x, None if x not in base or x in ('CR', 'CD') else round(base[x]), 1 if x in lead else 2 if x in cond else 0] for x in L), key=lambda r: ((1, 2, 0).index(r[2]), r[1] is None, -(r[1] or 0))))
     if wt: out['w'] = [W, wt]
+    z = [w for w in W if w in W2.UP['skip']]
+    if z: out['z'] = z
     x = []; S, G = ([y for y in L if key(y)] for L in ok[:2]); pair = lambda u: {(a, b): val(u, (key(a), key(b), m[2]), {}) for a in S for b in G}; P = pair(t); top = max(P.values(), default=1)
     for e in S:      # 砂だけ・杯だけなら、どちらでも90%以上なのに、両方だと落ちるもの
         one = min(max((P[e, b] for b in G if b != e), default=0), max((P[a, e] for a in S if a != e), default=0)) / top if e in G else 0
