@@ -252,6 +252,7 @@ a.btn{text-decoration:none; display:inline-block}
 .uv-h{display:flex; justify-content:space-between; align-items:center; gap:12px}
 .uv-h b{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif; font-size:20px; letter-spacing:.1em; margin-right:10px}
 .uv-card svg{display:block; width:100%; height:auto; border-radius:6px; box-shadow:0 12px 36px rgba(0,0,0,.55)}
+#cWpn .uv-sec{border-top:0; padding-top:0} .wed{margin-top:12px} .wed summary{cursor:pointer; font-size:13px} .wed .row{gap:10px; margin-top:8px; align-items:flex-end} .wed select[data-wn]{max-width:100%} .wed input{width:5em}
 .uv-sec{border-top:1px solid var(--line); padding-top:10px} .uv-sec h3{margin:0 0 4px; font-size:14px}
 .vm{min-width:0} .vm h4{margin:14px 0 0; font-size:13px; font-weight:600} .vm .note{margin:6px 0 0} .vm details{margin-top:8px} .vm summary{font-size:12px; color:var(--muted); cursor:pointer}
 .vm-h{margin:8px 0; display:grid; gap:2px; font-size:14px; line-height:1.7} .vm-h b{font-size:17px; color:var(--gold-hi)} .vm-h.near b{color:inherit}
@@ -281,7 +282,7 @@ function cardListSort(rows){ const m=listSortMode(), r=rows.slice(); // 秘境�
   if(m==='added'){ const ix=new Map(CHARS.map((c,i)=>[c.id,i])); return r.sort((a,b)=>ix.get(b.c.id)-ix.get(a.c.id)); }
   const v=x=>{ const a=x.st.age||0; return isFinite(a)?a:1e15; }; return r.sort((a,b)=>m==='asc'?v(a)-v(b):v(b)-v(a)); }
 function cardSorted(){ return cardListSort(CHARS.map(c=>({c,st:charStats(c)}))); }
-function cardAfterRender(){ document.querySelectorAll('[data-lsort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lsort===listSortMode()))); const host=$('cardHost'); if(!host) return;
+function cardAfterRender(){ wpnPanel(); document.querySelectorAll('[data-lsort]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lsort===listSortMode()))); const host=$('cardHost'); if(!host) return;
   const det=$('cardBox')&&$('cardBox').closest('.chdetail');
   host.innerHTML=''; if(det) host.appendChild(det);
   if(!CH_OPEN||!det) host.innerHTML=`<div class="empty">${CHARS.length?'キャラ一覧で「カードを作成」を押すと、ここにそのキャラのカードが出ます。':'まだキャラがいません。UIDで取り込んだカードはホームに並びます。ここには、動画・スクショ・手入力で取り込んだキャラ（キャラ一覧）のカードが出ます。'}</div>`;
@@ -338,7 +339,7 @@ function cardAppInit(){
   pCard.innerHTML=`<div class="panel" style="margin-top:14px"><div class="ctool"><div class="grp2"><button class="btn" id="cEdit">編集</button><span id="cDelBox"><button class="btn" id="cDel">削除</button></span></div>
     <div class="grp2"><label class="btn" style="cursor:pointer">立ち絵を選ぶ<input type="file" id="cArt" accept="image/*" hidden></label><label id="cZoomWrap" class="row" style="gap:6px;font-size:12px;color:var(--muted)" hidden>大きさ<input type="range" id="cZoom" min="60" max="170" step="5" value="100" style="width:110px"></label><button class="btn" id="cArtDel" hidden>立ち絵を外す</button><button class="btn primary" id="cShare">共有</button><button class="btn" id="cPng">PNGで保存</button><button class="btn" id="cWebp">WebP</button></div></div>
     <p class="note" id="cMsg" aria-live="polite" style="margin-top:6px"></p><div id="cardHost" style="margin-top:6px"></div>
-    <p class="note" style="margin-top:8px">立ち絵はこの端末（このブラウザ）に保存され、ほかの人には見えません。絵はドラッグで位置を動かせます（ダブルクリックで元の位置）。保存した画像は2400×1350です。PNGはどこに上げても確実、WebPは軽いかわりに受け付けないサービスもあります。</p></div>`;
+    <p class="note" style="margin-top:8px">立ち絵はこの端末（このブラウザ）に保存され、ほかの人には見えません。絵はドラッグで位置を動かせます（ダブルクリックで元の位置）。保存した画像は2400×1350です。PNGはどこに上げても確実、WebPは軽いかわりに受け付けないサービスもあります。</p></div><div class="panel" id="cWpn" style="margin-top:14px" hidden></div>`;
   $('cEdit').addEventListener('click',()=>{ if(!CH_OPEN) return; cardShowPage('list'); openEditor(CH_OPEN); $('chEditor').scrollIntoView({behavior:'smooth',block:'start'}); });
   cardAppBindDel();
   $('cArt').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(!f||!CH_OPEN) return; const rd=new FileReader(); rd.onload=async()=>{ const id=CH_OPEN; CARD_IMG[id]=await portraitShrink(rd.result); delete CARD_FIT[id]; delete CARD_POS[id]; portraitSave(id); renderChars(); }; rd.readAsDataURL(f); });
@@ -356,7 +357,7 @@ function cardAppInit(){
     <textarea id="enkaText" rows="3" aria-label="Enka のページの文字" placeholder="Enka のページの文字を、ここに貼り付けます" style="width:100%;margin-top:10px;font:12px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--inset);border:1px solid var(--line);border-radius:8px;padding:8px"></textarea>
     <div class="btns"><button class="btn primary" id="enkaIn">読み込む</button><label class="btn" style="cursor:pointer">ファイルから読み込む<input type="file" id="enkaFile" accept=".json,.txt,application/json,text/plain" hidden></label></div></details>
     <p class="note" style="margin-top:8px">★5の聖遺物だけを取り込みます。Enka のデータにはサブOPが伸びた1回ごとの幅が入っているので、有効RVは推定ではなく実際の値で計算します。同じUIDをすぐ開き直しても、しばらくは同じ内容が返ります。データ：Enka.Network</p></div>
-    <div class="panel" style="margin-top:14px"><h2>動画から取り込む</h2><p class="note">ゲームの所持品画面（聖遺物）を録画した動画から、聖遺物を読み取ります。読み終わったら「キャラ一覧に入れる」で、装備中のキャラがキャラ一覧に、すべての★5の聖遺物が「手持ち」（聖遺物のページと育成候補）に入ります。+20になっていない聖遺物はいまの値で評価し、カードに「+8」などの印が付きます。★4の聖遺物は外します。動画はこの端末の中だけで処理し、どこにも送りません。</p>
+    <div class="panel" style="margin-top:14px"><h2>動画から取り込む</h2><p class="note">ゲームの所持品画面（聖遺物・武器）を録画した動画から、聖遺物と、装備中の武器を読み取ります。読み終わったら「キャラ一覧に入れる」で、装備中のキャラがキャラ一覧に、すべての★5の聖遺物が「手持ち」（聖遺物のページと育成候補）に入ります。+20になっていない聖遺物はいまの値で評価し、カードに「+8」などの印が付きます。★4の聖遺物は外します。動画はこの端末の中だけで処理し、どこにも送りません。</p>
     <div class="btns" id="scanStartBox"><button class="btn primary" id="scanStart">動画の読み取りを始める</button><span class="note" style="align-self:center">読み取りの道具（約15MB）を読み込みます</span></div>
     <div class="note" id="scanMsg" aria-live="polite" style="margin-top:6px"></div></div>
     <div class="panel" style="margin-top:14px"><h2>GOOD形式のファイルから取り込む</h2><p class="note">聖遺物ビデオスキャナーなどが書き出す「GOOD形式」のファイル（artifacts_GOOD.json など）を読み込みます。装備中のキャラはキャラ一覧へ、すべての★5の聖遺物は「手持ち」として保存し、聖遺物のページと育成候補に使います（読み込むたびに、手持ちはまるごと入れ替わります）。ファイルはこの端末の中だけで読み、どこにも送りません。</p>
@@ -382,7 +383,7 @@ function cardAppInit(){
     <div class="panel" style="margin-top:14px"><h2>保存した立ち絵</h2><p class="note" style="margin-bottom:8px">この端末（このブラウザ）にだけ保存されています。ほかの人には見えません。大きい画像は、長い辺1600pxに縮めて保存します（カードの見た目は変わりません）。</p><div id="cPortraits"></div></div>
     <div class="panel" style="margin-top:14px"><h2>カードの登場の演出</h2><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="cRevealOn">UIDで取り込んだあと、カードが机に落ちてくる演出を出す</label><p class="note" style="margin-top:6px">演出の途中で画面を押す（Enter・スペースでも）と次のカードへ進み、右上の「スキップ」で最後まで飛べます。</p></div>
     <div class="panel" style="margin-top:14px" id="cMoveHost"><h2>データの引っ越し</h2></div>
-    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.20。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
+    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.21。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
   const mh=$('cMoveHost'); [...(det||mv).childNodes].forEach(n=>mh.appendChild(n)); mv.remove();
   { const cb=$('cRevealOn'); cb.checked=!store.get('revealOff',0); cb.addEventListener('change',()=>store.set('revealOff',cb.checked?0:1)); }
   // ドラッグで取り込み（どのページでも）
@@ -405,13 +406,29 @@ function scanOpen(){ const fr=$('scanFrame'); if(!fr||SCAN_LOADED) return; SCAN_
   setTimeout(()=>{ if(!SCAN_HELLO&&$('scanMsg')&&!$('scanMsg').textContent) $('scanMsg').innerHTML='読み取りの画面がまだ出ない場合は、少し待つか、ページを開き直してください。'; },20000); }
 function scanOnMessage(e){ const fr=$('scanFrame'); if(!fr||e.source!==fr.contentWindow) return; const d=e.data||{};
   if(d.type==='gscan:h'){ SCAN_HELLO=true; fr.style.height=Math.max(480,Math.ceil(+d.h||0)+4)+'px'; return; }
-  if(d.type==='gscan:lab'){ INV_OK=false; let r, n=0; try{ const j=JSON.parse(d.json); n=(j.chars||[]).length; const nt=j.notes||{};
-      r=n?moveImport(d.json):'装備中のキャラが見つかりませんでした（キャラが装備している聖遺物だけを取り込みます）。';
-      if(d.good){ const iv=invFromGood(d.good); if(iv) r+=iv; }
-      const ex=[]; if(nt.partial) ex.push(`+20になっていない聖遺物 ${nt.partial}個は、いまの値で評価しています`); if(nt.low) ex.push(`★4の聖遺物 ${nt.low}個は外しました`); if(ex.length) r+='。'+ex.join('。')+'。'; }
+  if(d.type==='gscan:lab'){ INV_OK=false; let r, n=0; try{ const j=JSON.parse(d.json), wt=wpnFromScan(j.weapons); n=(j.chars||[]).length; const nt=j.notes||{}, na=d.good?(JSON.parse(d.good).artifacts||[]).length:0;
+      r=n?moveImport(d.json):wt&&!na?'':'装備中のキャラが見つかりませんでした（キャラが装備している聖遺物だけを取り込みます）。';
+      if(na){ const iv=invFromGood(d.good); if(iv) r+=iv; }
+      const ex=[]; if(nt.partial) ex.push(`+20になっていない聖遺物 ${nt.partial}個は、いまの値で評価しています`); if(nt.low) ex.push(`★4の聖遺物 ${nt.low}個は外しました`); if(ex.length) r+='。'+ex.join('。')+'。'; if(wt){ r=r?r.replace(/。?$/,'。')+wt:wt; renderChars(); } }
     catch(err){ r='読み取り結果を受け取れませんでした（'+(err&&err.message||err)+'）'; }
     let names=[]; try{ names=(JSON.parse(d.json).chars||[]).map(c=>c.name); }catch(err){} importDone($('scanMsg'),r,names);
     try{ fr.contentWindow.postMessage({type:'gscan:done',msg:r},'*'); }catch(err){} } }
+/* ---- 動画や手入力の武器（lab:wpn。docs/WEAPON_READY.md）：{at, by:{キャラ名:{name,lv,r,src}か null}, on:{キャラ名:日付}} ---- */
+const wpnBook=()=>{ const v=store.get('wpn',null); return v&&typeof v==='object'&&v.by&&typeof v.by==='object'?v:{at:'',by:{},on:{}}; };
+function wpnPut(L){ const B=wpnBook(), d=todayStr(); B.on=B.on||{}; for(const n in L){ B.by[n]=L[n]; B.on[n]=d; } B.at=d; try{ localStorage.setItem('lab:wpn',JSON.stringify(B)); return true; }catch(e){ return false; } }
+// 動画の武器を入れる。確かめられなかった子は null（手で選んだ武器があれば、そのまま残す）。戻り値は知らせる文
+function wpnFromScan(W){ if(!W||!W.by) return ''; const B=wpnBook(), L={}, un=(W.unsure||[]).filter(n=>n&&!W.by[n]), lost=(W.unsure||[]).some(n=>!n);
+  for(const n in W.by){ const w=W.by[n]; if(w&&w.name) L[n]={name:String(w.name),lv:+w.lv||0,r:Math.min(5,Math.max(1,+w.r||1)),src:'video'}; } const k=Object.keys(L).length;
+  for(const n of un) if(!(B.by[n]&&B.by[n].src==='hand')) L[n]=null;
+  if(!wpnPut(L)) return '武器を、この端末に保存できませんでした。';
+  return `${k?`武器 ${k}人ぶんを入れました。`:'確かめられた武器はありませんでした。'}${un.length?`${un.join('・')}の武器は、確かめられなかったので入れていません（カードのページで選べます）。`:''}${lost?'キャラの名前を読めなかった武器があります（カードのページで選べます）。':''}`; }
+/* カードのページ：開いているキャラの「あなたの武器で、裏をとる」と、武器を手で選ぶ所 */
+function wpnPanel(){ const box=$('cWpn'); if(!box) return; const c=CHARS.find(x=>x.id===CH_OPEN), O=c&&!c.uidStat&&MAINS_CHECK.options(c); if(!O){ box.hidden=true; box.innerHTML=''; return; }
+  const n=c.name.trim(), B=wpnBook(), w=B.by[n]||null, open=!!box.querySelector('details[data-wed][open]')&&box.dataset.n===n; box.hidden=false; box.dataset.n=n;
+  box.innerHTML=(w?MAINS_CHECK.html(c,(B.on||{})[n]):`<div class="uv-sec vm"><h3>あなたの武器で、裏をとる</h3><p class="note">武器が分かると、砂と杯のメインOPを、その武器で比べられます。動画で武器の画面を読み取るか、下で選んでください。</p></div>`)
+   +`<details class="wed" data-wed${!w||open?' open':''}><summary>${w?'武器を直す':'武器を選ぶ'}</summary><div class="row"><label class="f">武器<select data-wn><option value="">選んでください</option>${(w&&!O.includes(w.name)?[w.name]:[]).concat(O).map(x=>`<option${w&&x===w.name?' selected':''}>${esc(x)}</option>`).join('')}</select></label><label class="f">レベル<input type="number" data-wl min="1" max="90" value="${w&&w.lv||90}"></label><label class="f">精錬<select data-wr>${[1,2,3,4,5].map(x=>`<option${w&&w.r===x?' selected':''}>${x}</option>`).join('')}</select></label></div></details>`;
+  const q=k=>box.querySelector(k), save=()=>{ const v=q('[data-wn]').value; wpnPut({[n]:v?{name:v,lv:Math.min(90,Math.max(1,Math.round(+q('[data-wl]').value)||90)),r:+q('[data-wr]').value,src:'hand'}:null}); wpnPanel(); };
+  box.querySelectorAll('select,input').forEach(e=>e.addEventListener('change',()=>{ if(e.dataset.wn!=null||q('[data-wn]').value) save(); })); }
 /* ---- 取り込みのあと：一覧へ・まとめて保存 ---- */
 /* INV_OK＝この取り込みで手持ちを端末に保存できた。シアターは保存した手持ちを読むので、そのときだけ入口を出す */
 var INV_OK=false;
@@ -1533,7 +1550,9 @@ s = s.replace('/*__SET_BONUS__*/{}', _sb.strip())  # 2セット効果の表（v2
 _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _dj = open(os.path.join(_root, 'src', 'scanner', 'data.js'), encoding='utf-8').read()
 _gd, _ = _json.JSONDecoder().raw_decode(_dj, _dj.index('{', _dj.index('GSCAN_DATA')))
-_gn = {'chars': {k: v for k, v in _gd['chars'].items()}, 'sets': {k: v['n'] for k, v in _gd['sets'].items()}}
+_wj = open(os.path.join(_root, 'src', 'scanner', 'weapons.js'), encoding='utf-8').read()
+_nc = _json.JSONDecoder().raw_decode(_wj, _wj.index('"chars":') + 8)[0]  # data.js にまだいないキャラの名前（tools/build_scan_wpn.py）
+_gn = {'chars': {**_nc, **_gd['chars']}, 'sets': {k: v['n'] for k, v in _gd['sets'].items()}}
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csv as _csv, io as _io, check_builds as _cb, eff_uses as _eu
 _rows = [(i + 2, r) for i, r in enumerate(_csv.DictReader(_io.StringIO(open(_cb.CSV, encoding='utf-8-sig').read())))]

@@ -26,6 +26,7 @@
 | 本命・条件しだい（逆転する境目も）・重ねすぎ | `tools/build_mains.py` | 同上 |
 | 聖遺物1個を足した値・替えたときの伸び | `src/calc.js` の `put`・`addV`・`valOf`、シアターの `swapOf`・`stepsOf`・`solve` | `check_swap.mjs`・`check_plan.mjs` |
 | 武器のダメージアップの量と、精錬1〜5の値 | `src/theater/wpn_up.json`（`tools/build_wpn_up.py`。[WPN_UP.md](WPN_UP.md)） | `build_wpn_up.py --check`・`check_card_mains.mjs` |
+| 武器の名前と、レベルごとの基礎攻撃力・サブOPの値（全259本） | `src/scanner/weapons.js`（`tools/build_scan_wpn.py`。[WEAPON_SCAN.md](WEAPON_SCAN.md)） | `build_scan_wpn.py --check`・`check_wpn_scan.mjs` |
 | 砂×杯を、持っている武器で比べる | `src/card_mains.js`（[CARD_MAINS.md](CARD_MAINS.md)） | `check_card_mains.mjs`（別の作り方の計算と同じ答え） |
 | 珍しさ（希少ランク） | カードの `rvDist`・`model`・`charStats`（シアターは組み立てのときに抜き出す） | `check_use.mjs` |
 

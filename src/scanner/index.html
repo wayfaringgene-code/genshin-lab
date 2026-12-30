@@ -150,7 +150,7 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
         <div class="reader" id="reader" hidden></div>
         <div class="drop" id="drop">
           <strong>録画ファイルをここにドロップ</strong>
-          <span>聖遺物を順番に送っていく様子を録画した MP4 / WebM</span>
+          <span>聖遺物や武器を順番に送っていく様子を録画した MP4 / WebM</span>
           <button class="btn onscreen" id="pick" type="button">ファイルを選ぶ</button>
           <input id="file" type="file" accept="video/*" hidden>
         </div>
@@ -186,6 +186,7 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
           <li><b>30fps 以上</b>。長押しの最高速送りでも読めます</li>
           <li>コマ落ちが多いと表示されたら、再生速度を<b>「確実（1コマずつ）」</b>にする</li>
           <li>ブラウザで再生できる形式。HEVC が再生できない場合は H.264 で録画</li>
+          <li><b>武器の画面も読めます</b>。武器の一覧を同じように右へ送ると、装備中の武器の名前・レベル・精錬を読みます。聖遺物と続けて1本に録画しても、別々でも大丈夫です</li>
           <li><b>先頭から右へ順に送る</b>と、所持品画面での並び順の番号が付き、読み飛ばしも検出できます</li>
           <li>読み取り中はこのタブを表示したままにする</li>
         </ul>
@@ -218,6 +219,7 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
 
 <script src="tess/tesseract.min.js"></script>
 <script src="data.js"></script>
+<script src="weapons.js"></script>
 <script src="core.js"></script>
 <script>
 (function () {
@@ -233,7 +235,7 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     workers: [], ready: false, jobs: [], waiters: [], active: 0,
     entries: new Map(), order: [], seq: 0, dup: 0, skipped: 0, unread: 0,
     running: false, ended: false, heldByQueue: false, heldByTab: false,
-    filter: 'all', url: null, spans: [], fix: {}, fixedCount: 0, scanTotal: 0, scanDone: 0, recovering: false, cols: [], missed: [], drops: 0, minDt: Infinity, lastT: -1, samples: true,
+    filter: 'all', url: null, kinds: [], bare: 0, spans: [], fix: {}, fixedCount: 0, scanTotal: 0, scanDone: 0, recovering: false, cols: [], missed: [], drops: 0, minDt: Infinity, lastT: -1, samples: true,
   };
 
   /* ---------- 読み取りエンジン ---------- */
@@ -265,6 +267,7 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     return new Promise(r => S.waiters.push(r));
   }
   function pushJob(job) {
+    if (job.meta.weapon && !job.meta.equipped) { S.bare++; return; }      // 装備していない武器は拾わない
     const w = S.waiters.shift();
     if (w) w(job); else S.jobs.push(job);
   }
@@ -274,8 +277,8 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
       const job = await nextJob();
       S.active++;
       try {
-        const r = await G.readArtifact(job.meta, ocr);
-        if (r.art) await ingest(r, job); else S.unread++;
+        const r = await (job.meta.weapon ? G.readWeapon : G.readArtifact)(job.meta, ocr);
+        if (r.art || r.wpn) await ingest(r, job); else S.unread++;
       } catch (e) { S.unread++; }
       S.active--;
       if (S.heldByQueue && S.jobs.length <= QUEUE_LOW) { S.heldByQueue = false; resume(); }
@@ -333,10 +336,24 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
       for (let y = ty * 5; y < ty * 5 + 5; y++) { let i = (y * P.w + tx * 5) * 4; for (let x = 0; x < 5; x++, i += 4) s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; }
       g[ty * 82 + tx] = s / 25;
     }
+    // 武器は、同じ武器が並ぶと上のほうが同じ絵になる。違いが出る「精錬の番号」と「◯◯装備済」の帯も見る
+    if (G.isWeapon(d, P.w)) {
+      const area = (x0, y0, w, h, s) => { const o = new Float32Array((w / s | 0) * (h / s | 0)); for (let y = 0, k = 0; y + s <= h; y += s) for (let x = 0; x + s <= w; x += s, k++) { let v = 0; for (let j = 0; j < s; j++) for (let i2 = 0; i2 < s; i2++) { const i = ((y0 + y + j) * P.w + x0 + x + i2) * 4; v += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; } o[k] = v / s / s; } return o; };
+      g.wpn = { band: G.hasBand(d, P.w, P.h) ? area(0, 768, 400, 45, 5) : null, refine: area(26, 296, 24, 20, 2) };
+    }
     return g;
   }
+  // 武器だけの違い。帯のない武器どうしは、帯の場所（うしろの景色）を比べない
+  function wpnDiff(a, b) {
+    if (!a !== !b || (a && !a.band !== !b.band)) return 99;
+    if (!a) return 0;
+    let r = 0; for (let i = 0; i < a.refine.length; i++) r += Math.abs(a.refine[i] - b.refine[i]);
+    let max = r / a.refine.length;
+    if (a.band) for (let bx = 0; bx < 10; bx++) { let s = 0; for (let y = 0; y < 9; y++) for (let x = bx * 8; x < bx * 8 + 8; x++) s += Math.abs(a.band[y * 80 + x] - b.band[y * 80 + x]); max = Math.max(max, s / 72); }
+    return max;
+  }
   function blockDiff(a, b) {
-    let max = 0;
+    let max = wpnDiff(a.wpn, b.wpn);
     for (let by = 0; by < 11; by++) for (let bx = 0; bx < 10; bx++) {
       let s = 0;
       for (let y = by * 8; y < by * 8 + 8; y++) {
@@ -396,14 +413,15 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     if (!meta) { S.skipped++; lastLock = null; return; }
     // ロックのアイコンは前の聖遺物の状態から徐々に切り替わる。高速送りでは途中の色しか映らないので、変化の向きで判定する
     const within = segLock1 - segLock0;      // この聖遺物が映っている間の変化
-    if (within < -6) meta.lock = true;
+    if (meta.weapon) meta.lock = false;                       // 武器のロックは使わない
+    else if (within < -6) meta.lock = true;
     else if (within > 6) meta.lock = false;
     else if (lastLock !== null && meta.lockVal < lastLock - 10) meta.lock = true;
     else if (lastLock !== null && meta.lockVal > lastLock + 10) meta.lock = false;
-    lastLock = meta.lockVal;
+    lastLock = meta.weapon ? null : meta.lockVal;
     // 並び順の番号は、カーソルの列の並びから後でまとめて決める（1 行は 10 列）
     const col = segCur.n >= 60 ? segCur.col : -1;
-    S.cols.push(col); S.spans.push([segStart, Math.max(segStart, S.lastT)]);
+    S.cols.push(col); S.kinds.push(meta.weapon ? 'w' : 'a'); S.spans.push([segStart, Math.max(segStart, S.lastT)]);
     // 直前に読んだものと見た目が同じなら、同じ枠をもう一度映しただけ（番号は進めない）
     if (lastSubTiny && prevTiny && blockDiff(prevTiny, lastSubTiny) <= DIFF_THRESHOLD) S.fix[S.cols.length - 2] = { same: true };
     lastSubTiny = prevTiny;
@@ -443,7 +461,7 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     const gap = i => (S.spans[i + 1][0] - S.spans[i][1]) / fd;                 // 境目で落ちたコマ数 + 1
     const todo = [];
     // 2 コマ以上続けて落ちた境目は、間に聖遺物が挟まっていた可能性があるので、すべて確かめる
-    for (let i = 0; i + 1 < n; i++) if (!S.fix[i] && gap(i) > 2.5) todo.push(i);
+    for (let i = 0; i + 1 < n; i++) if (!S.fix[i] && S.kinds[i] === S.kinds[i + 1] && gap(i) > 2.5) todo.push(i);
     if (!todo.length) return;
     S.recovering = true; S.scanTotal = todo.length; S.scanDone = 0; refresh();
     try {
@@ -485,19 +503,20 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     });
   }
   async function ingest(r, job) {
-    const key = G.artKey(r.art);
+    const key = r.wpn ? G.wpnKey(r.wpn) : G.artKey(r.art);
     const had = $('dedupe').checked ? S.entries.get(key) : null;
     if (had) {
       S.dup++;
-      if (job.len > had.len) { had.art.lock = r.art.lock; had.len = job.len; }
+      if (job.len > had.len) { if (r.art) had.art.lock = r.art.lock; had.len = job.len; }
       return;
     }
-    const e = { key: key + '#' + job.seq, no: 0, gap: job.gap || null, art: r.art, issues: r.issues, seq: job.seq, t: job.t, len: job.len, off: false, url: await toThumb(job.img) };
+    const e = { key: key + '#' + job.seq, no: 0, gap: job.gap || null, art: r.art, wpn: r.wpn, wi: r.wpn && { stars: r.stars, type: r.type }, issues: r.issues, seq: job.seq, t: job.t, len: job.len, off: false, url: await toThumb(job.img) };
     job.img = null;
     S.entries.set($('dedupe').checked ? key : e.key, e);
     S.order.push(e);
     if (S.samples) { S.samples = false; $('list').textContent = ''; }
     $('list').prepend(rowOf(e));
+    if (e.wpn) wpnClash();
   }
 
   const mainText = a => {
@@ -509,25 +528,57 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
   const valText = s => s.value + (G.PCT(s.key) ? '%' : '');
   function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
 
+  /* ---------- 武器 ---------- */
+  const TYPE_MARK = { 片手剣: '剣', 両手剣: '大', 長柄武器: '槍', 弓: '弓', 法器: '法' };
+  const CLASH = '同じキャラに武器が2本ある';
+  // 1 人に武器は 1 本だけ。2 本になったら、どちらかの名前の読み違いなので、両方を要確認にする
+  function wpnClash() {
+    const by = {}; for (const e of S.order) if (e.wpn && !e.off && e.wpn.location) (by[e.wpn.location] = by[e.wpn.location] || []).push(e);
+    for (const e of S.order) if (e.wpn) {
+      const two = (by[e.wpn.location] || []).length > 1 && !e.off, had = e.issues.includes(CLASH); if (two === had) continue;
+      e.issues = e.issues.filter(x => x !== CLASH).concat(two ? [CLASH] : []);
+      const old = e.li; if (old) { const li = rowOf(e); if (e.off) li.classList.add('off'); old.replaceWith(li); }
+    }
+  }
+  const charOf = k => k.startsWith('Traveler') ? '旅人' : G.CHAR_NAME[k] || k;
+  // カードへ渡す形：{ キャラ名: { name, lv, r, src } }。確かめられなかった武器は渡さず、キャラの名前だけを知らせる
+  function wpnOut() {
+    const by = {}, unsure = [], all = kept().filter(e => e.wpn);
+    for (const e of all) { const w = e.wpn, n = w.location ? charOf(w.location) : ''; if (e.issues.length) unsure.push(n); else by[n] = { name: w.name, lv: w.lv, r: w.r, src: 'video' }; }
+    return all.length ? { by, unsure: [...new Set(unsure)] } : null;
+  }
+
   function rowOf(e, sample) {
-    const a = e.art, li = el('li', 'row' + (e.issues.length ? ' flag' : ''));
-    li.dataset.flag = e.issues.length ? '1' : '';
-    const b = el('button'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
-    b.append(el('span', 'slot', SLOT_MARK[a.slotKey]));
-    const l1 = el('span', 'l1');
-    if (!sample) { e.noEl = el('span', 'no', e.no ? 'No.' + e.no : ''); l1.append(e.noEl); }
+    if (e.wpn) return rowFill(e, false, TYPE_MARK[e.wi.type] || '武', (l1, subs) => {
+      const w = e.wpn; l1.append(el('span', 'set', w.name), el('span', 'lv', 'Lv.' + (w.lv || '?')), el('span', 'rar', '★'.repeat(e.wi.stars)), el('span', 'main', '精錬' + (w.r || '?')));
+      if (w.location) l1.append(el('span', 'who', charOf(w.location)));
+      subs.append(el('span', '', e.wi.type));
+    });
+    return rowFill(e, sample, SLOT_MARK[e.art.slotKey], (l1, subs) => artFill(e, sample, l1, subs));
+  }
+  function artFill(e, sample, l1, subs) {
+    const a = e.art;
     l1.append(el('span', 'set', D.sets[a.setKey].n), el('span', 'lv', '+' + a.level), el('span', 'rar', '★'.repeat(a.rarity)),
       el('span', 'main', D.stat[a.mainStatKey] + ' ' + mainText(a)));
     if (a.location) l1.append(el('span', 'who', G.CHAR_NAME[a.location] || a.location));
     if (a.elixirCrafted) l1.append(el('span', 'elx', 'エリクシル'));
     if (a.lock) l1.append(el('span', 'lk', 'ロック'));
     if (sample) l1.append(el('span', 'ex', '表示例'));
-    const subs = el('span', 'subs');
     const add = (s, pend) => { const x = el('span', pend ? 'pend' : '', statText(s)); x.append(el('b', '', valText(s))); subs.append(x); };
     a.substats.forEach(s => add(s, false)); (a.unactivatedSubstats || []).forEach(s => add(s, true));
+  }
+  function rowFill(e, sample, mark, fill) {
+    const li = el('li', 'row' + (e.issues.length ? ' flag' : ''));
+    li.dataset.flag = e.issues.length ? '1' : '';
+    const b = el('button'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+    b.append(el('span', 'slot', mark));
+    const l1 = el('span', 'l1');
+    if (!sample && !e.wpn) { e.noEl = el('span', 'no', e.no ? 'No.' + e.no : ''); l1.append(e.noEl); }
+    const subs = el('span', 'subs');
+    fill(l1, subs);
     b.append(l1, subs);
     if (e.issues.length) b.append(el('span', 'why', e.issues.join(' / ')));
-    li.append(b);
+    li.append(b); e.li = li;
     if (!sample) b.addEventListener('click', () => {
       let d = li.querySelector('.detail');
       if (d) { d.remove(); b.setAttribute('aria-expanded', 'false'); return; }
@@ -536,7 +587,7 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
       const side = el('div');
       side.append(el('span', '', (e.no ? '所持品画面の ' + Math.ceil(e.no / 10) + ' 行目・' + ((e.no - 1) % 10 + 1) + ' 列目。' : '') + '動画の ' + clock(e.t) + ' 付近。画像と見比べて、違っていれば書き出しから外せます。'));
       const off = el('button', 'btn', e.off ? '書き出しに戻す' : '書き出しから外す'); off.type = 'button';
-      off.addEventListener('click', () => { e.off = !e.off; li.classList.toggle('off', e.off); off.textContent = e.off ? '書き出しに戻す' : '書き出しから外す'; refresh(); });
+      off.addEventListener('click', () => { e.off = !e.off; li.classList.toggle('off', e.off); off.textContent = e.off ? '書き出しに戻す' : '書き出しから外す'; if (e.wpn) wpnClash(); refresh(); });
       side.append(off); d.append(side); li.append(d); b.setAttribute('aria-expanded', 'true');
     });
     return li;
@@ -552,6 +603,17 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     SAMPLES.forEach(s => $('list').append(rowOf(s, true)));
   }
 
+  // 続けて映った聖遺物ごとに番号を付ける。武器は、装備中のものしか使わないので付けない
+  function numberArts() {
+    const no = [], known = [];
+    for (let a = 0, b; a < S.cols.length; a = b) {
+      b = a; while (b < S.cols.length && S.kinds[b] === S.kinds[a]) b++;
+      const fix = {}; for (let i = a; i < b - 1; i++) if (S.fix[i]) fix[i - a] = S.fix[i];
+      const nb = S.kinds[a] === 'a' ? G.numberSeq(S.cols.slice(a, b), fix) : { no: new Array(b - a).fill(0), known: false };
+      no.push(...nb.no); for (let i = a; i < b; i++) known.push(nb.known);
+    }
+    return { no, known };
+  }
   const clock = t => { t = Math.max(0, t || 0); return Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); };
   const kept = () => S.order.filter(e => !e.off).sort((a, b) => (a.no && b.no ? a.no - b.no : 0) || a.seq - b.seq);
 
@@ -564,9 +626,9 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     $('clock').textContent = dur ? clock(video.currentTime) + ' / ' + clock(dur) : '';
     // 番号の振り直し（直近のぶんと、完了時の全件）
     if (S.cols.length) {
-      const nb = G.numberSeq(S.cols, S.fix);
+      const nb = numberArts();
       const from = done && !S.numbered ? 0 : Math.max(0, S.order.length - 40);
-      for (let i = from; i < S.order.length; i++) { const e = S.order[i], v = !nb.known ? 0 : e.gap ? nb.no[e.gap.i] + 1 + e.gap.j : nb.no[e.seq - 1]; if (v !== e.no) { e.no = v; if (e.noEl) e.noEl.textContent = v ? 'No.' + v : ''; } }
+      for (let i = from; i < S.order.length; i++) { const e = S.order[i], v = e.wpn || !nb.known[e.gap ? e.gap.i : e.seq - 1] ? 0 : e.gap ? nb.no[e.gap.i] + 1 + e.gap.j : nb.no[e.seq - 1]; if (v !== e.no) { e.no = v; if (e.noEl) e.noEl.textContent = v ? 'No.' + v : ''; } }
       S.numbered = done;
     }
     const flags = S.order.filter(e => e.issues.length && !e.off).length;
@@ -575,7 +637,7 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     if (S.failed) st = S.failed;
     else if (!S.ready) st = '読み取りエンジンを準備しています…';
     else if (!S.url) st = '準備完了。録画ファイルを選んでください。';
-    else if (done) st = '完了。' + S.order.length + ' 個を読み取りました。';
+    else if (done) { const w = S.order.filter(e => e.wpn).length, a = S.order.length - w; st = '完了。' + [a || !w ? '聖遺物 ' + a + ' 個' : '', w ? '武器 ' + w + ' 本' : ''].filter(Boolean).join('と') + 'を読み取りました。'; }
     else if (S.recovering) st = 'コマが落ちた箇所を 1 コマずつ確かめています…（' + S.scanDone + ' / ' + S.scanTotal + '）';
     else if (S.ended) st = '動画の再生は終わりました。残りを解析しています…';
     else if (S.heldByTab) st = 'タブが隠れているので一時停止しています。';
@@ -591,7 +653,8 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     if (n) $('exmsg').textContent = n + ' 個を書き出します' + (flags ? '（うち要確認 ' + flags + ' 個）。' : '。');
     const extra = [];
     if (S.drops > 20) extra.push('再生中にコマ落ちを ' + S.drops + ' 回検出しました。落ちた箇所は再生後に確かめ直します。回数が多いと時間がかかるので、その場合は「確実（1コマずつ）」が向いています。');
-    if (S.skipped + S.unread > 0 && (S.running || S.ended)) extra.push('聖遺物の詳細として読めなかった場面: ' + (S.skipped + S.unread) + ' 件。');
+    if (S.skipped + S.unread > 0 && (S.running || S.ended)) extra.push('聖遺物や武器の詳細として読めなかった場面: ' + (S.skipped + S.unread) + ' 件。');
+    if (S.bare && S.ended) extra.push('装備していない武器 ' + S.bare + ' 本は、入れていません。');
     if (S.fixedCount && !S.recovering) extra.push('再生中に映らなかった ' + S.fixedCount + ' 個を、1 コマずつ表示し直して読みました。');
     if (S.filter === 'char') renderChars();
     if (!S.warn) $('msg').textContent = extra.join(' ');
@@ -612,7 +675,7 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
     S.running = false; S.ended = false; video.pause();
     if (S.url) URL.revokeObjectURL(S.url);
     S.order.forEach(e => e.url && URL.revokeObjectURL(e.url));
-    S.jobs.length = 0; S.entries.clear(); S.order = []; S.seq = 0; S.dup = 0; S.skipped = 0; S.unread = 0; S.cols = []; S.spans = []; S.fix = {}; S.fixedCount = 0; S.recovering = false; S.stepping = false; S.probing = false; S.numbered = false; S.missed = []; S.drops = 0; S.minDt = Infinity; S.lastT = -1;
+    S.jobs.length = 0; S.entries.clear(); S.order = []; S.seq = 0; S.dup = 0; S.skipped = 0; S.unread = 0; S.cols = []; S.kinds = []; S.bare = 0; S.spans = []; S.fix = {}; S.fixedCount = 0; S.recovering = false; S.stepping = false; S.probing = false; S.numbered = false; S.missed = []; S.drops = 0; S.minDt = Infinity; S.lastT = -1;
     S.url = null; S.heldByQueue = false; S.heldByTab = false; prevPanel = null; segLen = 0; prevTiny = null; lastLock = null; held = null; lastSubTiny = null;
     video.removeAttribute('src'); video.load();
     $('drop').hidden = false; $('reader').hidden = true; $('json').hidden = true;
@@ -703,12 +766,13 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
   let charSig = '';
   function renderChars() {
     const by = new Map();
-    for (const e of kept()) { const k = e.art.location; if (!k) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(e.art); }
-    const sig = [...by].map(([k, v]) => k + v.map(a => a.slotKey + a.level + a.setKey).join()).join('|');
+    for (const e of kept().filter(e => e.art)) { const k = e.art.location; if (!k) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(e.art); }
+    const arm = {}; for (const e of kept()) if (e.wpn && e.wpn.location) { arm[e.wpn.location] = e; if (!by.has(e.wpn.location)) by.set(e.wpn.location, []); }
+    const sig = Object.entries(arm).map(([k, e]) => k + G.wpnKey(e.wpn) + e.issues.length).join() + [...by].map(([k, v]) => k + v.map(a => a.slotKey + a.level + a.setKey).join()).join('|');
     if (sig === charSig && $('chars').childElementCount) return;
     charSig = sig;
     const box = $('chars'); box.textContent = '';
-    if (!by.size) { box.append(el('li', 'empty', S.samples ? '動画を読み取ると、装備中のキャラごとにセットと強化状況が並びます。' : 'まだ装備中の聖遺物が見つかっていません。')); return; }
+    if (!by.size) { box.append(el('li', 'empty', S.samples ? '動画を読み取ると、装備中のキャラごとにセットと強化状況が並びます。' : 'まだ装備中の聖遺物や武器が見つかっていません。')); return; }
     for (const [k, list] of by) {
       const li = el('li'), cnt = {};
       list.forEach(a => { cnt[a.setKey] = (cnt[a.setKey] || 0) + 1; });
@@ -719,14 +783,15 @@ textarea.json { width: 100%; height: 120px; font-family: var(--mono); font-size:
         c.append(el('b', '', a ? '+' + a.level : '—')); pc.append(c);
       }
       li.append(pc, el('span', 'st', Object.entries(cnt).sort((x, y) => y[1] - x[1]).map(([sk, n]) => D.sets[sk].n + '×' + n).join(' ／ ')));
+      if (arm[k]) { const w = arm[k].wpn; li.append(el('span', 'st', w.name + '　Lv.' + (w.lv || '?') + '・精錬' + (w.r || '?') + (arm[k].issues.length ? '（要確認）' : ''))); }
       box.append(li);
     }
   }
 
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const exportJSON = fmt => {
-    const arts = kept().map(e => e.art);
-    return (fmt || $('fmt').value) === 'lab' ? JSON.stringify(G.toLab(arts, today())) : JSON.stringify(G.toGOOD(arts), null, 2);
+    const arts = kept().filter(e => e.art).map(e => e.art), weapons = wpnOut();
+    return (fmt || $('fmt').value) === 'lab' ? JSON.stringify(Object.assign(G.toLab(arts, today()), weapons && { weapons })) : JSON.stringify(G.toGOOD(arts), null, 2);
   };
   $('copy').addEventListener('click', async () => {
     const text = exportJSON();

@@ -1,5 +1,5 @@
 # 聖遺物ビデオスキャナーを、命ノ星座カードの「動画から取り込む」ページ用に組み立てる。
-# 使い方: python3 build_scan.py <スキャナーのフォルダ（index.html core.js data.js tess/）> <出力のフォルダ（カードアプリの scan/）>
+# 使い方: python3 build_scan.py <スキャナーのフォルダ（index.html core.js data.js weapons.js tess/）> <出力のフォルダ（カードアプリの scan/）>
 # 変更点：
 #   - core.js の toLab：レベル（+20未満なら lv）、未発動のサブOP（off:true で4つ目に置く）を残す。★4は外して数える（notes）
 #   - index.html：?embed=1 で枠の中に置かれたときだけ、カードアプリの見た目に合わせ、
@@ -92,7 +92,7 @@ patch('index.html', [
 # 親のページとのやりとり
 ("  window.__gscan = { S, exportJSON, load };",
  """  if (EMBED) {
-    $('exmsg').textContent = '読み終わったら「キャラ一覧に入れる」で、装備中のキャラ（★5の聖遺物）をキャラ一覧に、すべての★5の聖遺物を「手持ち」に入れます。';
+    $('exmsg').textContent = '読み終わったら「キャラ一覧に入れる」で、装備中のキャラ（★5の聖遺物）をキャラ一覧に、すべての★5の聖遺物を「手持ち」に入れます。武器は、装備しているキャラの武器として入れます。';
     $('toCards').addEventListener('click', () => { parent.postMessage({ type: 'gscan:lab', json: exportJSON('lab'), good: exportJSON('good') }, '*'); $('exmsg').textContent = '送りました…'; });
     window.addEventListener('message', e => { if (e.source !== parent) return; const d = e.data || {}; if (d.type === 'gscan:done') $('exmsg').textContent = d.msg || '入れました。'; });
     const wrap = document.querySelector('.wrap');
@@ -102,7 +102,7 @@ patch('index.html', [
   window.__gscan = { S, exportJSON, load };"""),
 ])
 
-shutil.copy(os.path.join(src, 'data.js'), os.path.join(dst, 'data.js'))
+for f in ('data.js', 'weapons.js'): shutil.copy(os.path.join(src, f), os.path.join(dst, f))
 for f in os.listdir(os.path.join(src, 'tess')):
     shutil.copy(os.path.join(src, 'tess', f), os.path.join(dst, 'tess', f))
 print('wrote', dst)

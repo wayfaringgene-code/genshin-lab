@@ -99,6 +99,7 @@
   function analyzePanel(d, W, H) {
     W = W || PANEL.w; H = H || PANEL.h;
     if (H <= BODY_H) return analyzeBody(d, W, H);
+    if (isWeapon(d, W)) return analyzeWeapon(d, W, H);
     // エリクシル産は、星の下に紫の帯「祈聖のエリクシルで生成」が入り、以降の表示が下にずれる。帯を抜いて通常の配置に戻す
     const band = [];
     for (let y = 225; y < 300; y++) {
@@ -118,15 +119,43 @@
     if (!meta) return null;
     meta.elixir = elixir;
     // 装備中は、パネル下端に淡い黄色の帯「（キャラ名）装備済」が出る
+    meta.equipped = hasBand(d, W, H);
+    if (meta.equipped) { const im = extract(d, W, 62, 774, 400, 812, 'dark'); if (im) meta.lines.push({ kind: 'equip', im }); }
+    return meta;
+  }
+  function hasBand(d, W, H) {
     let yellow = 0;
     for (let y = 765; y < 818 && y < H; y++) {
       let c = 0;
       for (let x = 60; x < 400; x += 2) { const i = (y * W + x) * 4; if (d[i] > 235 && d[i + 1] > 220 && d[i + 2] < 215 && d[i + 2] > 150) c++; }
       if (c > 170 * 0.5) yellow++;
     }
-    meta.equipped = yellow >= 30;
-    if (meta.equipped) { const im = extract(d, W, 62, 774, 400, 812, 'dark'); if (im) meta.lines.push({ kind: 'equip', im }); }
-    return meta;
+    return yellow >= 30;
+  }
+
+  /* 武器のパネル（docs/WEAPON_SCAN.md）。レベルの下に、金色の「精錬ランク◯」がある。★1・★2の武器は精錬がないので拾わない */
+  function isWeapon(d, W) {
+    let gold = 0, beige = 0, n = 0;
+    for (let y = 293; y < 321; y++) for (let x = 58; x < 176; x++) { const i = (y * W + x) * 4; if (d[i] > 180 && d[i] < 235 && d[i] - d[i + 2] > 50 && d[i] > d[i + 1] + 8) gold++; }
+    for (let y = 293; y < 321; y += 3) for (let x = 200; x < 400; x += 4) { const i = (y * W + x) * 4; n++; if (d[i] > 205 && d[i + 1] > 195 && d[i + 2] > 175) beige++; }
+    return gold >= 300 && beige / n > 0.8;
+  }
+  function countStars(d, W) {
+    let stars = 0, run = 0;
+    for (let x = 16; x < 200; x++) {
+      let c = 0;
+      for (let y = 198; y < 228; y++) { const i = (y * W + x) * 4; if (d[i] > 215 && d[i + 1] > 160 && d[i + 2] < 120) c++; }
+      if (c >= 3) run++; else { if (run >= 8) stars++; run = 0; }
+    }
+    return run >= 8 ? stars + 1 : stars;
+  }
+  function analyzeWeapon(d, W, H) {
+    const lines = [], add = (kind, x0, y0, x1, y1, mode) => { const im = extract(d, W, x0, y0, x1, y1, mode); if (im) lines.push({ kind, im }); };
+    add('title', 12, 6, 398, 46, 'white'); add('type', 18, 56, 240, 80, 'white');
+    add('subName', 18, 80, 240, 104, 'white'); add('subValue', 18, 103, 200, 129, 'white'); add('atk', 18, 152, 250, 196, 'white');
+    add('level', 28, 261, 136, 281, 'white'); add('refine', 58, 293, 180, 321, 'dark'); add('refineBox', 26, 296, 50, 317, 'white');
+    const equipped = hasBand(d, W, H); if (equipped) add('equip', 62, 774, 400, 812, 'dark');
+    return { weapon: true, stars: countStars(d, W), equipped, lines };
   }
 
   function analyzeBody(d, W, H) {
@@ -139,13 +168,7 @@
     if (beige / n < 0.5) return null;
 
     // レア度: 星の数
-    let stars = 0, run = 0;
-    for (let x = 16; x < 200; x++) {
-      let c = 0;
-      for (let y = 198; y < 228; y++) { const i = (y * W + x) * 4; if (d[i] > 215 && d[i + 1] > 160 && d[i + 2] < 120) c++; }
-      if (c >= 3) run++; else { if (run >= 8) stars++; run = 0; }
-    }
-    if (run >= 8) stars++;
+    const stars = countStars(d, W);
 
     // ロック状態: アイコンの地色が暗い
     let lr = 0, ln = 0;
@@ -246,7 +269,7 @@
   const SUB_LABELS = [['hp', 'HP'], ['atk', '攻撃力'], ['def', '防御力'], ['eleMas', '元素熟知'], ['enerRech_', '元素チャージ効率'], ['critRate_', '会心率'], ['critDMG_', '会心ダメージ']];
   const SET_LIST = Object.entries(D.sets).map(([k, v]) => [k, v.n]);
   // 旅人は元素違いをまとめて 1 人として扱う（GOOD 形式でのキーは Traveler）
-  const CHAR_LIST = Object.entries(D.chars || {}).filter(([k]) => !k.startsWith('Traveler')).concat([['Traveler', '旅人']]);
+  const CHAR_LIST = Object.entries({ ...((g.GSCAN_WPN || {}).chars), ...D.chars }).filter(([k]) => !k.startsWith('Traveler')).concat([['Traveler', '旅人']]);
   const CHAR_NAME = Object.fromEntries(CHAR_LIST);
 
   // サブステータス値が取り得る値か。戻り値は最小の強化回数（不正なら 0）
@@ -403,12 +426,7 @@
 
     // 装備キャラ
     let location = '';
-    if (meta.equipped) {
-      const t = clean((by.equip || '').replace(/装.{0,2}済.*$/, '').replace(/[装備済]+$/, ''));
-      const m = best(t, CHAR_LIST);
-      if (t && m.d <= 0.5) location = m.key; else issues.push('装備キャラの名前を読めず: ' + (by.equip || ''));
-      if (location && m.d > 0.34 && m.margin < 0.15) issues.push('装備キャラの名前が不確か');
-    }
+    if (meta.equipped) location = readLocation(by.equip, issues);
 
     const art = {
       setKey, slotKey, level, rarity, mainStatKey, location, lock: !!meta.lock,
@@ -419,6 +437,75 @@
     if (meta.elixir) art.elixirCrafted = true;
     return { art, issues, want, retry };
   }
+
+  // 帯「◯◯装備済」から、装備しているキャラ
+  function readLocation(text, issues) {
+    const t = clean((text || '').replace(/装備.*$|装.{0,2}済.*$/, '').replace(/[装備済]+$/, '')), m = best(t, CHAR_LIST);
+    if (!t || m.d > 0.5) { issues.push('装備キャラの名前を読めず: ' + (text || '')); return ''; }
+    if (m.d > 0.34 && m.margin < 0.15) issues.push('装備キャラの名前が不確か');
+    return m.key;
+  }
+
+  /* ---------- 武器 ---------- */
+  const WP = g.GSCAN_WPN || { curves: [], list: [] };
+  const WPN = WP.list.map(([name, type, stars, sub, a0, ac, s0, sc, up]) => ({ name, type, stars, sub, a0, ac, s0, sc, up }));
+  const CAPS = [20, 40, 50, 60, 70, 80, 90];
+  // Lv と上限から、画面に出る基礎攻撃力とサブOPの値
+  const wpnAtk = (w, lv, cap) => { const p = w.up[CAPS.indexOf(cap)]; return p === undefined ? null : Math.round(w.a0 * WP.curves[w.ac][lv - 1] + p); };
+  const wpnSub = (w, lv) => !w.sub ? '' : PCT(w.sub) ? (Math.round(w.s0 * WP.curves[w.sc][lv - 1] * 1000) / 10).toFixed(1) : String(Math.round(w.s0 * WP.curves[w.sc][lv - 1]));
+  const capsOf = lv => CAPS.filter((c, i) => lv <= c && lv >= (i ? CAPS[i - 1] : 1));
+
+  /**
+   * 武器 1 本を組み立てる。texts[i] は、その行を読んだ文字列の配列。
+   * 名前は、種類・★・基礎攻撃力・サブOPの値と合うものだけから選ぶ。
+   * 戻り値: { wpn: { name, lv, r, location }, issues, retry }。retry は、条件を変えて読み直す行の種類
+   */
+  function parseWeapon(meta, texts) {
+    const by = {}, issues = [], retry = [];
+    // 数字の行は、離れて付いたごみ（「44 7」）を落とした読みも候補にする。あとで表の値と照らすので、違う読みが混ざっても選ばれない
+    meta.lines.forEach((l, i) => { by[l.kind] = (texts[i] || []).flatMap(t => l.kind === 'atk' || l.kind === 'subValue' ? [norm(t), norm(t.trim().split(/\s+/)[0])] : [norm(t)]); });
+    const nums = k => (by[k] || []).map(t => parseNumber(t, true)).filter(Boolean).map(x => x.raw);
+    // 「/」は「7」と読まれやすい
+    const levels = (by.level || []).map(t => t.replace(/[oOＯ]/g, '0').replace(/[lI|](?=[\d\/v.])/g, '1').match(/(\d{1,2})[\/7](\d{2})(?!\d)/)).filter(Boolean).map(m => [+m[1], +m[2]]).filter(([l, c]) => l > 0 && capsOf(l).includes(c));
+    const atks = nums('atk'), subs = nums('subValue'), type = best(clean((by.type || [''])[0]), [...new Set(WPN.map(w => w.type))].map(x => [x, x]));
+    const all = levels.length ? levels : CAPS.flatMap((c, i) => Array.from({ length: c - (i ? CAPS[i - 1] : 1) + 1 }, (_, k) => [(i ? CAPS[i - 1] : 1) + k, c]));
+    const cand = [];
+    for (const w of WPN) {
+      const d = Math.min(...(by.title || ['']).map(t => dist(clean(t), clean(w.name))));
+      if (d > 0.6) continue;
+      const hit = f => all.find(([l, c]) => atks.includes(String(wpnAtk(w, l, c))) && (!w.sub || f(wpnSub(w, l))));
+      const exact = hit(v => subs.includes(v)), lv = exact || (levels.length && type.key === w.type && type.d <= 0.34 ? hit(v => PCT(w.sub) && subs.some(x => Math.abs(x - v) < 0.31)) : undefined);
+      cand.push({ w, d, lv, exact: !!exact, ok: !!lv && (type.d > 0.34 || type.key === w.type) && (!meta.stars || meta.stars === w.stars) });
+    }
+    cand.sort((a, b) => a.d - b.d);
+    // サブOPの値だけ少しずれて読めたもの（画質が悪いと 27.1 が 27.2 になる）は、ぴったりのものがないときだけ使う
+    const oks = cand.filter(c => c.ok), full = oks.filter(c => c.exact), fit = full.length ? full : oks, top = fit[0], next = top && fit.find(c => c.w.name !== top.w.name);
+    const sure = top && top.d <= 0.5 && (top.d === 0 || !next || next.d - top.d >= 0.15);
+    if (!sure) {
+      retry.push('title', 'atk', 'subValue', 'level');
+      issues.push(cand[0] ? '武器の名前と数値が合わない' : '武器の名前を読めず: ' + ((by.title || [])[0] || ''));
+    }
+    const c = top || cand[0]; if (!c) return { wpn: null, issues, retry };
+    const lv = c.lv ? c.lv[0] : levels.length ? levels[0][0] : 0;
+    // 精錬は、金色の「精錬ランク◯」と、左の番号の札の両方で決める
+    const rs = [...(by.refine || []).map(t => (t.match(/([1-5lI|])$/) || [])[1]), ...(by.refineBox || []).map(t => (t.match(/^([1-5lI|])$/) || [])[1])].filter(Boolean).map(x => /\d/.test(x) ? +x : 1);
+    const r = rs[0] || 0;
+    if (!r || rs.length < 2 || new Set(rs).size > 1) { retry.push('refine', 'refineBox'); if (!r || new Set(rs).size > 1) issues.push('精錬ランクが不確か'); }
+    // 帯は、名前がはっきり読めるまで読み直す
+    const L = (by.equip || []).map(t => { const q = []; return { k: readLocation(t, q), q }; }), good = L.find(x => !x.q.length) || L[0] || { k: '', q: ['装備キャラの名前を読めず'] }, location = good.k;
+    if (good.q.length) retry.push('equip');
+    issues.push(...good.q);
+    return { wpn: { name: c.w.name, lv, r, location }, stars: c.w.stars, type: c.w.type, sub: c.w.sub, issues, retry };
+  }
+  async function readWeapon(meta, ocr) {
+    const texts = meta.lines.map(() => []), big = k => k === 'atk' || k === 'refineBox';
+    const read = async (kinds, how) => { for (let i = 0; i < meta.lines.length; i++) { const k = meta.lines[i].kind; if (!kinds || kinds.includes(k)) texts[i].push(await ocr(meta.lines[i].im, ...how(k))); } };
+    await read(null, k => big(k) ? [30, 4] : [44, 0]);
+    let p = parseWeapon(meta, texts);
+    for (const how of [k => big(k) ? [48, 0] : [36, 3], k => [60, 4]]) { if (!p.retry.length) break; await read(p.retry, how); p = parseWeapon(meta, texts); }
+    return p;
+  }
+  const wpnKey = w => 'w|' + [w.name, w.lv, w.r, w.location].join('|');
 
   /**
    * 1 個ぶんの読み取り手順。ocr(行画像, 目標の高さ) は文字列を返す非同期関数。
@@ -531,5 +618,5 @@
     return { format: 'GOOD', version: 3, source: 'Seiibutsu Video Scanner', artifacts: arts };
   }
 
-  g.GSCAN = { PANEL, numberCells, numberSeq, CHAR_NAME, toLab, SLOTS, SUB_KEYS, analyzePanel, parseArtifact, readArtifact, toPGM, artKey, toGOOD, norm, PCT };
+  g.GSCAN = { isWeapon, hasBand, readWeapon, parseWeapon, wpnKey, wpnAtk, wpnSub, WPN, PANEL, numberCells, numberSeq, CHAR_NAME, toLab, SLOTS, SUB_KEYS, analyzePanel, parseArtifact, readArtifact, toPGM, artKey, toGOOD, norm, PCT };
 })(typeof self !== 'undefined' ? self : globalThis);
