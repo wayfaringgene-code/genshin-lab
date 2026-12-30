@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright'), page=pathToFileURL(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))),'_site/theater/index.html')).href+'#demo';
 const b=await chromium.launch(),p=await b.newPage();await p.goto(page);await p.waitForSelector('.st');
-console.log(await p.evaluate(()=>{let R=[],nn=0,near=0,drop=0,tot=0,t0=performance.now();const by={};
+console.log(await p.evaluate(()=>{/* 式のある使い方（いちばん前の型）を選んでおく */ for(const [n,L] of Object.entries(TYPES)){ const u=(RANK.useList(n)||[]).find(u=>u.ty.includes(L[0].name)); if(u) RANK.usePut(n,u.t,DEMO_USE); } USE={}; let R=[],nn=0,near=0,drop=0,tot=0,t0=performance.now();const by={};
  for(let k=0;k<400&&performance.now()-t0<25000;k++){ /* 本物らしい装備：見本の聖遺物を部位ごとに混ぜる */
   for(const [n,L] of Object.entries(TYPES)){const t=L[0];if(t.sup||!LOOK.wpn.by[n])continue;const eq={};SLOTS.forEach((s,i)=>{const P=INV.arts.filter(a=>a.slot===s&&lvOf(a)>=16&&(i<2||t.ok[i-2].includes(a.p.main)));eq[s]=P[Math.floor(Math.random()*P.length)]});if(SLOTS.some(s=>!eq[s]))continue;
    prep(t,ELEMENTS[n]);const sum=SLOTS.reduce((o,s)=>addV(o,put({...K0},eq[s],ELEMENTS[n])),{...K0}),f=spreadOf(t,eq,sum);if(!f)continue;const bo={four:t.set.length===1?t.set[0]:'',two:t.set,on:true},W=wpnOf(n,eq,sum,bo,null);if(!W.fit)continue;nn++;near+=W.near;tot+=W.L.length;drop+=W.L.filter(x=>!x.ok).length;

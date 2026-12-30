@@ -377,7 +377,7 @@ function cardAppInit(){
     <div class="panel" style="margin-top:14px"><h2>保存した立ち絵</h2><p class="note" style="margin-bottom:8px">この端末（このブラウザ）にだけ保存されています。ほかの人には見えません。大きい画像は、長い辺1600pxに縮めて保存します（カードの見た目は変わりません）。</p><div id="cPortraits"></div></div>
     <div class="panel" style="margin-top:14px"><h2>カードの登場の演出</h2><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="cRevealOn">UIDで取り込んだあと、カードが机に落ちてくる演出を出す</label><p class="note" style="margin-top:6px">演出の途中で画面を押す（Enter・スペースでも）と次のカードへ進み、右上の「スキップ」で最後まで飛べます。</p></div>
     <div class="panel" style="margin-top:14px" id="cMoveHost"><h2>データの引っ越し</h2></div>
-    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.11。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
+    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.12。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
   const mh=$('cMoveHost'); [...(det||mv).childNodes].forEach(n=>mh.appendChild(n)); mv.remove();
   { const cb=$('cRevealOn'); cb.checked=!store.get('revealOff',0); cb.addEventListener('change',()=>store.set('revealOff',cb.checked?0:1)); }
   // ドラッグで取り込み（どのページでも）
@@ -626,7 +626,7 @@ function uidDraw(){ if(!UV) return; const c=uidFind(UV.id); if(!c) return uidClo
   q('[data-ush]').addEventListener('click',()=>cardShareWith(c,()=>uidBlob(c,'png'),msg));
   q('[data-upng]').addEventListener('click',()=>uidSaveOne(c,'png',msg)); q('[data-uwebp]').addEventListener('click',()=>uidSaveOne(c,'webp',msg));
   UV.ov.querySelectorAll('[data-ue]').forEach(el=>el.addEventListener('change',()=>{ const s2=el.dataset.ue; c.eff=el.checked?SUBS.filter(x=>x===s2||c.eff.includes(x)):c.eff.filter(x=>x!==s2); delete c.effGuess; effPut(c); saveChars(); changed(); store.set('uidShow',UID_SHOW); uidDraw(); }));
-  UV.ov.querySelectorAll('[data-use]').forEach(b=>b.addEventListener('click',()=>{ usePut(c.name,b.dataset.use); renderChars(); changed(); uidDraw(); }));
+  UV.ov.querySelectorAll('[data-use],[data-sw]').forEach(b=>b.addEventListener('click',()=>{ usePress(c.name,b); renderChars(); changed(); uidDraw(); }));
   { const ok=q('[data-ueok]'); if(ok) ok.addEventListener('click',()=>{ delete c.effGuess; effPut(c); store.set('uidShow',UID_SHOW); uidDraw(); }); }
   q('[data-uart]').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const rd=new FileReader(); rd.onload=async()=>{ const src=await portraitShrink(rd.result); CARD_IMG[id]=src; delete CARD_FIT[id]; delete CARD_POS[id]; delete CARD_ZOOM[id]; portraitSave(id); changed(); uidDraw(); }; rd.readAsDataURL(f); });
   { const z=q('[data-uzoom]'); if(z) z.addEventListener('change',()=>{ const src=CARD_IMG[id]; if(!src) return; CARD_ZOOM[id]=+z.value; portraitSave(id); fitCardArt(src,CARD_ZOOM[id]).then(u=>{ if(CARD_IMG[id]===src){ CARD_FIT[id]=u||''; changed(); uidDraw(); } }); }); }
@@ -1218,7 +1218,7 @@ function planOf(c){ const b=BUILDS[c.name]||null; let sets=b&&b.sets&&b.sets.len
   if(!sets){ const ps=String(c.set||'').split('＋').map(x=>x.trim()).filter(Boolean);
     sets=ps.length===1&&/4$/.test(ps[0])?[[ps[0].slice(0,-1)]]:ps.length===1?[[ps[0].replace(/2$/,''),'どれでも']]:ps.length===2?[ps.map(x=>x.replace(/2$/,''))]:[]; }
   const okSet=new Set(sets.flat()), any=!sets.length||okSet.has('どれでも'), main={};
-  for(const s of SLOTS) main[s]=(b&&b.main&&b.main[s]&&b.main[s].length)?b.main[s]:charMainKeys(c,s);
+  const um=useMains(c); for(const s of SLOTS) main[s]=um&&um[s]&&um[s].length?um[s]:charMainKeys(c,s); // メインOPは、いまの使い方の表（src/eff_draft.csv）
   return {sets,okSet,any,main,p41:!!(b&&b.p41),table:!!b,ok:!!(b&&b.ok)}; }
 const planSetTxt=pl=>pl.any&&!pl.sets.length?'どれでも':pl.sets.map(o=>o.join('＋')).join('／');
 /* ---- 手持ちの保存（lab:inv。GitHub Pages ではラボと同じ場所） ---- */
@@ -1525,13 +1525,12 @@ _rows = [(i + 2, r) for i, r in enumerate(_csv.DictReader(_io.StringIO(open(_cb.
 _ch, _st = _cb.load_data(); _errs = _cb.check(_rows, _ch, _st, False)
 assert not _errs, 'src/builds.csv に書き間違いがあります（python3 tools/check_builds.py）：\n' + '\n'.join(_errs)
 _CODE = {'会心率': 'CR', '会心ダメージ': 'CD', '攻撃力%': 'ATK%', 'HP%': 'HP%', '防御力%': 'DEF%', '元素熟知': 'EM', '元素チャージ効率': 'ER',
-         '攻撃力': 'ATK', 'HP': 'HP', '防御力': 'DEF', '治癒効果': 'HEAL', '物理ダメージ': 'PHYS'}
-for _e in _cb.ELEMS: _CODE[_e + '元素ダメージ'] = 'DMG_' + _e
+         '攻撃力': 'ATK', 'HP': 'HP', '防御力': 'DEF'}
 _lst = lambda v: [_CODE[x] for x in v.split('・') if x]
 _builds = {}
 for _, _r in _rows:
     _builds[_r['キャラ'].strip()] = {'eff': _lst(_r['有効OP']), 'sets': [o.split('＋') for o in _r['使えるセット'].split('／') if o],
-        'main': {k: _lst(_r[j]) for k, j in (('sands', '砂'), ('goblet', '杯'), ('circlet', '冠'))}, 'p41': _r['4+1'].strip() == '○', 'ok': _r['確認済み'].strip() == '○'}
+        'p41': _r['4+1'].strip() == '○', 'ok': _r['確認済み'].strip() == '○'}
 _ip = os.path.join(_root, 'src', 'icons', 'icons.json'); _icons = open(_ip, encoding='utf-8').read() if os.path.exists(_ip) else '{}'; _json.loads(_icons)
 assert s.count('/*__ICONS__*/{}') == 1
 s = s.replace('/*__ICONS__*/{}', _icons.strip())

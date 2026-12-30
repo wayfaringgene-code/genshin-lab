@@ -3,6 +3,7 @@
 #   使い方：python3 tools/build_types.py          … 計算して src/types.csv を書き直す（「使う」の列は残す）
 #           python3 tools/build_types.py --check  … 書き直さず、表が定義と合っているかだけ見る（違えば終了コード1）
 # 計算の決まり：お手本は KQM標準（版3.0.0）。サブOPは全部で40回＝10種類に2回ずつ＋自由な20回、伸びは平均。1種類に足せるのは「メインOPが違う部位の数×2回」まで。
+#   「お手本のメインOP」は計算でいちばん良かったもの（差が2%以内のものも）。すすめるメインOPの表は src/eff_draft.csv の1つだけ
 #   必要チャージ（src/er_kqm.csv）を先に満たし、残りを f がいちばん大きくなるように配る。味方のバフは入れない
 import csv, io, itertools, math, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -15,7 +16,7 @@ CSV, BUILDS = ROOT / 'src' / 'types.csv', ROOT / 'src' / 'builds.csv'
 ROLL = dict(cr=.0331, cd=.0662, atkp=.0496, hpp=.0496, defp=.0620, em=19.82, er=.0551, fatk=16.54, fdef=19.68, fhp=253.94)
 MAIN = dict(cr=.311, cd=.622, atkp=.466, hpp=.466, defp=.583, em=186.5, er=.518, ele=.466, phys=.583, heal=.359)
 NAME = dict(cr='会心率', cd='会心ダメージ', atkp='攻撃力%', hpp='HP%', defp='防御力%', em='元素熟知', er='元素チャージ効率', phys='物理ダメージ', heal='治癒効果')
-COLS = ['キャラ', '型', '使う', '役割', '判定', '使えるセット', '武器', '砂', '杯', '冠', '必要チャージ', 'お手本', '同じ基準でよい型', '頭打ち', '注意', '出典']
+COLS = ['キャラ', '型', '使う', '役割', '判定', '使えるセット', '武器', '必要チャージ', 'お手本のメインOP', 'お手本', '同じ基準でよい型', '頭打ち', '注意', '出典']
 NEED = {r['キャラ']: r['必要チャージ'] for r in csv.DictReader((ROOT / 'src' / 'er_kqm.csv').open(encoding='utf-8'))}
 
 def need_er(t):
@@ -95,7 +96,7 @@ def table():
     if not r: sys.exit(f'{t["char"]}：{t["name"]} は必要なチャージ効率に届く組み合わせがありません')
     nd = need_er(t)
     rows.append({'キャラ': t['char'], '型': t['name'], '使う': old.get((t['char'], t['name']), ''), '役割': t['role'], '判定': judge(t), '使えるセット': t['set'], '武器': t['weapon'],
-      **{k: '・'.join(nm(x) for x in near[k]) for k in ('砂', '杯', '冠')}, '必要チャージ': f'{nd*100:.0f}' if nd else '',
+      '必要チャージ': f'{nd*100:.0f}' if nd else '', 'お手本のメインOP': '／'.join('・'.join(nm(x) for x in near[k]) for k in ('砂', '杯', '冠')),
       'お手本': screen(t, r[1], r[2]), '同じ基準でよい型': '・'.join(k for k, v in alt.items() if v >= .97),
       '頭打ち': (f'{t["cap"][0]}{t["cap"][1]*100:.0f}%' if t['cap'][1] < 10 else f'{t["cap"][0]}{t["cap"][1]}') if t['cap'] else '', '注意': t['memo'],
       '出典': t['src'] if not t['src'].endswith('None') else ''})

@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CSV = ROOT / 'src' / 'builds.csv'
-COLS = ['キャラ', '有効OP', '使えるセット', '砂', '杯', '冠', '4+1', '確認済み', 'メモ']
+COLS = ['キャラ', '有効OP', '使えるセット', '4+1', '確認済み', 'メモ']      # メインOPは使い方ごとに src/eff_draft.csv（tools/eff_uses.py が確かめる）
 
 # 正式な書き方（ラボの表示と同じ）と、受け付ける別名
 STAT = {'会心率': [], '会心ダメージ': ['会心ダメ'], '攻撃力%': ['攻撃%', '攻撃力％', '攻撃％'], 'HP%': ['HP％', 'ＨＰ%'], '防御力%': ['防御%', '防御力％', '防御％'],
@@ -17,11 +17,6 @@ ELEMS = ['炎', '水', '氷', '雷', '風', '岩', '草']
 MAIN_EXTRA = {'治癒効果': ['治癒', '与える治療効果'], '物理ダメージ': ['物理']}
 for e in ELEMS: MAIN_EXTRA[e + '元素ダメージ'] = [e + '元素', e + 'ダメ', e]
 SUB_OK = ['会心率', '会心ダメージ', '攻撃力%', 'HP%', '防御力%', '元素熟知', '元素チャージ効率', '攻撃力', 'HP', '防御力']
-MAIN_OK = {
-  '砂': ['HP%', '攻撃力%', '防御力%', '元素熟知', '元素チャージ効率'],
-  '杯': ['HP%', '攻撃力%', '防御力%', '元素熟知', '物理ダメージ'] + [e + '元素ダメージ' for e in ELEMS],
-  '冠': ['HP%', '攻撃力%', '防御力%', '元素熟知', '会心率', '会心ダメージ', '治癒効果'],
-}
 ALIAS = {}
 for k, v in {**STAT, **MAIN_EXTRA}.items():
   ALIAS[k] = k
@@ -53,7 +48,6 @@ def check(rows, chars, sets, fix):
     if name in seen: errs.append(f'{n}行目：「{name}」が2回出てきます')
     seen.add(name)
     r['有効OP'] = stats(r.get('有効OP'), SUB_OK, '有効OP', n)
-    for slot in ['砂', '杯', '冠']: r[slot] = stats(r.get(slot), MAIN_OK[slot], slot, n)
     out = []
     for opt in split(r.get('使えるセット'), r'[/／・、]'):  # 候補の区切りは「／」。ほかの列にあわせて「・」「、」でもよい（--fix で「／」にそろう）
       parts = split(opt, r'[＋+]')

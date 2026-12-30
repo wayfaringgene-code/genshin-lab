@@ -48,7 +48,7 @@ p{margin:0}
 .effrev td{vertical-align:middle}
 .effrev .checks{flex-wrap:nowrap; gap:4px}
 .effrev .chk span{padding:1px 8px; font-size:12px; white-space:nowrap}
-.usebox{text-align:left} .usebtns{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0} .usebtn{font:inherit; font-size:13px; line-height:1.4; min-height:36px; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--inset); color:var(--ink2); cursor:pointer; text-align:left}
+.usebox{text-align:left} .usesw{display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:6px 0; font-size:13px; color:var(--ink2)} .usesw>span{min-width:4.6em} .usesw small{color:var(--muted)} .usebtns{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0} .usebtn{font:inherit; font-size:13px; line-height:1.4; min-height:36px; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--inset); color:var(--ink2); cursor:pointer; text-align:left}
 .usebtn small{opacity:.75; margin-right:6px; font-size:11px} .usebtn[aria-pressed=true]{background:var(--gold); border-color:var(--gold); color:#1a1208; font-weight:700}
 .chk{position:relative}
 .chk input{position:absolute; opacity:0; inset:0; cursor:pointer}
@@ -1441,28 +1441,35 @@ function setKeyOf(set){ const parts=String(set||'').split('＋').map(x=>x.trim()
   return parts.map(x=>{ const m=/^(.+?)2$/.exec(x); return m?(SET_BONUS2[m[1]]||m[1]+'2'):x; }).sort().join('＋'); }
 function effKeyOf(c){ return String(c&&c.name||'').trim()+'｜'+setKeyOf(c&&c.set); }
 /* ---------- 使い方（docs/EFF_ALL.md）：有効OPの表（src/eff_draft.csv）にいるキャラは、表だけで決める ----------
-   USES＝{名前:[{t:使い方, s:支援なら1, v:[有効OPの組, …], ty:[シアターの式の型]}]}（組み立てのときに tools/eff_uses.py が埋め込む。v[0] はチャージ・会心率のいちばん少ない組）
-   選んだ使い方と、いまの数え方は effUse＝{名前:{t,v}} に1つだけ残す。ラボ・カード・シアターが同じものを読む（シアターは、下の関数をそのまま使う）
+   USES＝{名前:[{t:使い方, s:支援なら1, v:[有効OPの組, …], m:[組ごとのメインOP [砂,杯,冠]。空＝どれでもよい], ty:[シアターの式の型], g:1＝KQMに表がない}]}（組み立てのときに tools/eff_uses.py が埋め込む。v[0] はチャージ・会心率のいちばん少ない組）
+   選んだ使い方と、いまの数え方は effUse＝{名前:{t,v,w,c}} に1つだけ残す（w＝西風武器を持たせる1・持たせない0、c＝チャージを数える1・数えない0。押していなければ無い）。ラボ・カード・シアターが同じものを読む（シアターは、下の関数をそのまま使う）
    ・使い方は、まだ選んでいなければ、5部位の合計がいちばん珍しくなるもの。いちど決まったら、選び直すまで変えない
-   ・支援のチャージ・会心率を数えるかは、聖遺物だけから決める（珍しくなるほう）。武器は見ない。はっきり差がつく（USE_GAP倍）までは、前の数え方のまま
+   ・支援の西風武器（会心率）とチャージは、ボタンで決める。押すまでは聖遺物からの推定（珍しくなるほう。はっきり差がつく＝USE_GAP倍までは前のまま）で、画面にも「推定」と書く。押したら、もう勝手に変わらない
    M を渡すと、端末には残さず M を読み書きする（見本・試しの計算） */
 const USES=/*__USES__*/{};
 const USE_GAP=1.5, USE_MEMO=new Map();
 const useList=n=>USES[String(n||'').trim()]||null;
 function useAge(P,v){ const k=v.join()+JSON.stringify(P); if(!USE_MEMO.has(k)){ if(USE_MEMO.size>5000) USE_MEMO.clear(); USE_MEMO.set(k,charStats({name:'',set:'',pieces:P,eff:v}).age||0); } return USE_MEMO.get(k); }
+const USE_SW=[['w','CR','西風武器',['あり','なし']],['c','ER','チャージ',['数える','数えない']]];
+const useHas=(u,k)=>u.v.some(v=>v.includes(k))&&!u.v.every(v=>v.includes(k)); // あり・なしを選べるか
+const useOpen=(u,m)=>u.v.filter(v=>USE_SW.every(([s,k])=>m[s]==null||!useHas(u,k)||v.includes(k)===!!m[s]));
 function usePick(c,M){ const n=String(c&&c.name||'').trim(), L=useList(n); if(!L) return null; const keep=!M; if(keep) M=store.get('effUse',{})||{}; const m=M[n]||{}, P={};
   for(const s of SLOTS){ const p=(c.pieces||{})[s]; if(p&&(p.subs||[]).length===4&&MAINS[s].some(x=>x[0]===p.main)) P[s]=p; }
-  const k=Object.keys(P).length, top=V=>V.reduce((a,v)=>useAge(P,v)>useAge(P,a)?v:a), u=L.find(x=>x.t===m.t)||(L.length>1&&k?L.reduce((a,x)=>useAge(P,top(x.v))>useAge(P,top(a.v))?x:a):L[0]);
-  const old=m.t===u.t&&u.v.find(v=>v.join()===m.v), best=k?top(u.v):u.v[0], v=old&&(k<5||!(useAge(P,best)>USE_GAP*useAge(P,old)))?old:best;
-  if(k===5&&(m.t!==u.t||m.v!==v.join())){ M[n]={t:u.t,v:v.join()}; if(keep) store.set('effUse',M); }
-  return {L,u,v:v.slice()}; }
-function usePut(n,t,M){ const keep=!M; if(keep) M=store.get('effUse',{})||{}; M[String(n).trim()]={t}; if(keep) store.set('effUse',M); }
+  const k=Object.keys(P).length, top=V=>V.reduce((a,v)=>useAge(P,v)>useAge(P,a)?v:a), of=x=>top(useOpen(x,m)), u=L.find(x=>x.t===m.t)||(L.length>1&&k?L.reduce((a,x)=>useAge(P,of(x))>useAge(P,of(a))?x:a):L[0]), V=useOpen(u,m);
+  const old=m.t===u.t&&V.find(v=>v.join()===m.v), best=k?top(V):V[0], v=old&&(k<5||!(useAge(P,best)>USE_GAP*useAge(P,old)))?old:best;
+  if(k===5&&(m.t!==u.t||m.v!==v.join())){ M[n]={...m,t:u.t,v:v.join()}; if(keep) store.set('effUse',M); }
+  return {L,u,v:v.slice(),m:u.m[u.v.indexOf(v)],sw:{w:m.w,c:m.c}}; }
+function usePut(n,t,M){ const keep=!M; if(keep) M=store.get('effUse',{})||{}; n=String(n).trim(); const {w,c}=M[n]||{}; M[n]={t,...(w==null?{}:{w}),...(c==null?{}:{c})}; if(keep) store.set('effUse',M); }
+function useSet(n,t,sw,M){ const keep=!M; if(keep) M=store.get('effUse',{})||{}; n=String(n).trim(); const [k,x]=sw.split(':'); M[n]={...M[n],t,[k]:+x}; if(keep) store.set('effUse',M); } // sw＝'w:1' など。t＝いまの使い方（一緒に決まる）
+function usePress(n,b,M){ if(b.dataset.use) usePut(n,b.dataset.use,M); else useSet(n,b.dataset.t,b.dataset.sw,M); }
+const useMains=c=>{ const p=usePick(c); return p&&{sands:p.m[0],goblet:p.m[1],circlet:p.m[2]}; };
 const USE_JP={CR:'会心率',CD:'会心ダメージ','ATK%':'攻撃力%','HP%':'HP%','DEF%':'防御力%',EM:'元素熟知',ER:'チャージ'};
 const useOps=v=>v.slice().sort((a,b)=>USE_ORD(a,v)-USE_ORD(b,v)).map(k=>USE_JP[k]||k).join('・'), USE_ORD=(k,v)=>k==='ER'?8:k==='CR'&&!v.includes('CD')?9:['CR','CD','ATK%','HP%','DEF%','EM'].indexOf(k); // 支援の会心率（西風武器のため）は、いちばん後ろに書く
 const useBtns=(p,cls)=>p.L.length<2?'':`<div class="usebtns" role="group" aria-label="使い方">${p.L.map(x=>`<button type="button" class="${cls}" aria-pressed="${x===p.u}" data-use="${esc(x.t)}">${x.t==='火力'?'':`<small>${x.s?'支援':'火力'}</small>`}${esc(x.t)}</button>`).join('')}</div>`;
-const useAuto=u=>{ const o=['ER','CR'].filter(k=>u.v.some(v=>v.includes(k))&&!u.v.every(v=>v.includes(k))); return o.length?`${o.map(k=>USE_JP[k]).join('と')}を数えるかは、聖遺物を見て自動で決めます。`:''; };
-const useHtml=(c,q)=>{ const p=usePick(c), a=q?'':useAuto(p.u); return `<div class="usebox">${useBtns(p,'usebtn')}<p class="note">数えたOP：${useOps(p.v)}${a?'<br>'+a:''}</p></div>`; }; // q＝見直しの表（短く）
-function useBind(el,c){ el.querySelectorAll('[data-use]').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); /* ふき出しは描き直すので、外を押したと取られないように */ usePut(c.name,b.dataset.use); renderChars(); })); }
+const useSw=(p,cls)=>USE_SW.filter(([,k])=>useHas(p.u,k)).map(([s,k,h,T])=>`<div class="usesw" role="group" aria-label="${h}"><span>${h}</span>${[1,0].map(x=>`<button type="button" class="${cls}" aria-pressed="${p.v.includes(k)===!!x}" data-sw="${s}:${x}" data-t="${esc(p.u.t)}">${T[1-x]}</button>`).join('')}${p.sw[s]==null?'<small>推定</small>':''}</div>`).join('');
+const useAuto=p=>{ const o=USE_SW.filter(([s,k])=>useHas(p.u,k)&&p.sw[s]==null); return o.length?`「推定」は、いまの聖遺物からの見当です。違っていたら押してください。押したあとは、勝手に変わりません。`:''; };
+const useHtml=(c,q)=>{ const p=usePick(c), a=q?'':useAuto(p); return `<div class="usebox">${useBtns(p,'usebtn')}${useSw(p,'usebtn')}<p class="note">数えたOP：${useOps(p.v)}${a?'<br>'+a:''}</p></div>`; }; // q＝見直しの表（短く）
+function useBind(el,c){ el.querySelectorAll('[data-use],[data-sw]').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); /* ふき出しは描き直すので、外を押したと取られないように */ usePress(c.name,b); renderChars(); })); }
 function useSync(){ let ch=false; for(const c of CHARS){ const p=usePick(c); if(p&&(c.effGuess||p.v.join()!==(c.eff||[]).join())){ c.eff=p.v; delete c.effGuess; ch=true; } } if(ch) saveChars(); if(typeof useSyncMore==='function') useSyncMore(); } // カードアプリでは、ホームのUIDのカードも
 let EFF_MAP=store.get('effMap',{})||{}; // 表にいないキャラ（出たばかりの子・名前なし）だけに使う
 function effOf(c){ const u=usePick(c); if(u) return u.v; const m=EFF_MAP[effKeyOf(c)]; return m&&Array.isArray(m.eff)&&m.eff.length?m.eff.slice():null; }
@@ -3012,7 +3019,7 @@ function renderEditor(){ const c=CH_EDIT; if(!c){ $('chEditor').hidden=true; ret
   h+=`<p class="note">+20の聖遺物の表示値をそのまま入れます（%系は小数第1位）。空の部位は「まだなし」として計算します。</p><div class="btns"><button class="btn primary" id="ceSave">保存</button><button class="btn" id="ceCancel">閉じる</button></div>`;
   const n0=c.name; $('chEditor').innerHTML=h; editorRead(); editorPreview();
   $('chEditor').querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{ const mainChanged=el.dataset.main; editorRead(); if(mainChanged){ renderEditor(); } else editorPreview(); }));
-  $('chEditor').querySelectorAll('[data-use]').forEach(b=>b.addEventListener('click',()=>{ editorRead(); usePut(c.name,b.dataset.use); renderEditor(); renderChars(); }));
+  $('chEditor').querySelectorAll('[data-use],[data-sw]').forEach(b=>b.addEventListener('click',()=>{ editorRead(); usePress(c.name,b); renderEditor(); renderChars(); }));
   $('ceName').addEventListener('change',()=>{ const n=$('ceName').value.trim(); if(n!==n0&&(useList(n)||useList(n0))){ editorRead(); renderEditor(); } });
   $('ceSave').addEventListener('click',()=>{ editorRead(); delete CH_EDIT.effGuess; learnName(CH_EDIT.name); const i=CHARS.findIndex(x=>x.id===CH_EDIT.id), effEdited=i<0||(CHARS[i].eff||[]).join()!==CH_EDIT.eff.join(); if(i>=0) CHARS[i]=CH_EDIT; else CHARS.push(CH_EDIT);
     { const e=effOf(CH_EDIT); if(effEdited||!e) effPut(CH_EDIT); else CH_EDIT.eff=e; } saveChars(); CH_OPEN=CH_EDIT.id; CH_EDIT=null; $('chEditor').hidden=true; renderChars(); });
@@ -3274,7 +3281,7 @@ function guessEff(pieces){ // 装備から有効OPを推定：砂・杯・冠の
 function moveExport(){ return JSON.stringify({app:'genshin-lab-chars',v:1,at:new Date().toISOString(),chars:CHARS,nameDict:store.get('nameDict',[]),uses:store.get('effUse',{})||{}}); }
 function moveImport(txt){ let d; try{ d=JSON.parse(String(txt).trim()); }catch(e){ return '読み込めませんでした（書き出した文字をそのまま貼り付けてください）'; }
   const list=Array.isArray(d)?d:(d&&Array.isArray(d.chars)?d.chars:null); if(!list) return 'キャラのデータが入っていません';
-  if(d&&d.uses&&typeof d.uses==='object'){ const M=store.get('effUse',{})||{}; for(const n in d.uses){ const u=d.uses[n], L=useList(n); if(!M[n]&&L&&u&&L.some(x=>x.t===u.t)) M[n]={t:String(u.t),v:String(u.v||'')}; } store.set('effUse',M); } // 使い方：こちらでまだ決まっていない子だけ受け取る
+  if(d&&d.uses&&typeof d.uses==='object'){ const M=store.get('effUse',{})||{}; for(const n in d.uses){ const u=d.uses[n], L=useList(n); if(!M[n]&&L&&u&&L.some(x=>x.t===u.t)) M[n]={t:String(u.t),v:String(u.v||''),...(u.w===0||u.w===1?{w:u.w}:{}),...(u.c===0||u.c===1?{c:u.c}:{})}; } store.set('effUse',M); } // 使い方：こちらでまだ決まっていない子だけ受け取る
   // 同じキャラの見分け方：id → 名前 → 持ち主の表示の形。見つかったら1人にまとめ、日付の新しいほうを「いま」に、もう片方は版として残す
   const pk=x=>JSON.stringify(SLOTS.map(s=>x.pieces&&x.pieces[s]?[x.pieces[s].main,(x.pieces[s].subs||[]).map(q=>q.s+q.v)]:null));
   const snap=x=>({date:x.date||'',pieces:JSON.parse(JSON.stringify(x.pieces||{})),eff:(x.eff||[]).slice()});

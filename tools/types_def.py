@@ -5,7 +5,7 @@
 #   buff    … 戦闘中だけ効く分（自分の天賦・武器・4セット）。キャラ画面には出ない
 #   f       … 比べる値（ダメージや回復量に比例する数）。S のメソッドで書く。幻想シアターのページ用に JavaScript へ機械的に直すので、四則・min・max・下の関数だけで書く
 #   eff     … サポートだけ。合否に使う項目の名前（f がその値）。'' ならセットだけで決め、f は同点のときの順番にだけ使う。チャージは合否に使わない
-#   sa2     … お手本には使わないが、候補として認める砂
+#   sa・go・ci … お手本を探すときに試す砂・杯・冠。すすめるメインOPの表は src/eff_draft.csv（お手本のメインOPは、必ずその中に入る。build_theater.py が確かめる）
 #   st      … 効くサブOP。必要チャージは src/er_kqm.csv（KQMのキャラ別ガイドから）
 #   cap     … (ステータス名, 上限値) そこで効果が頭打ちになる値（表の注記用）
 #   memo    … 仮置き・注意
@@ -27,10 +27,10 @@ def star(em, r=0): return 1 + 6 * em / (2000 + em) + r            # 月反応・
 def base7(atk): return 1 + min(atk / 100 * .007, .14)             # 攻撃力100ごとに基礎+0.7%（上限14%）
 
 T = []
-def t(char, name, role, wset, weapon, gid, f, st, sa, go, ci, show, buff=None, cap=None, memo='', eff=None, sa2=(), **b):
+def t(char, name, role, wset, weapon, gid, f, st, sa, go, ci, show, buff=None, cap=None, memo='', eff=None, **b):
   assert (eff is not None) == (role == SUP), f'{char}：eff はサポートにだけ、必ず書く'
   T.append(dict(char=char, name=name, role=role, set=wset, weapon=weapon, src=G + str(gid), f=f, st=st, sa=sa, go=go, ci=ci,
-                show=show, buff=buff or {}, cap=cap, memo=memo, eff=eff, sa2=list(sa2), base=b))
+                show=show, buff=buff or {}, cap=cap, memo=memo, eff=eff, base=b))
 A, C = 'アタッカー', ['cr', 'cd']
 SUB, SUP = 'サブアタッカー', 'サポート'
 AE = ['atkp', 'ele']
@@ -123,8 +123,8 @@ t('オデット', '星反応（星電導・星拡散）', SUB, '炉炎溶錬の�
   dict(cd=.384, cr=.221, atkp=.18), dict(atkp=.12 + .24, cd=.50), cap=('攻撃力（戦闘中）', 3000), ba=334.8 + 674.3, memo='元素爆発は使わない前提（KQMのガイドが、使わないことを勧めている）。元素爆発で付く星反応のバフは入れていない')
 # ───── 風
 t('ジン', '回復・拡散', SUP, '翠緑の影', '西風剣', 352599,
-  lambda s: 4.522 * s.atk() + 3389, ['atkp'], ['em'], ['atkp'], ['atkp'], dict(er=.613, heal=.222, ele=.15), ba=239.2 + 454.4,
-  eff='回復量', sa2=['atkp'], memo='主な仕事は拡散（翠緑の耐性ダウン）で、装備は拡散のダメージより回復量を優先する。お手本の砂は熟知（builds.csv の確認済みの行）、攻撃力%でもよい')
+  lambda s: 4.522 * s.atk() + 3389, ['atkp'], ['atkp'], ['atkp'], ['atkp'], dict(er=.613, heal=.222, ele=.15), ba=239.2 + 454.4,
+  eff='回復量', memo='主な仕事は拡散（翠緑の耐性ダウン）で、装備は拡散のダメージより回復量を優先する')
 t('ウェンティ', '暴風の矢（魔導秘儀あり）', A, '風立ちの日', '暁を告げる歴史', 352607,
   lambda s: s.atk() * s.dmg(.50 + .60) * s.crit(), C + ['atkp'], ['atkp'], AE, C, dict(cd=.441, atkp=.18, er=.32), dict(atkp=.25, cr=.20), ba=263.1 + 674.3)
 t('スクロース', '熟知バフ・拡散', SUP, '翠緑の影', '寝正月の初晴', 352613,
@@ -145,7 +145,7 @@ t('ヴェスナ', '星拡散（飛翔の剣）', A, '紅血の証', '蝶の羽�
   dict(cr=.16, cd=.56, atkp=.12, em=25), cap=('攻撃力（戦闘中）', 2000), ba=354 + 674.3, memo='シミュレータに未収録で、天賦の説明文から式を組んだ。チャージは未計算')
 # ───── 特別招待
 t('シロネン', '耐性ダウン・回復', SUP, '灰燼の都に立つ英雄の絵巻', '岩峰を巡る歌', 624941,
-  lambda s: min(s.defe(), 3200), ['defp'], ['defp', 'er'], ['defp', 'er'], ['defp', 'heal'], dict(defp=.36 + .827), dict(defp=.16 + .20),
+  lambda s: min(s.defe(), 3200), ['defp'], ['defp', 'er'], ['defp'], ['defp', 'heal'], dict(defp=.36 + .827), dict(defp=.16 + .20),
   cap=('防御力（戦闘中）', 3200), bd=930, eff='防御力')
 t('アイノ', '元素爆発・熟知バフ', SUP, '月を紡ぐ夜の歌', '知恵の溶炎', 707114,
   lambda s: (.362 * s.atk() + .5 * s.em) * s.dmg() * s.crit(), C + ['em', 'atkp'], ['er'], ['em'], C + ['em'], dict(em=96 + 165.4, er=.20), dict(em=60 + 120),

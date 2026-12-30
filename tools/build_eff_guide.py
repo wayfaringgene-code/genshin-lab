@@ -73,6 +73,9 @@ def detail(u, note):
   lk = f'<a href="https://keqingmains.com/q/{sl}-quickguide/" target="_blank" rel="noopener">KQMのガイド（英語）</a>' if sl else ' '.join(f'<a href="https://keqingmains.com/q/{a}-traveler-quickguide/" target="_blank" rel="noopener">{b}のガイド</a>' for a, b in (('dendro', '草'), ('hydro', '水'), ('pyro', '炎'))) if n == '旅人' else 'KQMにガイドはありません'
   D = [('KQMのサブOPの順番', (e(q) + '<br>' if q else '載っていません。<br>' if sl else '') + lk), ('決めるのに使ったもの', e(SRCN.get(r['根拠'], r['根拠'])))]
   if k > 3: D.append(('選べる組み合わせ', '<br>'.join(e(join(ops(x))) for x in u['G'])))
+  M = {}      # メインOP（同じ組み合わせは1行に）
+  for x in u['G']: M.setdefault(' ／ '.join(f'{s}：{x[s] or "どれでも"}' for s in '砂杯冠'), []).append(join(ops(x)))
+  D.append(('メインOP', '<br>'.join((f'{e("、".join(v))}のとき　' if len(M) > 1 else '') + e(k) for k, v in M.items()) + f'<br><small>{ {"KQM": "KQMのガイドの表", "見立て": "KQMに表がないので、このアプリの見立て", "式": "KQMに表がないので、天賦から組んだ式で決めたもの"}.get(r["メインOPの根拠"], "KQMのガイドの表に、このアプリが足したもの") }</small>'))
   if k > 3 and n in SUPW and r['仕事'] != BST: D.append(('KQMが書くチャージの条件', e(SUPW[n])))
   cal = ''
   if c:
