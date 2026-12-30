@@ -19,8 +19,8 @@ def bodies():
     for _, b in out: assert not re.search(r' if |\*\*|//', to_js(b)), to_js(b)
     return out
 
-def with_up(body, key):
-    """式に、武器のダメージアップの枠（up・upe・rx。src/calc.js の K0）を足す。dmg() の分は calc.js の S がする。ここでは、dmg() を通らない所と反応だけ"""
+def with_up(body, key, part=False):
+    """式に、武器のダメージアップの枠（up・upe・rx。src/calc.js の K0）を足す。量が0なら、もとの式と同じ値。part＝式を分けた部品（build_theater.py の parts_js）。dmg() の分は calc.js の S がする。ここでは、dmg() を通らない所と反応だけ"""
     add = lambda n, *ks: ast.BinOp(n, ast.Add(), ks[0] if len(ks) == 1 else ast.BinOp(ks[0], ast.Add(), ks[1])); at = lambda k: ast.Attribute(ast.Name('s'), k); num = [0]
     const = lambda n: isinstance(n, ast.Constant) or isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add) and const(n.left) and const(n.right)
     first = lambda n: first(n.left) if isinstance(n, ast.BinOp) else n.value
@@ -32,14 +32,8 @@ def with_up(body, key):
         def visit_BinOp(s, n):
             if isinstance(n.op, ast.Add) and const(n) and first(n) == 1: num[0] += 1; return add(n, at('up'), at('upe'))      # 「1＋数字だけ」のかっこ＝杯の元素が効かない攻撃（チャスカの、ほかの元素の矢）
             return s.generic_visit(n)
-    src = ast.unparse(body); out = V().visit(ast.parse(src, mode='eval').body); assert num[0] == (key == 'チャスカ'), (key, src)
+    src = ast.unparse(body); out = V().visit(ast.parse(src, mode='eval').body); assert part or num[0] == (key == 'チャスカ'), (key, src)
     return add(out, at('rx')) if src.startswith('1 + 16 * s.em') else out      # 開花・超開花・烈開花だけの式は star() を使わずに書いてある。本人の攻撃と混ざった式の反応（拡散・氷砕きなど）には、効く武器がない（tools/build_wpn_up.py が確かめる）
-
-def up_js():
-    """ダメージアップの枠を足した式と量の表。シアターの画面はまだ使っていないので、tools/check_mains.mjs が確かめるときだけ当てる"""
-    up = json.loads(rd(SRC, 'theater', 'wpn_up.json')); F = {}
-    for t, b in bodies(): F.setdefault(t['char'], {})[t['name']] = to_js(with_up(b, t['char']))
-    return 'LOOK.wpn.up=' + dump(up) + ';const UPF={' + ','.join(dump(c) + ':{' + ','.join(f'{dump(n)}:s=>{j}' for n, j in L.items()) + '}' for c, L in F.items()) + '};'
 
 def uses():
     """src/types.csv の「使う」→ {(キャラ, 型): ○・×・空欄}"""
@@ -58,5 +52,3 @@ def card_js():
     L = dict(weapons=look['weapons'], weapon_of=pick(look['weapon_of']), er_min=pick(look['er_min']), wpn=dict(star3=wpn['star3'], main=pick(wpn['main']), own=pick(wpn['own']), hp=pick(wpn['hp']), df=pick(wpn['df']), psv={k: {q: x for q, x in v.items() if q in 'acd'} for k, v in wpn['psv'].items()}, up={k: v for k, v in up.items() if k != 'about'}))
     head = 'const TYPES={' + ','.join(f'{json.dumps(k, ensure_ascii=False)}:[{",".join(v)}]' for k, v in T.items()) + '},\n ELEMENTS=' + dump({k: el[k] for k in T}) + ', S4main=null,\n LOOK=' + dump(L) + ',\n WID=' + dump({v['i']: k for k, v in R('wpn_text.json').items()}) + ';\n'
     return 'const MAINS_CHECK=window.MAINS_CHECK=(()=>{\n ' + (head + calc() + rd(SRC, 'card_mains.js')).rstrip().replace('\n', '\n ') + '\n})();\n'      # 行の頭を空ける：シアターが、カードの同じ名前の行を探して抜き出すため（build_theater.py の grab）
-
-if __name__ == '__main__' and sys.argv[1:] == ['--up']: print(up_js())
