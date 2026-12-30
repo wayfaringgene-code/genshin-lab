@@ -32,10 +32,11 @@ def star(em, r=0): return 1 + 6 * em / (2000 + em) + r            # 月反応・
 def base7(atk): return 1 + min(atk / 100 * .007, .14)             # 攻撃力100ごとに基礎+0.7%（上限14%）
 
 T = []
-def t(char, name, role, wset, weapon, gid, f, st, sa, go, ci, show, buff=None, cap=None, memo='', eff=None, need=None, **b):
+def _make(char, name, role, wset, weapon, gid, f, st, sa, go, ci, show, buff=None, cap=None, memo='', eff=None, need=None, **b):
   assert (eff is not None) == (role == SUP), f'{char}：eff はサポートにだけ、必ず書く'
-  T.append(dict(char=char, name=name, role=role, set=wset, weapon=weapon, src=G + str(gid), f=f, st=st, sa=sa, go=go, ci=ci,
-                show=show, buff=buff or {}, cap=cap, memo=memo, eff=eff, need=need, base=b))
+  return dict(char=char, name=name, role=role, set=wset, weapon=weapon, src=G + str(gid), f=f, st=st, sa=sa, go=go, ci=ci,
+                show=show, buff=buff or {}, cap=cap, memo=memo, eff=eff, need=need, base=b)
+def t(*a, **k): T.append(_make(*a, **k))
 _B90 = json.loads((_SRC / 'base90.json').read_text(encoding='utf-8'))
 _WEP = {w: x for L in json.loads((_SRC / 'theater' / 'look.json').read_text(encoding='utf-8'))['weapons'].values() for w, x in L.items()}
 def sh(char, w, **x):
@@ -390,3 +391,17 @@ t('ローエン', '元素スキル（凍結・氷だけ）', A, '風立ちの日
   lambda s: s.atk() * s.dmg(.40 + .40) * s.crit(), C + ['atkp'], ['atkp'], AE, C, sh('ローエン', '災憾', atkp=.18), dict(atkp=.25 + .15, cr=.20), memo='魔導秘儀ありの編成', **bs('ローエン', '災憾', 'a'))
 t('ジン', 'サンファイア（拡散）', SUB, '翠緑の影', '蒼古なる自由への誓い', 352599,
   lambda s: .5 * 14 * s.atk() * s.dmg(.10) * s.crit() + 12 * 868 * (1.6 + 16 * s.em / (2000 + s.em)), C + ['atkp', 'em'], ['em', 'er'], ['em'], ['em'], sh('ジン', '蒼古なる自由への誓い', ele=.15), dict(atkp=.20), need=1.50, memo='元素爆発の間に、炎の拡散が12回起きるとみなす', **bs('ジン', '蒼古なる自由への誓い', 'a'))
+
+# ───── カードだけで使う型（2026-12-30）。シアター・src/types.csv には入らない。型の名前は、src/eff_draft.csv の使い方の名前と同じにする（tools/calc_js.py がメインOPを引く）
+#   旅人：元素を替えられるので、いま付けている元素の杯を自分の元素とみなす（src/card_mains.js）。どの元素の技も、ほぼ攻撃力だけで伸びる。セットと武器は KQM の水・炎のガイドから、どの元素でも持てるもの
+TC = []
+def only_card(*a, **k): TC.append(_make(*a, **k))
+only_card('旅人', '反応なし（炎・水・岩）', SUB, 'ファントムハンター', '磐岩結緑', 352616,
+  lambda s: (s.atk() + .012 * s.hp()) * s.dmg() * s.crit(), C + ['atkp'], ['atkp'], ['ele'], C, sh('旅人', '磐岩結緑', hpp=.20), dict(cr=.36), memo='水の元素スキル（長押し）が、HPで少し伸びる分は入れていない', **bs('旅人', '磐岩結緑', 'ah'))
+only_card('旅人', '蒸発・溶解・星電導（炎・水・氷）', SUB, 'ファントムハンター', '磐岩結緑', 352616,
+  lambda s: (s.atk() + .012 * s.hp()) * s.dmg() * amp(s.em) * s.crit(), C + ['atkp', 'em'], ['atkp', 'em'], ['ele'], C, sh('旅人', '磐岩結緑', hpp=.20), dict(cr=.36), memo='全部の攻撃が蒸発か溶解をするとみなす', **bs('旅人', '磐岩結緑', 'ah'))
+only_card('旅人', '拡散・開花・烈開花（風・水・炎）', SUB, '金メッキの夢', '鉄蜂の刺し', 352616,
+  lambda s: 1 + 16 * s.em / (2000 + s.em), ['em'], ['em'], ['em'], ['em'], sh('旅人', '鉄蜂の刺し', em=80), dict(em=100), need=0, memo='熟知だけで決まる')
+# カードだけの子の、武器の表に足すもの（src/theater/wpn_kqm.json・look.json と同じ形）。main の Y は、旅人が持つときだけの効果の印
+CARD = dict(weapon_of={'旅人': '片手剣'}, main={'旅人': 'EQY'}, hp={'旅人': 10875}, df={'旅人': 683},
+            own={'旅人｜反応なし（炎・水・岩）': [['hpp', .20], ['hp>fatk', .012]], '旅人｜蒸発・溶解・星電導（炎・水・氷）': [['hpp', .20], ['hp>fatk', .012]]})

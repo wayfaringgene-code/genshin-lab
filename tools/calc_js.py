@@ -10,12 +10,13 @@ dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replac
 calc = lambda: rd(SRC, 'calc.js')
 to_js = lambda n: re.sub(r'\b(min|max)\(', r'Math.\1(', ast.unparse(n))
 
-def bodies():
-    """[(型, 式の中身)]。types_def.py に書いてある順"""
-    src = [n for n in ast.walk(ast.parse(rd(ROOT, 'tools', 'types_def.py'))) if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == 't']
+def bodies(fn='t', L=None):
+    """[(型, 式の中身)]。types_def.py に書いてある順。bodies('only_card', D.TC) は、カードだけで使う型"""
+    L = B.D.T if L is None else L
+    src = [n for n in ast.walk(ast.parse(rd(ROOT, 'tools', 'types_def.py'))) if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == fn]
     src.sort(key=lambda n: n.lineno)
-    assert len(src) == len(B.D.T)
-    out = [(t, next(a for a in c.args if isinstance(a, ast.Lambda)).body) for t, c in zip(B.D.T, src)]
+    assert len(src) == len(L)
+    out = [(t, next(a for a in c.args if isinstance(a, ast.Lambda)).body) for t, c in zip(L, src)]
     for _, b in out: assert not re.search(r' if |\*\*|//', to_js(b)), to_js(b)
     return out
 
@@ -44,7 +45,10 @@ def uses():
 def card_js():
     """カードの「あなたの武器で、裏をとる」（src/card_mains.js）。火力の型と、そこで使う武器の表だけを入れる"""
     R = lambda f: json.loads(rd(SRC, 'theater', f)); look, wpn, up, el = R('look.json'), R('wpn_kqm.json'), R('wpn_up.json'), R('elements.json'); use, ok, T = uses(), eff_uses.type_mains(), {}
-    for t, body in bodies():
+    for z in ('own', 'main', 'hp', 'df'): assert not set(wpn[z]) & set(B.D.CARD.get(z, {})); wpn[z] = {**wpn[z], **B.D.CARD.get(z, {})}
+    look['weapon_of'] = {**look['weapon_of'], **B.D.CARD['weapon_of']}
+    for t in B.D.TC: k = t['char'], t['name']; G = [u for u in eff_uses.group(eff_uses.rd('eff_draft.csv')) if (u['n'], u['t']) == k]; assert len(G) == 1, k; use[k] = ''; ok[k] = eff_uses.mains(G[0]['r'])
+    for t, body in bodies() + bodies('only_card', B.D.TC):
         if t['role'] == B.D.SUP: continue
         k = t['char'], t['name']; d = dict(name=t['name'], use=use[k], set=t['set'].replace('＋', '+').split('+'), weapon=t['weapon'], base=t['base'], show=t['show'], buff=t['buff'], st=t['st'], ok=ok[k][:2])
         T.setdefault(t['char'], []).append(dump(d)[:-1] + ',"f":s=>' + to_js(with_up(body, t['char'])) + '}')
