@@ -93,7 +93,7 @@ flowchart LR
 - 見た目を変えたら `src/og.png` も作り直す（下の「OGP」）
 
 ### 幻想シアターのページを直す（試作）
-- **毎月**：`src/theater/season.json` は月の並び（終わる日の早い順）。新しい月を1つ足し、終わった月は消す。書くのは `id`・`title`・`elements`（指定元素）・`opening`（開幕）・`special`（特別招待）・`end`（終わる日時。毎月1日 4:00）・`checked`。キャラ名は `src/builds.csv` と同じ書き方（違うと組み立てが止まる）。**終わっていない月が2つ以上あれば、画面の上にタブで並ぶ**。`end` を過ぎた月は、データを直さなくても画面から消える。遊ぶ人が変えた元素・特別招待・「今回は出さない」は月ごと、「持っていない」は全部の月で共通に端末に残る
+- **毎月**：`src/theater/season.json` は月の並び（終わる日の早い順）。新しい月を1つ足し、終わった月は消す。書くのは `id`・`title`・`elements`（指定元素）・`opening`（開幕）・`special`（特別招待）・`end`（終わる日時。毎月1日 4:00）・`checked`。キャラ名は `src/builds.csv` と同じ書き方（違うと組み立てが止まる）。**終わっていない月が2つ以上あれば、画面の上にタブで並ぶ**。`end` を過ぎた月は、データを直さなくても画面から消える（全部過ぎると、最後の月を「終わりました。次の月は準備中です」と添えて出す）。遊ぶ人が変えた元素・特別招待・「今回は出さない」は月ごと、「持っていない」は全部の月で共通に端末に残る
 - 新キャラが出たら：元素の表 `src/theater/elements.json` を `python3 tools/build_elements.py <API-docs の store/gi>` で作り直す
 - 新しい月の対象に、すすめるセットのない子（`src/builds.csv` の「使えるセット」が空）がいたら、`src/theater/look.json` の `plan_sets` に足す（docs/KQM_BUILDS.md）。ないと「揃え方」をすすめられない
 - 画面と判定は `src/theater/index.html`、組み立ては `tools/build_theater.py`。使えるセットは `src/builds.csv`、メインOPは `src/eff_draft.csv`（どちらもカードと共通。変えたら `node tools/make_farm.mjs` が要ることがある。組み立てが止まって知らせる） 型を足しただけなら `--new` で増えたぶんだけ作れる
@@ -101,7 +101,7 @@ flowchart LR
 - `tools/build_impact.py`：サブOPの影響度の表（`src/impact.csv`）と検算つきのページを作る。検討中で、公開ページにはつないでいない（[docs/IMPACT.md](docs/IMPACT.md)）
 - **サブOPの影響度の表の確認用ページ**（2026-12-29から、期間限定）：`/theater/impact/`。`src/theater/impact_page.html` は作業ブランチの `tools/build_impact.py` が作ったページの写しで、直接は直さない。どこからもリンクしない。カードにもシアターの判定にも使っていない
 - **一覧に何を出すか・出さないかの決まりは [docs/THEATER_LOOK.md](docs/THEATER_LOOK.md)**。変えたら `node tools/check_swap.mjs` で、替える候補が損をさせないかを試す。武器の数値とKQMのセットの表は `src/theater/look.json`（新しい武器・セットが出たら足す）
-- 画面を変えたら `node tools/check_look.mjs <フォルダ>`（全員の詳細のはみ出し・JSエラー・欠けたデータ。フォルダを渡すとスマホとPCの撮影も置く）。合う武器を変えたら `node tools/check_wpn.mjs`。人数の数え方・ベンチを変えたら `node tools/check_cast.mjs`（決まりは [docs/THEATER_CAST.md](docs/THEATER_CAST.md)）
+- 画面を変えたら `node tools/check_look.mjs <フォルダ>`（全員の詳細のはみ出し・JSエラー・欠けたデータ。フォルダを渡すとスマホとPCの撮影も置く）。合う武器を変えたら `node tools/check_wpn.mjs`。人数の数え方・ベンチを変えたら `node tools/check_cast.mjs`、押す・閉じる・戻るなどの操作を変えたら `node tools/check_ui.mjs`（決まりは [docs/THEATER_CAST.md](docs/THEATER_CAST.md)）
 - **知らせる約束**：`tools/types_def.py` の式や `src/builds.csv` の有効OPを直すときは、影響度の表（`src/impact.csv`）の作り直しが要ることを持ち主に知らせる（持ち主の頼み、2026-12-29。公開の組み立てでは止まらない）。確かめは `python3 tools/build_impact.py --check`
 - 「KQM標準とくらべる」に使う型ごとの基準の装備は `src/types.csv`。持ち主が書くのは「使う」の列だけで、残りは `python3 tools/build_types.py` が作る。100%はKQM標準のお手本、95%以上で「出せる」。必要チャージは `src/er_kqm.csv`（`python3 tools/kqm_er.py` でKQMのガイドと照らす）。型の式を変えたら `node tools/make_farm.mjs` で「秘境〇日ぶん」の表（`src/theater/farm.json`）も作り直す。見方は **[docs/TYPES_BASE.md](docs/TYPES_BASE.md)**。サポートの画面に出すKQMのチャージの表は `src/theater/er_kqm.json`（日本語の写し。合否には使わない）。ゲームの更新のたびに1回 `python3 tools/kqm_er.py` で、ガイドの版と数字が変わっていないか見る
 - シアターの「チャージが、KQMの表のいちばん重い条件も超えています」の数字は `src/theater/er_max.json`。ゲームの更新のあとに `python3 tools/kqm_er.py --max` で作り直す（KQMを1ページずつ読むので約3分）
