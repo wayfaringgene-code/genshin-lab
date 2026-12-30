@@ -533,7 +533,7 @@ function gauge(m){ const W=Math.max(260,Math.min(880,document.documentElement.cl
     <line x1="${X(0)}" x2="${X(top)}" y1="${y}" y2="${y}" stroke="#fff" stroke-opacity=".13" stroke-width="6"/>${seg}
     ${M.map(q=>`<line x1="${X(q[1])}" x2="${X(q[1])}" y1="${y-5}" y2="${y+5}" stroke="#05060d" stroke-width="2"/>`).join('')}
     ${M.map((q,i)=>{ const c=m.base>=q[1]?'#f6e2a8':m.all>=q[1]?'#b6c6e2':'#8a93a6'; return `<text x="${X(q[1])}" y="29" text-anchor="middle" font-size="12" font-weight="700" fill="${c}">${q[1]}</text><text x="${X(q[1])}" y="42" text-anchor="middle" font-size="11" fill="${c}">${i<M.length-1&&X(M[i+1][1])-X(q[1])<52?'':q[0]}</text>`; }).join('')}</svg>`; }
-/* どの難易度に足りるか。フレンドの1人がいて初めて届くときは、そう書く（数え方が資料によって違うため） */
+/* どの難易度に足りるか。フレンドの1人がいて、ちょうど届くときは、そう書く */
 function sayTxt(m){ const M=SEASON.modes, at=v=>[...M].reverse().find(q=>q[1]<=v), a=at(m.base), b=at(m.all), nx=M.find(q=>q[1]>m.all), jk=(q,v)=>q&&q[1]===v?'（フレンドの1人も入れて、ちょうど）':'';
   return `${a?`ばっちりの子と開幕・フレンドだけで、<b>${a[0]}</b>の人数に足ります${jk(a,m.base)}。`:''}${b&&b!==a?`${a?'そのほかの子も出せば':'そのほかの子も入れて'}、<b>${b[0]}</b>まで足ります${jk(b,m.all)}。`:''}${nx?`${nx[0]}まで、あと${nx[1]-m.all}人。`:''}`; }
 const memHtml=m=>`<ul class="mem">${[['ばっちり','聖遺物が揃っていて、替えたい1個もない',m.stay.length],['開幕キャスト',`ばっちりの子を除いた残り。お試しでも出られる${m.open.length?`（${m.open.map(esc).join('・')}）`:''}`,m.open.length],['フレンドの1人','だれを借りてもよいジョーカー枠。いつも埋まる前提で数える',1],['そのほか、聖遺物を付けている子','まだ手を入れられる子',m.rest.length]].map(([h,t,n],i)=>n?`<li style="--m:${MEMC[i]}"${i===2?' class="jk"':''}><u>${i===2?'★':''}</u><span>${h}<small>${t}</small></span><b class="num">${n}人</b></li>`:'').join('')}</ul>`;
@@ -671,7 +671,7 @@ function settings(open){ const others=Object.keys(BUILDS).filter(n=>!ST.sp.inclu
     <p><b>このアプリが決めた線</b>：伸び${Math.round(SAFE*100)}%、強化+${LVOK}、配分の偏りと武器の無駄${Math.round(SKEW*100)}%、見込みの五分。どれもKQMの基準ではない。決めるのは自分で。</p>
     <p>★4の聖遺物は、${Object.keys(S4.sets).join('・')}だけ数える（+16で完成）。4セット効果が出ているか、KQMのガイドがその子の選択肢に挙げていて2個以上付けているとき。こちらからすすめるのは、支援の使い方で★5では揃えられないときだけ。${R4T}武器はLv90・精錬1。キャラのLv・天賦・武器は分からないので、キャラを押して自分で印を付ける。</p>
     <p>元素・特別招待・人数は<a href="${esc(SEASON.source)}">Game8</a>（${esc(SEASON.checked)}に確認）。開幕キャストは${SEASON.opening.map(esc).join('・')}。</p>
-    <p><b>人数の数え方</b>：開幕の6人は、お試しでも出られるので、いつも6人ぶん数える。特別招待は、元素は問わないがお試しがないので、聖遺物を付けている子だけ。フレンドから借りる1人は、いつも借りる前提で1人と数える（開幕の子は借りられない。出演条件の人数に入るかは資料によって違うので、この1人でちょうど届くときは、そう書く）。装備のない子とベンチの子は数えない。キャラのLvは見ていない。</p></div></div></details>`; }
+    <p><b>人数の数え方</b>：開幕の6人は、お試しでも出られるので、いつも6人ぶん数える。特別招待は、元素は問わないがお試しがないので、聖遺物を付けている子だけ。フレンドから借りる1人は、いつも借りる前提で1人と数える（開幕の子は借りられない。この1人がいて、ちょうど届くときは、そう書く）。装備のない子とベンチの子は数えない。キャラのLvは見ていない。</p></div></div></details>`; }
 
 /* 表の顔：この月に出す子が付けている中で、いちばん珍しい1個（docs/THEATER_LOOK.md） */
 const topGem=L=>L.filter(r=>r.gem).sort((x,y)=>y.rk.slots[y.gem].age-x.rk.slots[x.gem].age)[0];
