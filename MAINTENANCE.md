@@ -4,7 +4,7 @@
 最終更新：2026-12-30（命ノ星座カード v2.21）
 
 > Claude に頼むときは「`wayfaringgene-code/genshin-lab` の `MAINTENANCE.md` を読んでから」と伝えると早い。
-> 次のスレッドの本題は、幻想シアターを使う人の目で見直して、直したいことを提案すること。**[docs/HANDOFF_THEATER_UX.md](docs/HANDOFF_THEATER_UX.md)** から読む（2026-12-30）。火力の検算ページのことは [docs/HANDOFF_CHECK.md](docs/HANDOFF_CHECK.md)（凸の扱いは凍結中）
+> シアターは、情報量・配置・強調を整えているところ。**[docs/HANDOFF_THEATER_LAYOUT.md](docs/HANDOFF_THEATER_LAYOUT.md)** から読む（2026-12-30）。火力の検算ページのことは [docs/HANDOFF_CHECK.md](docs/HANDOFF_CHECK.md)（凸の扱いは凍結中）
 > カードの「あなたの武器で、裏をとる」（v2.18）の決まりと残りは **[docs/CARD_MAINS.md](docs/CARD_MAINS.md)**。ほかのアプリでも使える計算とデータの置き場所は **[docs/ASSETS.md](docs/ASSETS.md)**
 
 ---
