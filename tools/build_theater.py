@@ -16,6 +16,8 @@ seasons, elems = json.loads(rd(SRC, 'theater', 'season.json')), json.loads(rd(SR
 known = set(re.findall(r'"([^"]+)": \{"eff"', m.group(1)))
 bad = [n for q in seasons for n in q['opening'] + q['special'] if n not in known]
 assert not bad, 'season.json のキャラ名が builds.csv にない：' + '・'.join(bad)
+bad = [q['id'] for q in seasons if len(set(q['opening'])) != 6 or set(q['opening']) & set(q['special'])]
+assert not bad, 'season.json の開幕が6人でないか、特別招待と重なっている：' + '・'.join(bad)
 assert seasons and all(set(q['elements']) <= set('炎水風雷草氷岩') for q in seasons) and [q['end'] for q in seasons] == sorted({q['end'] for q in seasons}), 'season.json の指定元素か、月の並び（終わる日の早い順）がおかしい'
 port = {v['name']: [v['file'], round((v['bb'][0] + v['bb'][2]) / 2, 3), v['bb'][1]] for v in json.loads(rd(SRC, 'portraits', 'portraits.json')).values() if v.get('file')}
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
