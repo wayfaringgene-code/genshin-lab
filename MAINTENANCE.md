@@ -99,6 +99,7 @@ flowchart LR
 - 画面と判定は `src/theater/index.html`、組み立ては `tools/build_theater.py`。使えるセットは `src/builds.csv`、メインOPは `src/eff_draft.csv`（どちらもカードと共通。変えたら `node tools/make_farm.mjs` が要ることがある。組み立てが止まって知らせる） 型を足しただけなら `--new` で増えたぶんだけ作れる
 - `tools/build_wpn_text.py`：武器の固有効果の文（`src/theater/wpn_text.json`）と武器の絵（`src/icons/weapon/`）を用意する。シアターの武器カード用。`--draft 武器名` で新しい武器の下書き
 - `tools/build_impact.py`：サブOPの影響度の表（`src/impact.csv`）と検算つきのページを作る。検討中で、公開ページにはつないでいない（[docs/IMPACT.md](docs/IMPACT.md)）
+- **計算式の一覧**（2026-12-30）：`/theater/formulas/`。`tools/build_formulas.py` が `tools/types_def.py` の式を、同じ列（もとになる値・上乗せ・元素ダメージ・反応・会心）にそろえて並べる。確認用で、どこからもリンクしない。画面の式を読み返した値が元の式と合わないと、組み立てが止まる。式で伸びるOPと有効OPが食い違う型は赤（理由を決めたものは `KNOWN` に書く）。分かるのは、式と有効OPのつじつままで。倍率や仮定が正しいかは別に確かめる
 - **サブOPの影響度の表の確認用ページ**（2026-12-29から、期間限定）：`/theater/impact/`。`src/theater/impact_page.html` は作業ブランチの `tools/build_impact.py` が作ったページの写しで、直接は直さない。どこからもリンクしない。カードにもシアターの判定にも使っていない
 - **一覧に何を出すか・出さないかの決まりは [docs/THEATER_LOOK.md](docs/THEATER_LOOK.md)**。変えたら `node tools/check_swap.mjs` で、替える候補が損をさせないかを試す。武器の数値とKQMのセットの表は `src/theater/look.json`（新しい武器・セットが出たら足す）
 - 画面を変えたら `node tools/check_look.mjs <フォルダ>`（全員の詳細のはみ出し・JSエラー・欠けたデータ。フォルダを渡すとスマホとPCの撮影も置く）。合う武器を変えたら `node tools/check_wpn.mjs`。人数の数え方・ベンチを変えたら `node tools/check_cast.mjs`、押す・閉じる・戻るなどの操作を変えたら `node tools/check_ui.mjs`（決まりは [docs/THEATER_CAST.md](docs/THEATER_CAST.md)）
@@ -192,6 +193,7 @@ artifact は自動では更新されない。Claude に「artifact 版も最新�
 | v2.12 | 支援の子に「西風武器：あり・なし」「チャージ：数える・数えない」のボタン（押すまでは聖遺物からの推定で、「推定」と書く。押したら変わらない）。メインOPの表を `src/eff_draft.csv` の1つにまとめ、使い方ごとに持つように（育成候補・聖遺物のページ・シアターが、選んだ使い方のメインOPで絞る）。カードの絵は変えていない |
 | v2.13 | 取り込みで★4の教官を捨てず、シアター用に別の欄（`lab:inv` の `arts4`）へ残す。カードの見た目と計算は変わらない。シアターは教官を付けた子を数える（`src/theater/star4.json`、docs/THEATER_LOOK.md） |
 | v2.14 | 取り込みから幻想シアターまでを1本道に。手持ちを保存できたら「幻想シアターの支度を見る」を出す（保存できなかったときは出さない）。URLの末尾に `#import` を付けると、取り込む画面の「動画から取り込む」の所が開く（シアターの「取り込みに行く」「取り込み直す」の行き先）。カードの見た目と計算は変わらない |
+| v2.15 | 使い方のボタンの下の「数えたOP」を「数えるサブOP」に（シアターと同じ言葉。メインOPと紛れないように）。計算は変えていない |
 
 ## 6. 残っている宿題
 

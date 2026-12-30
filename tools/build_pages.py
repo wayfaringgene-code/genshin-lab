@@ -15,6 +15,7 @@
 #   og.png               X などにURLを貼ったときの画像（src/og.png があれば）
 #   lab/index.html       聖遺物ラボ：キャラ（LAB_MODE='chars'）
 #   theater/check/       火力の%の検算（build_check.py。試作で神里綾華・スカーク・荒瀧一斗）
+#   theater/formulas/   計算式の一覧（build_formulas.py。確認用。どこからもリンクしない）
 #   theater/impact/      サブOPの影響度の表の確認用（src/theater/impact_page.html の写し。期間限定）
 #   card/index.html      以前の /card/ からトップへの転送
 #   theater/index.html   幻想シアターの支度（build_theater.py。試作。どこからもリンクしていない）
@@ -93,6 +94,8 @@ subprocess.run([sys.executable, os.path.join(TOOLS, 'build_theater.py'), os.path
 # 検算のページ（/theater/check/、試作。神里綾華・スカーク・荒瀧一斗）。値は src/check/ の5つの表
 subprocess.run([sys.executable, os.path.join(TOOLS, 'build_check.py'), os.path.join(OUT, 'theater', 'check', 'index.html')], check=True)
 
+# 計算式の一覧（/theater/formulas/、確認用。どこからもリンクしない）。式を直すと自動で変わる
+subprocess.run([sys.executable, os.path.join(TOOLS, 'build_formulas.py'), os.path.join(OUT, 'theater', 'formulas', 'index.html')], check=True)
 # サブOPの影響度の表の確認用（/theater/impact/、期間限定。どこからもリンクしない）。作業ブランチの tools/build_impact.py が作ったページの写しで、画像もリンクも使わないのでそのまま置く
 imp = os.path.join(SRC, 'theater', 'impact_page.html')
 if os.path.exists(imp):

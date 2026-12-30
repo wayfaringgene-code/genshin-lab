@@ -23,7 +23,7 @@ port = {v['name']: [v['file'], round((v['bb'][0] + v['bb'][2]) / 2, 3), v['bb'][
 dump = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
 # 式を掛け算の部品に分け、部品ごとに名前を付ける（「伸びの出し方」。src/theater/index.html の fxBody）。名前は式の形から決まるので、型を足しても手で書かなくてよい
-STAT = dict(atk='攻撃力', defe='防御力', hp='HP', em='元素熟知', er='チャージ', heal='治癒効果')
+STAT = dict(atk='攻撃力', defe='防御力', hp='HP', em='元素熟知', er='チャージ', heal='治療効果')
 def factors(n):
     if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Mult): return factors(n.left) + factors(n.right)
     if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div) and not re.search(r's\.', ast.unparse(n.right)):
