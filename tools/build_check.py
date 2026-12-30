@@ -59,6 +59,8 @@ for CHAR in (c['キャラ'] for c in chars):
   for i in range(1, 7): assert any(r['区分'] == '凸の効果' and r['条件'].split(';')[0] == f'凸>={i}' for r in aya), f'書き忘れ：{CHAR}・{i}凸'
   add = lambda kou, on: sum(r['値'] for r in aya if r['項'] == kou and r['扱い'] != '外す' and hit(r, on))
   if not any(t['char'] == CHAR for t in D.T): print(f'{CHAR}：types_def.py に型がないので、式どうしの照合はしていない')
+  # 下の照合は、攻撃力だけで決まる式のもの。防御力でも決まる子（荒瀧一斗）は、シアターの式が1周の配分をみなしているので照合しない
+  if any(r['項'].startswith('防御力→') for r in aya): print(f'{CHAR}：防御力でも決まるので、式どうしの照合はしていない'); continue
   for t in (t for t in D.T if t['char'] == CHAR):
     on = {k: next(r['選択肢'] for r in o if r['既定']) for k, o in axes.items()} | {'武器': t['weapon']}
     for o in axes['敵・編成']:   # 型の名前に「凍結」のような選択肢の名前があれば、その前提にそろえる

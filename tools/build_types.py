@@ -20,6 +20,7 @@ COLS = ['キャラ', '型', '使う', '役割', '判定', '使えるセット', 
 NEED = {r['キャラ']: r['必要チャージ'] for r in csv.DictReader((ROOT / 'src' / 'er_kqm.csv').open(encoding='utf-8'))}
 
 def need_er(t):
+  if t.get('need') is not None: return t['need'] or None      # この型だけの値（tools/types_def.py）
   v = NEED.get(t['char'], 'なし')
   return None if v == 'なし' else int(v) / 100
 

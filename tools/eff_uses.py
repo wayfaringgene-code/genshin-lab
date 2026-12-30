@@ -37,21 +37,25 @@ def group(ALL):
             U.append(dict(n=n, r=G[0], t=t, G=G))
     return U
 
+def one_job(U):
+    """支援の使い方が1つだけの子。式の型は、名前が違っても（「味方へのバフ」と「味方への熟知バフ」など）その使い方に結ぶ。2つ以上ある子は、名前の一致で結ぶ"""
+    n = [u['n'] for u in U if u['r']['仕事'] != FIRE]; return {x for x in n if n.count(x) == 1}
+
 def title(ts):
     """有効OPが同じ使い方の名前を1つに：「重撃（星電導）」「重撃（溶解）」→「重撃（星電導・溶解）」"""
     m = [re.fullmatch(r'(.+?)（(.+)）', t) for t in ts]
     return f'{m[0][1]}（{"・".join(x[2] for x in m)}）' if len(ts) > 1 and all(m) and len({x[1] for x in m}) == 1 else '／'.join(ts)
 
 def embed():
-    out = {}; types = {}
+    out = {}; types = {}; U = group(rd('eff_draft.csv')); one = one_job(U)
     for r in rd('types.csv'): types.setdefault(r['キャラ'], []).append(r)
     order = list(CODE.values()); base = {r['キャラ'].strip(): {CODE[o] for o in r['有効OP'].split('・') if o in CODE} for r in rd('builds.csv')}
-    for u in group(rd('eff_draft.csv')):
+    for u in U:
         L = out.setdefault(u['n'], []); s = int(u['r']['仕事'] != FIRE)
         assert all(r['メインOPの根拠'] for r in u['G']), f'src/eff_draft.csv：{u["n"]}「{u["t"]}」のメインOPがない'
         vm = sorted(((sorted((CODE[o] for o in ops(r)), key=order.index), mains(r)) for r in u['G']), key=lambda x: len(x[0])); v, m = [x[0] for x in vm], [x[1] for x in vm]
         on = {('ER' in x, 'CR' in x) for x in v}; assert not s or len(on) == len(v) == len({a for a, _ in on}) * len({b for _, b in on}), (u['n'], u['t'], v)      # 2つのボタンの、どの押し方にも組がある
-        ty = [r['型'] for r in types.get(u['n'], []) if (r['役割'] == 'サポート') == bool(s) and (s or r['型'] == u['t'])]
+        ty = [r['型'] for r in types.get(u['n'], []) if (r['役割'] == 'サポート') == bool(s) and (s and u['n'] in one or r['型'] == u['t'])]
         same = next((x for x in L if x['s'] == s and x['v'] == v), None)
         if same: same['ts'].append(u['t']); same['ty'] += [t for t in ty if t not in same['ty']]; same['m'] = [join(a, b) for a, b in zip(same['m'], m)]
         else: L.append(dict(ts=[u['t']], s=s, v=v, ty=ty, m=m, **({'KQM': {}}.get(u['r']['メインOPの根拠'], {'g': 2 if u['r']['メインOPの根拠'].startswith('KQM') else 1}))))
@@ -70,12 +74,12 @@ def embed():
 def type_mains():
     """シアターの式の型ごとのメインOP → {(キャラ, 型): [砂, 杯, 冠]}。支援は、その使い方のどの組でもよいもの全部"""
     out = {}
-    U = group(rd('eff_draft.csv'))
+    U = group(rd('eff_draft.csv')); one = one_job(U)
     for r in rd('types.csv'):
-        G = [x for u in U if u['n'] == r['キャラ'] and (u['r']['仕事'] != FIRE) == (r['役割'] == 'サポート') and (r['役割'] == 'サポート' or u['t'] == r['型']) for x in u['G']]
+        G = [x for u in U if u['n'] == r['キャラ'] and (u['r']['仕事'] != FIRE) == (r['役割'] == 'サポート') and (r['役割'] == 'サポート' and u['n'] in one or u['t'] == r['型']) for x in u['G']]
         m = mains(G[0])
         for x in G[1:]: m = join(m, mains(x))
-        out[r['キャラ'], r['型']] = m
+        out[r['キャラ'], r['型']] = [x or CAN[k] for x, k in zip(m, CAN)]      # 空＝どれでもよい
     return out
 
 if __name__ == '__main__':

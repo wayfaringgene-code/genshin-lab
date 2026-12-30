@@ -141,6 +141,7 @@ if __name__ == '__main__':
   # 画面に出す写し：数字の組が、ガイドの表と同じか（並べ替えは問わない。見出しの「100% Particles」は数えない）
   copy = json.loads(TABLES.read_text(encoding='utf-8'))
   for n, d in copy.items():
+    if not d['slug']: continue      # ガイドがない子
     try: ver, _, tables = pages.get(d['slug']) or guide(d['slug'])
     except Exception as e: print(f'{n}：読めない：{e}'); bad += 1; continue
     a = Counter(rng(x) for _, g in tables for r in g for j, x in enumerate(r) if rng(x) and 'Particles' not in x and j != d.get('skip'))

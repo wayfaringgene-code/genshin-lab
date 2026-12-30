@@ -48,7 +48,7 @@ def arm(t, w):
   b['ba'] = b.get('ba', 0) + x[0] - x0[0]
   if not b.get('bh'): b['bh'] = WPN['hp'].get(c, 0)
   show[x0[1]] = show.get(x0[1], 0) - x0[2]; show[x[1]] = show.get(x[1], 0) + x[2]
-  for k, v in WPN['own'].get(c, []):
+  for k, v in WPN['own'].get(c + '｜' + t['name'], WPN['own'].get(c, [])):
     if '>' in k: cv.append((k, -v))
     else: d = buff if buff.get(k, 0) >= v - 1e-9 else show; d[k] = d.get(k, 0) - v
   hit = lambda z: not z or any(q in WPN['main'].get(c, '') for q in z)
@@ -112,9 +112,10 @@ def judge(x, y, gr, eff, kqm):
 def table():
   kq = {(r['キャラ'], r['型']): r for r in rows_of(SRC / 'sub_kqm.csv')}; ver = json.loads((SRC / 'theater' / 'wpn_kqm.json').read_text(encoding='utf-8'))['by']
   eff = {r['キャラ']: [READ[x] for x in r['有効OP'].split('・') if x] for r in rows_of(SRC / 'builds.csv')}
-  I = [i for i, t in enumerate(D.T) if t['role'] != D.SUP]
-  lost = [f'{D.T[i]["char"]}「{D.T[i]["name"]}」' for i in I if (D.T[i]['char'], D.T[i]['name']) not in kq]
-  if lost: sys.exit('src/sub_kqm.csv に行がありません：' + '・'.join(lost))
+  # 表に載せるのは src/sub_kqm.csv（KQMの優先順の写し）に行がある型だけ。12月の子の式はまだ写していないので、impact_all.csv の概算のまま
+  I = [i for i, t in enumerate(D.T) if t['role'] != D.SUP and (t['char'], t['name']) in kq]
+  gone = set(kq) - {(D.T[i]['char'], D.T[i]['name']) for i in I}
+  if gone: sys.exit('src/sub_kqm.csv にあるのに、式がありません：' + '・'.join(map('「'.join, gone)))
   with ProcessPoolExecutor() as ex: res = list(ex.map(run, [(i, w) for i in I for w in arms(D.T[i])], chunksize=8))
   L = []
   by = {i: [(w, r) for j, w, r in res if j == i and r] for i in I}      # 必要チャージに届かない武器は外れる

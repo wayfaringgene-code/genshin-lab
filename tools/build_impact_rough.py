@@ -180,9 +180,10 @@ def stat(xs):
 
 if __name__ == '__main__':
   with ProcessPoolExecutor() as ex:
-    a, b, SA, SB = {}, {}, {}, {}; I = [i for i, t in enumerate(D.T) if t['role'] != D.SUP]
+    a, b, SA, SB = {}, {}, {}, {}; csv0 = {(r['キャラ'], r['型']): r for r in csv.DictReader((SRC / 'impact.csv').open(encoding='utf-8'))}
+    I = [i for i, t in enumerate(D.T) if (t['char'], t['name']) in csv0]
     E = ex.map(exact, [(i, w) for i in I for w in X.arms(D.T[i])], chunksize=8); Q = ex.map(rough, range(len(T)), chunksize=8)
-    far = 0; csv0 = {(r['キャラ'], r['型']): r for r in csv.DictReader((SRC / 'impact.csv').open(encoding='utf-8'))}
+    far = 0
     for i, w, r in E:
       c = csv0[D.T[i]['char'], D.T[i]['name']]
       if r and w == D.T[i]['weapon']: far = max(far, *(abs(round(r[z][k]) - int(c[p + X.OP[k]])) for z, p in ((0, ''), (X.KQ, 'バフあり：')) for k in OPS))
