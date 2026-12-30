@@ -255,7 +255,7 @@ a.btn{text-decoration:none; display:inline-block}
 #cWpn .uv-sec{border-top:0; padding-top:0} .wed{margin-top:12px} .wed summary{cursor:pointer; font-size:13px} .wed .row{gap:10px; margin-top:8px; align-items:flex-end} .wed select[data-wn]{max-width:100%} .wed input{width:5em}
 .uv-sec{border-top:1px solid var(--line); padding-top:10px} .uv-sec h3{margin:0 0 4px; font-size:14px}
 .vm{min-width:0} .vm h4{margin:14px 0 0; font-size:13px; font-weight:600} .vm .note{margin:6px 0 0} .vm details{margin-top:8px} .vm summary{font-size:12px; color:var(--muted); cursor:pointer}
-.vm-h{margin:8px 0; display:grid; gap:2px; font-size:14px; line-height:1.7} .vm-h b{font-size:17px; color:var(--gold-hi)} .vm-h.near b{color:inherit}
+.vm-h{margin:8px 0; display:grid; gap:2px; font-size:14px; line-height:1.7} .vm-h b{font-size:17px; color:var(--gold-hi)} .vm-h.near b,.vm-h.off b{color:inherit}
 .vm-t{overflow-x:auto} .vm-t table{width:100%; max-width:520px; table-layout:fixed; border-collapse:separate; border-spacing:4px; margin:0 -4px; font-size:14px} .vm-t th,.vm-t thead td{border:0; background:none} .vm-t th{font-weight:400; font-size:13px; padding:4px; text-align:center} .vm-t tbody th{text-align:left; padding-left:0}
 .vm-t th small{display:block; font-size:11px; color:var(--muted)} .vm-t td{min-width:60px; text-align:center; font-variant-numeric:tabular-nums} .vm-t tbody td{padding:9px 8px; border-radius:6px; background:rgba(255,255,255,.04); border:1px solid transparent}
 .vm-t td.top{font-weight:700; color:var(--gold-hi)} .vm-t td.now{border-color:var(--gold)} .vm-t td i{font-style:normal; font-weight:400; font-size:11px; margin-left:6px; color:var(--muted)}
@@ -383,7 +383,7 @@ function cardAppInit(){
     <div class="panel" style="margin-top:14px"><h2>保存した立ち絵</h2><p class="note" style="margin-bottom:8px">この端末（このブラウザ）にだけ保存されています。ほかの人には見えません。大きい画像は、長い辺1600pxに縮めて保存します（カードの見た目は変わりません）。</p><div id="cPortraits"></div></div>
     <div class="panel" style="margin-top:14px"><h2>カードの登場の演出</h2><label class="row" style="gap:8px;align-items:center"><input type="checkbox" id="cRevealOn">UIDで取り込んだあと、カードが机に落ちてくる演出を出す</label><p class="note" style="margin-top:6px">演出の途中で画面を押す（Enter・スペースでも）と次のカードへ進み、右上の「スキップ」で最後まで飛べます。</p></div>
     <div class="panel" style="margin-top:14px" id="cMoveHost"><h2>データの引っ越し</h2></div>
-    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.21。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
+    <div class="panel" style="margin-top:14px"><h2>このアプリについて</h2><p class="note">命ノ星座カード v2.22。計算は聖遺物厳選ラボと共通です。原神のキャラクター名・画像などの権利は HoYoverse に帰属します。UIDからの取り込みには Enka.Network のデータを、動画からの取り込みには聖遺物ビデオスキャナー（読み取りエンジン：Tesseract.js）を使っています。キャラのデータはこの端末（このブラウザ）に保存され、ラボ本体や別の端末とのやりとりは「データの引っ越し」のJSONで行います（ラボ本体で書き出したものもそのまま読めます）。HoYoverseとは関係のない非公式のファンツールです。</p></div>`;
   const mh=$('cMoveHost'); [...(det||mv).childNodes].forEach(n=>mh.appendChild(n)); mv.remove();
   { const cb=$('cRevealOn'); cb.checked=!store.get('revealOff',0); cb.addEventListener('change',()=>store.set('revealOff',cb.checked?0:1)); }
   // ドラッグで取り込み（どのページでも）
