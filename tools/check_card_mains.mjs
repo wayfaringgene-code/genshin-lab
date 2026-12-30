@@ -26,7 +26,7 @@ const res=await th.evaluate(([C,G,Y])=>{ const o={装備:C.length,出した表:0
 T0('表の数字'); console.log(JSON.stringify(res.o)); bad.push(...res.bad); if(res.o.比べた数字<800) bad.push('比べた数字が少なすぎる');
 /* 出方と画面 */
 const pick=(n,w)=>JSON.parse(JSON.stringify(cases.find(x=>x.c.name===n&&(!w||x.w===w)).c)), A=pick('フリンズ','赤砂の杖'), no=await cd.evaluate(([A])=>{ localStorage.setItem('lab:effUse','{}'); const f=g=>{ const c=JSON.parse(JSON.stringify(A)); g(c); const r=MAINS_CHECK.check(c); return r&&(r.no||'表'); };
-  return {そのまま:f(c=>{}),武器なし:f(c=>delete c.uidStat),四部位:f(c=>delete c.pieces.flower),知らない武器:f(c=>c.uidStat.w.id=99999),式がない:f(c=>c.name='魈'),支援だけ:f(c=>c.name='鍾離')}; },[A]); console.log(JSON.stringify(no));
+  return {そのまま:f(c=>{}),武器なし:f(c=>delete c.uidStat),四部位:f(c=>delete c.pieces.flower),知らない武器:f(c=>c.uidStat.w.id=99999),式がない:f(c=>c.name='旅人'),支援だけ:f(c=>c.name='鍾離')}; },[A]); console.log(JSON.stringify(no));
 if(no.そのまま!=='表'||!/取り直す/.test(no.武器なし)||!/5部位/.test(no.四部位)||!/まだ計算に/.test(no.知らない武器)||no.式がない||no.支援だけ) bad.push('出方が違う');
 T0('出方'); const names=[...new Set(cases.map(x=>x.c.name))], show=names.filter((n,i)=>i%4===0||['フリンズ','フリーナ','雷電将軍','香菱','ムアラニ'].includes(n)).map((n,i)=>{ const L=cases.filter(x=>x.c.name===n), c=JSON.parse(JSON.stringify(L[i%L.length].c)); c.id='uid-'+i; if(i%4===1) c.set='教官4'; if(i%4===2) c.uidStat.w.r=5; return c; });
 await cd.evaluate(L=>localStorage.setItem('lab:uidShow',JSON.stringify({uid:'0',date:'見本の日付',chars:L})),show); const p=await open('index.html'); await p.waitForSelector('[data-uid]');

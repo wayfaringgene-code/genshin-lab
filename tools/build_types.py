@@ -14,8 +14,8 @@ import types_def as D
 ROOT = Path(__file__).resolve().parent.parent
 CSV, BUILDS = ROOT / 'src' / 'types.csv', ROOT / 'src' / 'builds.csv'
 ROLL = dict(cr=.0331, cd=.0662, atkp=.0496, hpp=.0496, defp=.0620, em=19.82, er=.0551, fatk=16.54, fdef=19.68, fhp=253.94)
-MAIN = dict(cr=.311, cd=.622, atkp=.466, hpp=.466, defp=.583, em=186.5, er=.518, ele=.466, phys=.583, heal=.359)
-NAME = dict(cr='会心率', cd='会心ダメージ', atkp='攻撃力%', hpp='HP%', defp='防御力%', em='元素熟知', er='元素チャージ効率', phys='物理ダメージ', heal='治癒効果')
+MAIN = dict(cr=.311, cd=.622, atkp=.466, hpp=.466, defp=.583, em=186.5, er=.518, ele=.466, ele2=.466, phys=.583, heal=.359)
+NAME = dict(cr='会心率', cd='会心ダメージ', atkp='攻撃力%', hpp='HP%', defp='防御力%', em='元素熟知', er='元素チャージ効率', phys='物理ダメージ', heal='治癒効果', ele2='味方の元素ダメージ')
 COLS = ['キャラ', '型', '使う', '役割', '判定', '使えるセット', '武器', '必要チャージ', 'お手本のメインOP', 'お手本', '同じ基準でよい型', '頭打ち', '注意', '出典']
 NEED = {r['キャラ']: r['必要チャージ'] for r in csv.DictReader((ROOT / 'src' / 'er_kqm.csv').open(encoding='utf-8'))}
 

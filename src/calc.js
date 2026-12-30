@@ -1,13 +1,13 @@
 /* 火力の計算の部品。シアター（tools/build_theater.py）とカード（tools/build_card.py）が、組み立てのときにこのまま取り込む。写しを作らない（docs/ASSETS.md）。
    先に要るもの：TYPES（型の式と土台。tools/calc_js.py が tools/types_def.py から訳す）・ELEMENTS（キャラの元素）・LOOK（武器の数値と固有効果）・S4main（★4のメインOPの値）。どれも関数の中で読むので、宣言はあとでもよい */
 /* 型の式で使う関数（tools/types_def.py と同じもの。式そのものは組み立てのときに埋め込む） */
-class S{ constructor(o){ Object.assign(this,o); } atk(){ return this.ba*(1+this.atkp)+311+this.fatk; } defe(){ return this.bd*(1+this.defp)+this.fdef; } hp(){ return this.bh*(1+this.hpp)+4780+this.fhp; } crit(){ return 1+Math.min(1,Math.max(0,this.cr))*this.cd; } dmg(x=0){ return 1+this.ele+this.up+this.upe+x; } }
+class S{ constructor(o){ Object.assign(this,o); } atk(){ return this.ba*(1+this.atkp)+311+this.fatk; } defe(){ return this.bd*(1+this.defp)+this.fdef; } hp(){ return this.bh*(1+this.hpp)+4780+this.fhp; } crit(x=0){ return 1+Math.min(1,Math.max(0,this.cr+x))*this.cd; } dmg(x=0){ return 1+this.ele+this.up+this.upe+x; } }
 const AGG=1.15*1446.85, LV=1446.85, amp=(em,r=0)=>1+2.78*em/(1400+em)+r, agg=(em,r=0)=>AGG*(1+5*em/(1200+em)+r), star=(em,r=0)=>1+6*em/(2000+em)+r, base7=a=>1+Math.min(a/100*.007,.14);
 /* ステータスの名前と、メインOPの値（+20） */
-const KEYS=['cr','cd','atkp','hpp','defp','em','er','ele','phys','heal','fatk','fhp','fdef'], K0=Object.fromEntries([...KEYS,'up','upe','rx'].map(k=>[k,0])); // up・upe・rx＝武器のダメージアップ（どのダメージにも・元素だけ・反応だけ）。聖遺物には付かないので KEYS に入れない。入るのは baseW に q を渡したときだけ
+const KEYS=['cr','cd','atkp','hpp','defp','em','er','ele','ele2','phys','heal','fatk','fhp','fdef'], K0=Object.fromEntries([...KEYS,'up','upe','rx'].map(k=>[k,0])); // up・upe・rx＝武器のダメージアップ（どのダメージにも・元素だけ・反応だけ）。聖遺物には付かないので KEYS に入れない。入るのは baseW に q を渡したときだけ
 const S2K={CR:'cr',CD:'cd','ATK%':'atkp','HP%':'hpp','DEF%':'defp',EM:'em',ER:'er',HEAL:'heal',PHYS:'phys',ATK:'fatk',HP:'fhp',DEF:'fdef'};
-const MAINV={cr:.311,cd:.622,atkp:.466,hpp:.466,defp:.583,em:186.5,er:.518,ele:.466,phys:.583,heal:.359};
-const keyOf=(m,el)=>m==='DMG_'+el?'ele':S2K[m];
+const MAINV={cr:.311,cd:.622,atkp:.466,hpp:.466,defp:.583,em:186.5,er:.518,ele:.466,ele2:.466,phys:.583,heal:.359};
+const keyOf=(m,el)=>m==='DMG_'+el?'ele':/^DMG_([炎水雷氷]|味方の)$/.test(m)?'ele2':S2K[m]; // ele2＝本人と違う元素の杯。効くのは、味方の元素でも攻撃する子（ファルカ）だけ
 /* 聖遺物1個 a＝{slot, p:{main, lv, subs:[{s,v,off}]}, r:★4なら4} をステータス o に足す。レベルを省くと+20 */
 const lvOf=a=>a.p.lv==null?20:a.p.lv;
 const mainV=(a,k)=>a.r?S4main[k][Math.min(16,lvOf(a))]:({fhp:4780,fatk:311}[k]||MAINV[k])*(.15+.85*lvOf(a)/20);

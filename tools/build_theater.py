@@ -30,7 +30,7 @@ def factors(n):
         L = factors(n.left); return L[:-1] + [ast.BinOp(L[-1], ast.Div(), n.right)]
     return [n]
 def stats_in(x):      # 出てくるステータス（表示の順）
-    return [k for k, r in (('atk', r's\.atk\(|s\.ba\b'), ('defe', r's\.defe\('), ('hp', r's\.hp\('), ('em', r's\.em\b'), ('cr', r's\.crit\('), ('cd', r's\.crit\('), ('ele', r's\.dmg\(|s\.ele\b'), ('phys', r's\.phys\b'), ('er', r's\.er\b'), ('heal', r's\.heal\b')) if re.search(r, x)]
+    return [k for k, r in (('atk', r's\.atk\(|s\.ba\b'), ('defe', r's\.defe\('), ('hp', r's\.hp\('), ('em', r's\.em\b'), ('cr', r's\.crit\('), ('cd', r's\.crit\('), ('ele', r's\.dmg\(|s\.ele\b'), ('ele2', r's\.ele2\b'), ('phys', r's\.phys\b'), ('er', r's\.er\b'), ('heal', r's\.heal\b')) if re.search(r, x)]
 def linear(n):        # 攻撃力＋防御力×0.72 のように、ステータスと数の足し算だけなら、そのまま書く
     if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
         a, b = linear(n.left), linear(n.right); return a and b and a + '＋' + b
@@ -43,13 +43,13 @@ def linear(n):        # 攻撃力＋防御力×0.72 のように、ステータ�
     return '' if len(v) > 1 else (v[0] + (f'×{c:.4g}' if abs(c - 1) > 1e-9 else '') if v else f'{c:,.0f}')
 def label(n, el, name):
     x = ast.unparse(n); k = stats_in(x); react = re.search(r'\b(amp|agg|star)\(', x)
-    if x == 's.crit()': return '会心（率×ダメージ）'
+    if x.startswith('s.crit('): return '会心（率×ダメージ）' if x == 's.crit()' else '会心（率×ダメージ。元素熟知で増える分も）'
     m = re.fullmatch(r'min\(s\.(\w+)\(\), (\d+)\)', x)
     if m: return f'{STAT[m.group(1)]}（{int(m.group(2)):,}まで）'
     if not react and x != 's.em' and linear(n): return linear(n)
     if x.startswith('base7(') or re.match(r'\(?1 \+ min\(', x): return f'{STAT[k[0]]}による上乗せ'
     if re.search(r'/ \(2000 \+ s\.em\)', x): return f'{name}（元素熟知）'
-    dmg = [y for y in (('phys' in k) and '物理ダメージ', ('ele' in k) and f'{el}元素ダメージ') if y]
+    dmg = [y for y in (('phys' in k) and '物理ダメージ', ('ele' in k) and f'{el}元素ダメージ', ('ele2' in k) and '味方の元素ダメージ') if y]
     more = [STAT[y] for y in k if y in STAT]
     if not react: return 'と'.join(dmg) + (f'（{"・".join(more)}で増える分も）' if more and dmg else '') if dmg else f'{more[0]}（チャージで増える分も）' if more[1:] == ['チャージ'] else '・'.join(more)
     r = dict(amp='蒸発・溶解', agg='激化', star='星反応' if '星' in name else '月反応')[react.group(1)]
@@ -60,7 +60,7 @@ def parts_js(B, t, body, el, to_js):
     for a, x in zip(L, F): assert a and not re.search(r'[a-z_]', a), f'部品の名前が付かない：{t["char"]}「{t["name"]}」{ast.unparse(x)} → {a}'
     q = []      # 部品を掛けたものと元の式の比が、ステータスを変えても同じ（＝定数しか落としていない）こと
     for z in (0, 1, 2):
-        s = B.D.S(ba=800 + 90 * z, bd=700, bh=12000, atkp=.5 + .2 * z, defp=.4 + .1 * z, hpp=.3 + .2 * z, em=60 + 90 * z, er=1.1 + .2 * z, cr=.5 + .1 * z, cd=1 + .3 * z, ele=.5 + .1 * z, phys=.2 * z, heal=.1 * z, fatk=100, fdef=50, fhp=500)
+        s = B.D.S(ba=800 + 90 * z, bd=700, bh=12000, atkp=.5 + .2 * z, defp=.4 + .1 * z, hpp=.3 + .2 * z, em=60 + 90 * z, er=1.1 + .2 * z, cr=.5 + .1 * z, cd=1 + .3 * z, ele=.5 + .1 * z, ele2=.4 + .2 * z, phys=.2 * z, heal=.1 * z, fatk=100, fdef=50, fhp=500)
         v = 1
         for x in F: v *= eval(ast.unparse(x), dict(ns, s=s))
         q.append(t['f'](s) / v)
@@ -73,7 +73,7 @@ def types_js():
     MN = build_mains.table()             # 合うメインOPの中の本命（式から毎回計算する）
     MAINS = eff_uses.type_mains()      # 認めるメインOP（src/eff_draft.csv）
     use = calc_js.uses()
-    code = dict(cr='CR', cd='CD', atkp='ATK%', hpp='HP%', defp='DEF%', em='EM', er='ER', phys='PHYS', heal='HEAL')
+    code = dict(cr='CR', cd='CD', atkp='ATK%', hpp='HP%', defp='DEF%', em='EM', er='ER', phys='PHYS', heal='HEAL', ele2='DMG_炎')      # ele2＝味方の元素（ファルカ）。炎・水・雷・氷のどれでも同じなので、炎で代表する
     # 「秘境〇日ぶん」の表（N 日回った装備がKQM標準の何%か）。--no-farm は、その表を作る tools/make_farm.mjs だけが使う
     farm = {} if '--no-farm' in sys.argv else json.loads(rd(SRC, 'theater', 'farm.json'))
     kqm = json.loads(rd(SRC, 'theater', 'er_kqm.json'))
@@ -141,7 +141,7 @@ for k, L in star4.items():
     x = next(x for x in g['sets'].values() if x['n'] == k); assert 4 in x['r'] and 5 not in x['r'], f'star4.json：{k} は★4のセットではない'
     assert set(L) <= known and k in json.loads(rd(SRC, 'icons', 'relic', 'relic.json')), f'star4.json：{k} のキャラ名か、絵（python3 tools/build_relic_icons.py）がない'
     pieces[k] = [x['p'][s] for s in ('flower', 'plume', 'sands', 'goblet', 'circlet')]
-main4 = {a: g['main']['4'][b] for a, b in dict(fhp='hp', fatk='atk', hpp='hp_', atkp='atk_', defp='def_', cr='critRate_', cd='critDMG_', em='eleMas', er='enerRech_', heal='heal_', phys='physical_dmg_', ele='pyro_dmg_').items()}
+main4 = {a: g['main']['4'][b] for a, b in dict(fhp='hp', fatk='atk', hpp='hp_', atkp='atk_', defp='def_', cr='critRate_', cd='critDMG_', em='eleMas', er='enerRech_', heal='heal_', phys='physical_dmg_', ele='pyro_dmg_', ele2='pyro_dmg_').items()}
 look['star4'] = {'sets': star4, 'main': main4}
 
 s = rd(SRC, 'theater', 'index.html')

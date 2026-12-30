@@ -18,7 +18,7 @@ ELEM = json.loads((ROOT / 'src/theater/elements.json').read_text(encoding='utf-8
 OP = dict(cr='会心率', cd='会心ダメージ', atkp='攻撃力%', hpp='HP%', defp='防御力%', em='熟知', er='チャージ')
 FULL = {**{v: k for k, v in OP.items()}, '元素熟知': 'em', '元素チャージ効率': 'er'}
 KNOWN = {('ニィロウ', '開花バフ', 'em'): '熟知は、自分で起こす開花のために残すと決めたもの（docs/EFF_ALL.md）'}
-STAT = dict(atk='攻撃力', defe='防御力', hp='HP', em='熟知', er='チャージ', heal='治療効果', phys='物理', ba='基礎攻撃力', atkp='攻撃力%', fatk='攻撃力の実数')
+STAT = dict(ele2='味方の元素', atk='攻撃力', defe='防御力', hp='HP', em='熟知', er='チャージ', heal='治療効果', phys='物理', ba='基礎攻撃力', atkp='攻撃力%', fatk='攻撃力の実数')
 BASE7 = '(1＋攻撃力100ごと0.7%、14%まで)'
 
 def const(n): return None if re.search(r'\bs\b', ast.unparse(n)) else eval(ast.unparse(n), {'min': min, 'max': max})
@@ -48,13 +48,13 @@ class JP:
         if isinstance(n, ast.Call):
             f, a = n.func, n.args
             if isinstance(f, ast.Attribute):
-                return '会心' if f.attr == 'crit' else '(' + '＋'.join(['1', s.ele] + s.add(a, True)) + ')' if f.attr == 'dmg' else STAT[f.attr]
+                return '会心' + (f'[会心率＋{s.go(a[0], True)}]' if a else '') if f.attr == 'crit' else '(' + '＋'.join(['1', s.ele] + s.add(a, True)) + ')' if f.attr == 'dmg' else STAT[f.attr]
             if f.id == 'base7': return BASE7
             if f.id in ('amp', 'agg', 'star'):
                 x, r = dict(amp='蒸発・溶解', agg='激化で足す分', star=s.rx)[f.id] + f'({s.go(a[0], True)})', s.add(a[1:], True)
-                return '(' + '＋'.join([x] + r) + ')' if r else x
+                return x[:-1] + f'、反応＋{r[0]})' if r and f.id == 'agg' else '(' + '＋'.join([x] + r) + ')' if r else x
             k = next(i for i, y in enumerate(a) if const(y) is not None); x = s.go(a[1 - k])      # min・max
-            return f'{x}（{num(const(a[k]))}まで）' if f.id == 'min' else x                         # max(0, 攻撃力-1000) は、下がりきらないことだけ。読み返しでは攻撃力1000以上で確かめる
+            return f'{x}（{num(const(a[k]))}まで）' if f.id == 'min' else f'{x}（0から）' if 's.em' in ast.unparse(a[1 - k]) else x                         # max(0, 攻撃力-1000) は、下がりきらないことだけ。読み返しでは攻撃力1000以上で確かめる
         if bin_(n, ast.Add): x = '＋'.join(s.add([n])); return x if top else f'({x})'
         if bin_(n, ast.Sub): return f'({s.go(n.left)}−{s.go(n.right)})'
         if bin_(n, ast.Div) and const(n.right) is None: return s.go(n.left) + '÷' + s.go(n.right)
@@ -71,16 +71,17 @@ def columns(body, jp):
     for f in factors(body):
         x = ast.unparse(f)
         if const(f) is not None: continue                      # 比べると消える倍率
-        dmg, rx, st = (bool(re.search(p, x)) for p in (r's\.(dmg|ele|phys)\b', r'\b(amp|star)\(|2000 \+ s\.em', r's\.(atk|defe|hp)\('))
-        k = 'crit' if x == 's.crit()' else 'up' if x.startswith('base7') or re.match(r'\(?1 \+ min\(', x) or 's.heal' in x else 'mix' if (dmg and rx) or (st and rx and not x.startswith('star(')) else 'dmg' if dmg else 'react' if rx else 'base'
+        dmg, rx, st = (bool(re.search(p, x)) for p in (r's\.(dmg|ele2?|phys)\b', r'\b(amp|star)\(|2000 \+ s\.em', r's\.(atk|defe|hp)\('))
+        k = 'crit' if x.startswith('s.crit(') else 'up' if x.startswith('base7') or re.match(r'\(?1 \+ min\(', x) or 's.heal' in x else 'mix' if (dmg and rx) or (st and rx and not x.startswith('star(')) else 'dmg' if dmg else 'react' if rx else 'base'
         out[k].append(jp.go(f, True))
     return out
 
 def read(x, s, ele):
     """画面の式を読み返して計算する"""
-    x = x.replace(BASE7, '#7')
-    while (y := re.sub(r'((?:\([^()]*\)|[^＋−()（）])+)（([\d.,]+)まで）', lambda m: f'min[{m[1]};{m[2]}]', x)) != x: x = y
-    for a, b in (('攻撃力の実数', 's.fatk'), ('基礎攻撃力', 's.ba'), ('攻撃力%', 's.atkp'), ('攻撃力', 's.atk[]'), ('防御力', 's.defe[]'), ('HP', 's.hp[]'), ('熟知', 's.em'), ('チャージ', 's.er'), ('治療効果', 's.heal'), (ele, 's.ele'), ('物理', 's.phys'), ('会心', 's.crit[]'),
+    x = x.replace(BASE7, '#7').replace('、反応＋', ';')
+    while (y := re.sub(r'((?:\([^()]*\)|[^＋−()（）])+)（([\d.,]+)(まで|から)）', lambda m: f'{"min" if m[3] == "まで" else "max"}[{m[1]};{m[2]}]', x, count=1)) != x: x = y
+    x = x.replace('会心[会心率＋', 's.crit[')
+    for a, b in (('攻撃力の実数', 's.fatk'), ('基礎攻撃力', 's.ba'), ('攻撃力%', 's.atkp'), ('攻撃力', 's.atk[]'), ('防御力', 's.defe[]'), ('HP', 's.hp[]'), ('熟知', 's.em'), ('チャージ', 's.er'), ('治療効果', 's.heal'), ('味方の元素', 's.ele2'), (ele, 's.ele'), ('物理', 's.phys'), ('会心', 's.crit[]'),
                  ('蒸発・溶解', 'amp'), ('激化で足す分', 'agg'), ('月反応', 'star'), ('星反応', 'star'), ('#7', 'base7(s.atk())'), ('＋', '+'), ('−', '-'), ('×', '*'), ('÷', '/')): x = x.replace(a, b)
     x = re.sub(r'(\d),(?=\d{3})', r'\1', x); x = re.sub(r'([\d.]+)%', r'(\1/100)', x)
     return eval(x.translate(str.maketrans('[];', '(),')), {**vars(D), 's': s})
@@ -88,7 +89,7 @@ def read(x, s, ele):
 def verify(t, col):
     q = []
     for z in range(4):
-        s = D.S(ba=800 + 90 * z, bd=700 + 60 * z, bh=12000 + 1500 * z, atkp=.5 + .2 * z, defp=.4 + .1 * z, hpp=.3 + .2 * z, em=60 + 90 * z, er=1.1 + .4 * z, cr=.5 + .1 * z, cd=1 + .3 * z, ele=.5 + .1 * z, phys=.2 * z, heal=.1 * z, fatk=100, fdef=50, fhp=500)
+        s = D.S(ba=800 + 90 * z, bd=700 + 60 * z, bh=12000 + 1500 * z, atkp=.5 + .2 * z, defp=.4 + .1 * z, hpp=.3 + .2 * z, em=60 + 90 * z, er=1.1 + .4 * z, cr=.5 + .1 * z, cd=1 + .3 * z, ele=.5 + .1 * z, ele2=.3 + .2 * z, phys=.2 * z, heal=.1 * z, fatk=100, fdef=50, fhp=500)
         q.append(t['f'](s) / math.prod(read(x, s, ELEM[t['char']] + '元素') for k in COL for x in col[k]))
     assert max(q) / min(q) - 1 < 2e-3, f'計算式の一覧：{t["char"]}「{t["name"]}」の書き方が、元の式と合わない {col} {q}'
 

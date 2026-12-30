@@ -20,7 +20,7 @@
 | できること | 場所 | 確かめ方 |
 |---|---|---|
 | 概算の火力の式（くわしい式がない子も含めた、全121人の有効OPのもと） | `tools/build_impact_rough.py` の `R`。武器は仮の4本、セットは全員同じ仮の値 | 杯の比較にそのまま使わない（くわしい式がある26型・104通りで照らすと、チャスカの杯だけ外れる）。くわしい式に直す下書きに使う |
-| 火力の式（87人・115型。火力の型は62人・79型） | `tools/types_def.py` だけ。画面用のJSは `build_theater.py` がここから訳す | `/theater/formulas/`（計算式の一覧）、[TYPES_BASE.md](TYPES_BASE.md) |
+| 火力の式（112人・153型。火力の型は89人・117型） | `tools/types_def.py` だけ。画面用のJSは `build_theater.py` がここから訳す | `/theater/formulas/`（計算式の一覧）、[TYPES_BASE.md](TYPES_BASE.md) |
 | いちばん良いメインOPとサブOPの配り方 | `tools/build_types.py` の `solve` | `build_types.py --check` |
 | 武器を替えた型 | `tools/build_impact.py` の `arms`・`arm`（Python）、`src/calc.js` の `baseW`（シアターとカード） | `check_mains.mjs`（両方が同じ答え） |
 | 本命・条件しだい（逆転する境目も）・重ねすぎ | `tools/build_mains.py` | 同上 |

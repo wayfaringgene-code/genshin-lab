@@ -6,23 +6,23 @@
   - 武器は、KQMがおすすめに挙げているもの全部（build_impact.py の arms・arm。精錬1、条件つきの効果も発動）
   - 札は3つだけ（docs/THEATER_LOOK.md の「合うメインOPの言葉」）。本命＝基準の武器・バフなしで1番（差が1%未満なら同着）。条件しだい＝条件がそろえば本命になる。これも可＝それ以外
   - 条件は、1つのメインOPに1つだけ：武器（1%以上の差をつけて1番になる）→ ダメージアップ（あと何%で逆転するか。+100%まで）→ 攻撃力（あといくつで逆転するか。+1000まで）の順で、先に当たったもの。チャージ・治癒効果は火力で測れないので、いつも条件しだい"""
-import sys
+import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_types as B, build_impact as X, eff_uses
-D = B.D
-KEY = {'CR': 'cr', 'CD': 'cd', 'ATK%': 'atkp', 'HP%': 'hpp', 'DEF%': 'defp', 'EM': 'em', 'PHYS': 'phys'}; key = lambda x: 'ele' if x[:4] == 'DMG_' else KEY.get(x)      # チャージ・治癒効果は、火力では測れない
+D = B.D; ELEM = json.loads((B.ROOT / 'src/theater/elements.json').read_text(encoding='utf-8'))
+KEY = {'CR': 'cr', 'CD': 'cd', 'ATK%': 'atkp', 'HP%': 'hpp', 'DEF%': 'defp', 'EM': 'em', 'PHYS': 'phys'}; key = lambda x, el: 'ele' if x == 'DMG_' + el else 'ele2' if x[:4] == 'DMG_' else KEY.get(x)      # チャージ・治癒効果は、火力では測れない
 NAME = {v: k for k, v in eff_uses.MAIN.items() if v[:4] != 'DMG_'}; name = lambda x: NAME.get(x) or x[4:] + '元素ダメージ'
 # 逆転する境目を探す目盛り。味方のバフも武器の「ダメージ+◯%」も、元素の杯と同じ枠で足されるので、分けずに「ダメージアップ」と呼ぶ
-UP = {'d': ([x / 100 for x in range(2, 101, 2)], lambda a: {'ele': a, 'phys': a}), 'a': (range(50, 1001, 50), lambda a: {'fatk': a})}
+UP = {'d': ([x / 100 for x in range(2, 101, 2)], lambda a: {'ele': a, 'ele2': a, 'phys': a}), 'a': (range(50, 1001, 50), lambda a: {'fatk': a})}
 HALF = lambda n: {k: 2 + (y - 2) * .5 for k, y in n.items()}
 
 def mains_of(t, ok):
     """[[(メインOP, 何%か。測らないものは None), …] × 砂・杯・冠]。根拠の検査用。サブOPは、お手本のままと、自由な分を半分にした2通りの良いほう（会心の上限で、たまたま低く出るのを避ける）。
     会心率と会心ダメージの冠は、サブOPしだいで入れ替わるので数字を出さない"""
-    _, m, n = B.solve(t); out = []
+    _, m, n = B.solve(t); out = []; ky = lambda x: key(x, ELEM[t['char']])
     for j, L in enumerate(ok):
-        v = {x: [t['f'](B.state(t, m[:j] + (key(x),) + m[j + 1:], z)) for z in (n, HALF(n))] for x in L if key(x)}
+        v = {x: [t['f'](B.state(t, m[:j] + (ky(x),) + m[j + 1:], z)) for z in (n, HALF(n))] for x in L if ky(x)}
         top = [max(x[q] for x in v.values()) for q in (0, 1)] if v else []
         out.append([(x, None if x not in v or x in ('CR', 'CD') else 100 * max(v[x][q] / top[q] for q in (0, 1))) for x in L])
     return out
@@ -31,10 +31,10 @@ def guide(t, ok):
     """1つの型の答え。s＝砂・杯・冠ごとの [メインOP, %（測らないものは null）, 札（1 本命／2 条件しだい／0 これも可）]
     c＝条件しだいの条件 [部位, メインOP, 'w' 武器・'d' ダメージアップ・'a' 攻撃力・'er' チャージ・'heal' 回復, 値（武器の名前の並び・+0.58・+700・null）]。条件しだいのメインOPに、必ず1つずつ
     w＝武器ごとの数字 [武器名の並び, {部位:[[メインOP…], [[%…]…]]}]（武器で本命が替わる部位だけ）、x＝同じメインOPを砂と杯に重ねると落ちるもの [メインOP, 片方だけ, 両方, 重ねてもよい武器]"""
-    _, m, n = B.solve(t); W = X.arms(t); U = [X.arm(t, w) for w in W]
+    ky = lambda x: key(x, ELEM[t['char']]); _, m, n = B.solve(t); W = X.arms(t); U = [X.arm(t, w) for w in W]
     val = lambda u, mm, team: u['f'](X.at(u, mm, n, 1, {}, team)); out = dict(s=[], c=[], n=len(W), at=W[0]); wt = {}
     for j, L in enumerate(ok):
-        Q = [x for x in L if key(x)]; put = lambda x: m[:j] + (key(x),) + m[j + 1:]
+        Q = [x for x in L if ky(x)]; put = lambda x: m[:j] + (ky(x),) + m[j + 1:]
         pct = lambda u, team={}: (lambda v: {x: 100 * y / max(v.values()) for x, y in v.items()})({x: val(u, put(x), team) for x in Q})
         base = pct(t); lead = [x for x in Q if base[x] >= 99 or x in ('CR', 'CD')]; byw = [pct(u) for u in U]; cond = {}
         over = lambda p, x, k=1: p[x] > k * max(p[y] for y in lead)
@@ -50,7 +50,7 @@ def guide(t, ok):
         out['c'] += [[j, x, *c] for x, c in cond.items()]
         out['s'].append(sorted(([x, None if x not in base or x in ('CR', 'CD') else round(base[x]), 1 if x in lead else 2 if x in cond else 0] for x in L), key=lambda r: ((1, 2, 0).index(r[2]), r[1] is None, -(r[1] or 0))))
     if wt: out['w'] = [W, wt]
-    x = []; S, G = ([y for y in L if key(y)] for L in ok[:2]); pair = lambda u: {(a, b): val(u, (key(a), key(b), m[2]), {}) for a in S for b in G}; P = pair(t); top = max(P.values(), default=1)
+    x = []; S, G = ([y for y in L if ky(y)] for L in ok[:2]); pair = lambda u: {(a, b): val(u, (ky(a), ky(b), m[2]), {}) for a in S for b in G}; P = pair(t); top = max(P.values(), default=1)
     for e in S:      # 砂だけ・杯だけなら、どちらでも90%以上なのに、両方だと落ちるもの
         one = min(max((P[e, b] for b in G if b != e), default=0), max((P[a, e] for a in S if a != e), default=0)) / top if e in G else 0
         if one >= .9 and P[e, e] / top < min(one - .04, .93): x.append([e, round(100 * one), round(100 * P[e, e] / top), [w for w, u in zip(W, U) if (lambda q: q[e, e] > .99 * max(q.values()))(pair(u))]])

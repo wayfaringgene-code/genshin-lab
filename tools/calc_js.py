@@ -28,12 +28,12 @@ def with_up(body, key):
         def visit_Call(s, n):
             if getattr(n.func, 'id', '') == 'star': return ast.Call(n.func, [s.visit(n.args[0]), add(n.args[1] if len(n.args) > 1 else ast.Constant(0), at('rx'))], [])
             return s.generic_visit(n)
-        def visit_Attribute(s, n): return add(n, at('up')) if n.attr == 'phys' else add(n, at('up'), at('upe')) if n.attr == 'ele' else n
+        def visit_Attribute(s, n): return add(n, at('up')) if n.attr == 'phys' else add(n, at('up'), at('upe')) if n.attr in ('ele', 'ele2') else n
         def visit_BinOp(s, n):
             if isinstance(n.op, ast.Add) and const(n) and first(n) == 1: num[0] += 1; return add(n, at('up'), at('upe'))      # 「1＋数字だけ」のかっこ＝杯の元素が効かない攻撃（チャスカの、ほかの元素の矢）
             return s.generic_visit(n)
     src = ast.unparse(body); out = V().visit(ast.parse(src, mode='eval').body); assert num[0] == (key == 'チャスカ'), (key, src)
-    return add(out, at('rx')) if '16 * s.em' in src else out      # 開花・超開花・烈開花は star() を使わずに書いてある
+    return add(out, at('rx')) if src.startswith('1 + 16 * s.em') else out      # 開花・超開花・烈開花だけの式は star() を使わずに書いてある。本人の攻撃と混ざった式の反応（拡散・氷砕きなど）には、効く武器がない（tools/build_wpn_up.py が確かめる）
 
 def uses():
     """src/types.csv の「使う」→ {(キャラ, 型): ○・×・空欄}"""

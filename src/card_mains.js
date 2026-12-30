@@ -5,7 +5,7 @@ const NEAR=.02; // これより小さい差は「ほぼ同じ」。いちばん�
 const UP=[[Array.from({length:50},(_,i)=>(i+1)/50),x=>({up:x}),x=>`ダメージアップがあと約${Math.max(1,Math.round(x*10))*10}%増えると`],[Array.from({length:20},(_,i)=>(i+1)*50),x=>({fatk:x}),x=>`攻撃力があと約${Math.max(1,Math.round(x/100))*100}増えると`]];
 /* 武器の入口はここだけ（docs/WEAPON_READY.md）。分からなければ null */
 const weaponOf=c=>{ const w=c&&c.uidStat&&c.uidStat.w, n=w&&WID[w.id]; return n?{name:n,lv:+w.lv||0,r:Math.min(5,Math.max(1,+w.r||1)),src:'uid'}:null; };
-const nm=m=>USE_JP[m]||({PHYS:'物理ダメージ',HEAL:'治療効果'})[m]||String(m||'').replace(/^DMG_(.)$/,'$1元素');
+const nm=m=>USE_JP[m]||({PHYS:'物理ダメージ',HEAL:'治療効果'})[m]||String(m||'').replace(/^DMG_(.+)$/,'$1元素');
 const uniq=L=>[...new Set(L)], pair=x=>`${nm(x[0])}×${nm(x[1])}`;
 /* いまのセットの効果が、型の前提と同じか */
 const setOk=(c,t)=>{ const P=String(c.set||'').split('＋'), four=P.filter(x=>/4$/.test(x)).map(x=>x.slice(0,-1)), two=P.filter(x=>/2$/.test(x)).map(x=>x.slice(0,-1)); return t.set.length===1?four[0]===t.set[0]:!four.length&&two.length>0&&t.set.every(x=>x==='どれでも'||two.includes(x)); };
@@ -19,7 +19,8 @@ function remain(p,m,t){ if(p.main===m) return [p]; const q={...p,main:m}, i=(p.s
 /* 1つの型の答え */
 function look(c,t){ const n=String(c.name).trim(), el=ELEMENTS[n], w=weaponOf(c), P=c.pieces, now=[P.sands.main,P.goblet.main], fit=L=>L.filter(k=>k!=='ER'&&keyOf(k,el));
   /* チャージの砂は、火力では良し悪しを測れない：付けている人は砂をそのままにして杯だけを、付けていない人には出さない */
-  const sa=now[0]==='ER'?['ER']:uniq([...fit(t.ok[0]),now[0]]), go=uniq([...fit(t.ok[1]),now[1]]);
+  /* 味方の元素の杯（ファルカ）：炎・水・雷・氷はどれも同じ値なので、1つにまとめる。いま付けていれば、その元素のまま */
+  const ally=k=>keyOf(k,el)==='ele2', sa=now[0]==='ER'?['ER']:uniq([...fit(t.ok[0]),now[0]]), go=uniq([...fit(t.ok[1]).map(k=>ally(k)?ally(now[1])?now[1]:'DMG_味方の':k),now[1]]);
   const sum=(a,b)=>remain(P.sands,a,t).flatMap(x=>remain(P.goblet,b,t).map(y=>SLOTS.reduce((o,s)=>put(o,{slot:s,p:s==='sands'?x:s==='goblet'?y:P[s]},el),{...K0})));
   const V=sa.flatMap(a=>go.map(b=>({k:[a,b],now:a===now[0]&&b===now[1],v:sum(a,b)}))), cur=V.findIndex(x=>x.now);
   const table=(full,more)=>{ const b=baseW(n,t,w.name,full,w); for(const k in more||{}) b[k]+=more[k]; const L=V.map(x=>Math.min(...x.v.map(v=>valOf(t,b,v)))), top=Math.max(...L); return {L:L.map(x=>x/top),top:L.indexOf(top),b}; };

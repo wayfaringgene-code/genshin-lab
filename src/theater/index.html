@@ -587,7 +587,7 @@ const CAT={stay:['準備よし','準備よし','#f6e2a8','<path d="M12 3l2.6 5.6
 const catIc=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${CAT[k][3]}</svg>`, catSec=(k,L,say,body)=>L.length?`<section class="cat" id="c-${k}" style="--c:${CAT[k][2]}"><div class="band">${catIc(k)}<h2>${CAT[k][0]}</h2><span class="n num">${L.length}<small>人</small></span><p>${say}</p></div>${body}</section>`:'';
 const ELC={炎:'#ff8a66',水:'#58b8ff',風:'#6fe0b8',雷:'#b790ff',草:'#a9d860',氷:'#8fdcff',岩:'#f0c25a'}, artOf=(n,h,x)=>{ const P=PORTRAITS[n]; return P?`<img class="art" loading="lazy" src="../portraits/${encodeURI(P[0])}" alt="" style="height:${h}px;left:calc(${x}% - ${Math.round(P[1]*2*h)}px);top:${Math.round(-P[2]*h*.8)}px">`:''; };
 /* 差し引き：替えると増えるもの・減るもの。効かないものは「ほか」にまとめず、そもそも書かない */
-const DL={cr:'会心率',cd:'会心ダメージ',atkp:'攻撃力%',hpp:'HP%',defp:'防御力%',em:'元素熟知',er:'チャージ',ele:'元素ダメージ',phys:'物理ダメージ',heal:'治療効果',fatk:'攻撃力',fhp:'HP'};
+const DL={cr:'会心率',cd:'会心ダメージ',atkp:'攻撃力%',hpp:'HP%',defp:'防御力%',em:'元素熟知',er:'チャージ',ele:'元素ダメージ',ele2:'味方の元素ダメージ',phys:'物理ダメージ',heal:'治療効果',fatk:'攻撃力',fhp:'HP'};
 const diffHtml=(sw,t)=>Object.keys(DL).filter(k=>(k==='er'||!t||t.dim.includes(k))&&Math.abs(sw.d[k])>(k==='em'||k[0]==='f'?.5:5e-4)).sort((a,b)=>(sw.d[b]>0)-(sw.d[a]>0)).map(k=>{ const d=sw.d[k], f=k==='em'||k[0]==='f'; return `<span class="${d>0?'up':'dn'}">${DL[k]} <b class="num">${d>0?'+':'−'}${f?Math.round(Math.abs(d)):(Math.abs(d)*100).toFixed(1)+'%'}</b></span>`; }).join('');
 const p1=x=>{ const v=Math.floor(x*1000+1e-6)/10; return (v<0?'−':'+')+(Math.abs(v)>=10?Math.abs(Math.round(v)):Math.abs(v).toFixed(1)); }, span=(a,b)=>p1(a)===p1(b)?p1(a):`${p1(a)}〜${p1(b).replace(/^[+−]/,'')}`;
 /* 武器1本＝点1つ。左の線が「いまのまま」。全部が線より右なら、どの武器でも良くなる */
@@ -634,7 +634,7 @@ function wpnFull(r){ const X=r.wear, W=X&&X.W; if(!W) return wpnHtml(r).replace(
     <p class="nt"><a href="https://keqingmains.com/q/${esc(W.slug)}-quickguide/" target="_blank" rel="noopener">KQMのガイド</a>（${esc(W.ver||'')}版）のおすすめ${W.fit?'から、この聖遺物と噛み合うものを、KQMの順に選びました':W.er?'から、チャージが足りるものを選びました':'です'}。非公式の写しです。</p><p class="nt">${WNOTE}ダメージアップは、どのサブOPにもほぼ同じ倍率で掛かるので数えていません。武器はLv90・精錬1。</p>`; }
 const effTxt=r=>effOf(r.n).map(k=>SUBJ[k]==='率'?'会心率':SUBJ[k]==='ダメ'?'会心ダメージ':mainJ(k)).join('・');
 /* 伸びの出し方：選んだ武器で、火力の式を掛け算の部品に分け、部品ごとに替える前と後を比べる。部品と名前は組み立てのときに作る（tools/build_theater.py の factors・label） */
-const f1=v=>(v<0?'−':'+')+(Math.floor(Math.abs(v)*1000+1e-6)/10).toFixed(1), KJ={cr:'会心率',cd:'会心ダメージ',atk:'攻撃力',defe:'防御力',hp:'HP',em:'元素熟知',er:'元素チャージ効率',phys:'物理ダメージ',heal:'治療効果'};
+const f1=v=>(v<0?'−':'+')+(Math.floor(Math.abs(v)*1000+1e-6)/10).toFixed(1), KJ={cr:'会心率',cd:'会心ダメージ',atk:'攻撃力',defe:'防御力',hp:'HP',em:'元素熟知',er:'元素チャージ効率',phys:'物理ダメージ',heal:'治療効果',ele2:'味方の元素ダメージ'};
 function fxBody(r,P,w){ const t=P.t, [nm,v,k,i]=P.L.find(x=>x[3]===w)||P.L[0], g=gridOf(r.n,t)[k], at=x=>{ const s=addV(new S(g),x); return s.cv?conv(s):s; }, A=at(r.sum), B=at(P.x), num=x=>x>=20?Math.round(x).toLocaleString('en-US'):x.toFixed(3), cond=t.gridI[i]-(i?t.gridI[i-1]+2:0)>0;
   const val=(s,q)=>['atk','defe','hp'].includes(q)?Math.round(s[q]()).toLocaleString('en-US'):q==='em'?Math.round(s.em):(100*s[q]).toFixed(1)+'%', same=x=>Math.abs(x-1)<5e-6;
   return `<p class="nt">${P.L[0][3]===i?'伸びがいちばん小さい武器の例。':'この武器で、伸びがいちばん小さい場合。'}${[cond?`固有効果の条件つきの分：${k>=t.gridI[i]?'発動する':'発動しない'}`:'',`味方のバフ：${(k-t.gridI[i])%2?'あり':'なし'}`].filter(Boolean).join('、')}</p>

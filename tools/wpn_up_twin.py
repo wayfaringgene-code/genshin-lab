@@ -8,7 +8,7 @@ import types_def as D
 R = lambda f: json.load(open(os.path.join(os.path.dirname(D.__file__), '..', 'src', 'theater', f), encoding='utf-8')); LOOK, WPN, UP = R('look.json'), R('wpn_kqm.json'), R('wpn_up.json')
 T = {(t['char'], t['name']): t for t in D.T}; RXN = [0]; star0 = D.star; D.star = lambda em, r=0: star0(em, r) + RXN[0]
 class S(D.S):
-    def __getattr__(s, k): return s.get(k, 0) + (s.get('up', 0) if k in ('phys', 'ele') else 0) + (s.get('upe', 0) if k == 'ele' else 0)      # ele・phys には、ダメージアップも足して見せる。dmg() も ele を読むので、これで足りる
+    def __getattr__(s, k): return s.get(k, 0) + (s.get('up', 0) if k in ('phys', 'ele', 'ele2') else 0) + (s.get('upe', 0) if k in ('ele', 'ele2') else 0)      # ele・phys には、ダメージアップも足して見せる。dmg() も ele を読むので、これで足りる
 def base(c, t, w, r, full):
     look = LOOK['weapons'][LOOK['weapon_of'][c]]; x, x0 = look.get(w) or WPN['star3'][w], look[t['weapon']]; key = c + '｜' + t['name']; s, cv = S(cr=.05, cd=.5, er=1), []
     def add(k, v, cap=None):
