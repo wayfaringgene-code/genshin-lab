@@ -1,6 +1,6 @@
 # 引き継ぎ：幻想シアターの支度 → UIの改善（2026-12-29）
 
-> **2026-12-30：ここに書いた一覧は本番（`/theater/`）に出した。確認用ページ `/theater/next/` は片付けた。** 以下は当時の記録。いまの決まりは THEATER_LOOK.md と EFF_ALL.md
+> **2026-12-30：ここに書いた一覧は本番（`/theater/`）に出した。確認用ページ `/theater/next/` は片付けた。** 次の本題は [HANDOFF_THEATER_UX.md](HANDOFF_THEATER_UX.md)（1の2番、武器・天賦の動画は優先度を下げた）。以下は当時の記録。いまの決まりは THEATER_LOOK.md と EFF_ALL.md
 
 先に `MAINTENANCE.md`、次にこのメモ、それから `docs/THEATER_LOOK.md`（見せ方の決まり）を読む。
 

@@ -4,7 +4,7 @@
 最終更新：2026-11-16（命ノ星座カード v2.9）
 
 > Claude に頼むときは「`wayfaringgene-code/genshin-lab` の `MAINTENANCE.md` を読んでから」と伝えると早い。
-> 次のスレッドの本題は、幻想シアターのUIの改善。**[docs/HANDOFF_THEATER_UI.md](docs/HANDOFF_THEATER_UI.md)** から読む（2026-12-29）。火力の検算ページのことは [docs/HANDOFF_CHECK.md](docs/HANDOFF_CHECK.md)（凸の扱いは凍結中）
+> 次のスレッドの本題は、幻想シアターを使う人の目で見直して、直したいことを提案すること。**[docs/HANDOFF_THEATER_UX.md](docs/HANDOFF_THEATER_UX.md)** から読む（2026-12-30）。火力の検算ページのことは [docs/HANDOFF_CHECK.md](docs/HANDOFF_CHECK.md)（凸の扱いは凍結中）
 
 ---
 
