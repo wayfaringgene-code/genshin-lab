@@ -12,6 +12,7 @@ import build_types as B, build_impact as X, eff_uses
 D = B.D
 KEY = {'CR': 'cr', 'CD': 'cd', 'ATK%': 'atkp', 'HP%': 'hpp', 'DEF%': 'defp', 'EM': 'em', 'PHYS': 'phys'}; key = lambda x: 'ele' if x[:4] == 'DMG_' else KEY.get(x)      # チャージ・治癒効果は、火力では測れない
 NAME = {v: k for k, v in eff_uses.MAIN.items() if v[:4] != 'DMG_'}; name = lambda x: NAME.get(x) or x[4:] + '元素ダメージ'
+DMG = {'ele': .4, 'phys': .4}      # 武器の「ダメージアップ」は量を持っていない（wpn_kqm.json の d は、あるなしだけ）。元素の杯と効果が重なるので、大きめに+40%あるとみなして、1番が替わりうるかだけを見る
 BUFF = {'e': {'ele': .5}, 'a': {'fatk': 1000}}
 HALF = lambda n: {k: 2 + (y - 2) * .5 for k, y in n.items()}
 
@@ -27,19 +28,21 @@ def mains_of(t, ok):
 
 def guide(t, ok):
     """1つの型の答え。s＝砂・杯・冠ごとの [メインOP, %（測らないものは null）, 印]。印：1 本命／'w' 武器しだい／'b' バフしだい／0 これも可／'er' チャージ／'-' 測れない
-    w＝武器ごとの数字 {武器名の並び, 部位:[[%…]…]}（武器で1番が替わる部位だけ）、b＝バフで1番になるもの、x＝同じメインOPを砂と杯に重ねると落ちるもの [メインOP, 片方だけ, 両方, 重ねてもよい武器]"""
+    w＝武器ごとの数字 {武器名の並び, 部位:[[%…]…]}（武器で1番が替わる部位だけ）、d＝ダメージアップの大きい武器で1番になりうるもの、b＝バフで1番になるもの、x＝同じメインOPを砂と杯に重ねると落ちるもの [メインOP, 片方だけ, 両方, 重ねてもよい武器]"""
     _, m, n = B.solve(t); W = X.arms(t); U = [X.arm(t, w) for w in W]
-    val = lambda u, mm, team: u['f'](X.at(u, mm, n, 1, {}, team)); out = dict(s=[], n=len(W), at=W[0]); wt = {}; bf = []
+    val = lambda u, mm, team: u['f'](X.at(u, mm, n, 1, {}, team)); out = dict(s=[], n=len(W), at=W[0]); wt = {}; bf = []; df = []
     for j, L in enumerate(ok):
         Q = [x for x in L if key(x)]; put = lambda x: m[:j] + (key(x),) + m[j + 1:]
         pct = lambda u, team={}: (lambda v: {x: 100 * y / max(v.values()) for x, y in v.items()})({x: val(u, put(x), team) for x in Q})
         base = pct(t); tag = {x: 1 if base[x] >= 99 or x in ('CR', 'CD') else 0 for x in Q}; lead = {x for x in Q if tag[x]}
         win = lambda p: [x for x in Q if not tag[x] and p[x] > 1.01 * max(p[y] for y in lead)] if lead else []
-        byw = [pct(u) for u in U]; hit = {x for p in byw for x in win(p)}; hb = {(x, k) for k, team in BUFF.items() for x in win(pct(t, team))}
+        byw = [pct(u) for u in U]; more = {x for w, u in zip(W[1:], U[1:]) if X.WPN['psv'].get(w, {}).get('d') for x in win(pct(u, DMG))}; hit = {x for p in byw for x in win(p)}; hb = {(x, k) for k, team in BUFF.items() for x in win(pct(t, team))}
         if hit: wt[j] = [Q, [[round(p[x]) for x in Q] for p in byw]]
-        bf += [[j, x, k] for x, k in sorted(hb) if x not in hit]
-        out['s'].append(sorted(([x, None, 'er' if x == 'ER' else '-'] if x not in base else [x, None if x in ('CR', 'CD') else round(base[x]), tag[x] or ('w' if x in hit else 'b' if any(x == y for y, _ in hb) else 0)] for x in L), key=lambda r: (r[2] != 1, r[2] not in ('w', 'b'), r[1] is None, -(r[1] or 0))))
+        df += [[j, x] for x in Q if x in more - hit]
+        bf += [[j, x, k] for x, k in sorted(hb) if x not in hit | more]
+        out['s'].append(sorted(([x, None, 'er' if x == 'ER' else '-'] if x not in base else [x, None if x in ('CR', 'CD') else round(base[x]), tag[x] or ('w' if x in hit | more else 'b' if any(x == y for y, _ in hb) else 0)] for x in L), key=lambda r: (r[2] != 1, r[2] not in ('w', 'b'), r[1] is None, -(r[1] or 0))))
     if wt: out['w'] = [W, wt]
+    if df: out['d'] = df
     if bf: out['b'] = bf
     x = []; S, G = ([y for y in L if key(y)] for L in ok[:2]); pair = lambda u: {(a, b): val(u, (key(a), key(b), m[2]), {}) for a in S for b in G}; P = pair(t); top = max(P.values(), default=1)
     for e in S:      # 砂だけ・杯だけなら、どちらでも90%以上なのに、両方だと落ちるもの
@@ -55,4 +58,4 @@ def table():
 if __name__ == '__main__':
     J = {1: '本命', 'w': '武器しだい', 'b': 'バフしだい', 0: 'これも可', 'er': 'チャージ', '-': '測れない'}; T = table()
     for k, g in T.items(): print(*k, '｜', ' ／ '.join(p + ' ' + '・'.join(f'{J[c]}:{name(x)}{"" if v is None else v}' for x, v, c in L) for p, L in zip('砂杯冠', g['s'])), *([f'重ねると {name(e)} {a}→{b}' for e, a, b, _ in g.get('x', [])]))
-    print(len(T), '型　武器で替わる', sum('w' in g for g in T.values()), '　バフで替わる', sum('b' in g for g in T.values()), '　重ねると落ちる', sum('x' in g for g in T.values()))
+    print(len(T), '型　武器で替わる', sum('w' in g or 'd' in g for g in T.values()), '　バフで替わる', sum('b' in g for g in T.values()), '　重ねると落ちる', sum('x' in g for g in T.values()))

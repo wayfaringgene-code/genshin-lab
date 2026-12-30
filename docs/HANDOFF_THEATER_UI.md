@@ -73,6 +73,7 @@
 python3 tools/build_pages.py          # 組み立て
 node tools/check_look.mjs <フォルダ>   # 画面の崩れ・JSエラー・欠けたデータ（約10秒）。撮影も置く
 node tools/check_swap.mjs             # 替える候補が損をさせないか（約5秒）
+node tools/check_mains.mjs            # 合うメインOPの本命と、画面の中の計算が同じ答えか（約3秒）
 node tools/check_wpn.mjs              # 合う武器の絞り込み（約25秒）
 python3 tools/build_types.py --check  # 型の表と式の一致
 ```
