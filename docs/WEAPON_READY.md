@@ -27,4 +27,5 @@
 
 ## カード
 
+- 作る順番と、カードでの始め方は [HANDOFF_CARD_WEAPON.md](HANDOFF_CARD_WEAPON.md)
 - 命ノ星座カードは、UIDで取り込んだ子なら武器の種類・Lv・精錬がもう分かる（`uidStat`）。「この武器なら、このメインOPが1番」は、カードのほうが先に作れる

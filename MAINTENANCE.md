@@ -5,6 +5,7 @@
 
 > Claude に頼むときは「`wayfaringgene-code/genshin-lab` の `MAINTENANCE.md` を読んでから」と伝えると早い。
 > 次のスレッドの本題は、幻想シアターを使う人の目で見直して、直したいことを提案すること。**[docs/HANDOFF_THEATER_UX.md](docs/HANDOFF_THEATER_UX.md)** から読む（2026-12-30）。火力の検算ページのことは [docs/HANDOFF_CHECK.md](docs/HANDOFF_CHECK.md)（凸の扱いは凍結中）
+> カードで「あなたの武器なら、この杯が1番」を作るスレッドは **[docs/HANDOFF_CARD_WEAPON.md](docs/HANDOFF_CARD_WEAPON.md)** から。ほかのアプリでも使える計算とデータの置き場所は **[docs/ASSETS.md](docs/ASSETS.md)**
 
 ---
 
