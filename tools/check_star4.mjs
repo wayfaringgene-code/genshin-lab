@@ -2,9 +2,9 @@
 //   見ること：4つ付けていれば揃っている（希少ランクは出さない）／ガイドに挙がらない子の3個以下は空きと同じ／2個以上付けている子には残りの教官を足す／何も付けていないところからは、★5で揃えられないときだけ／ほかの子に★4を混ぜない／メインOPの値が★4の表どおり／取り込みで★4の教官だけが残る
 import { createRequire } from 'node:module'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright'), at=f=>pathToFileURL(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))),'_site',f)).href, bad=[];
-const b=await chromium.launch(), p=await b.newPage(); p.on('pageerror',e=>bad.push('JSエラー '+e.message)); await p.goto(at('theater/index.html')+'#demo'); await p.waitForSelector('.st');
+const b=await chromium.launch(), p=await b.newPage(); p.on('pageerror',e=>bad.push('JSエラー '+e.message)); await p.goto(at('theater/index.html')+'#demo'); await p.waitForSelector('.mx');
 const out=await p.evaluate(()=>{ const bad=[], o={試した子:0,教官を足した:0,最後の手段:0,見本で教官をすすめた:0}, X='教官', ok=(x,m)=>{ if(!x) bad.push(m); }; ST.el=['炎','水','風','雷','草','氷','岩']; ST.sp=['旅人']; ST.off=[]; ST.skip=[];
-  const base=demoInv().arts, mk=(slot,main,loc,lv=16)=>({set:X,slot,lk:false,loc,r:4,p:{main,lv,subs:[{s:'ER',v:'5.2'},{s:main==='EM'?'HP':'EM',v:main==='EM'?'209':'19'},{s:'DEF',v:'19'},{s:'DEF%',v:'5.8'}]}}), five=n=>base.filter(a=>a.loc===n), names=Object.keys(BUILDS).filter(inCast), who=S4.sets[X];
+  const base=demoInv().arts.map(a=>({...a,p:{...a.p,lv:20}})) /* 見本には+12が混ざるので、育て終わった形にそろえる */, mk=(slot,main,loc,lv=16)=>({set:X,slot,lk:false,loc,r:4,p:{main,lv,subs:[{s:'ER',v:'5.2'},{s:main==='EM'?'HP':'EM',v:main==='EM'?'209':'19'},{s:'DEF',v:'19'},{s:'DEF%',v:'5.8'}]}}), five=n=>base.filter(a=>a.loc===n), names=Object.keys(BUILDS).filter(inCast), who=S4.sets[X];
   const run=(n,arts,arts4)=>{ const skip=ST.skip; ST.skip=names.filter(x=>x!==n); const r=look({arts,arts4}).find(r=>r.n===n); ST.skip=skip; return r; };
   for(const n of names){ if(five(n).length<5) continue; o.試した子++; USE={}; const mains=SLOTS.map((s,i)=>i===0?'HP':i===1?'ATK':(mainsOf(n,s)||['ATK%'])[0]), on=who.includes(n), full=five(n), four=SLOTS.slice(0,4).map((s,i)=>mk(s,mains[i],n)), rest=full.filter(a=>a.slot==='circlet');
     let r=run(n,rest,four); ok(r.k===5&&!r.need,n+' 教官4個なのに揃っていない'); ok(!r.rk&&!r.dig,n+' ★4なのに希少ランクか見込みが出た'); ok(!r.lb.some(x=>/ふだんと違う/.test(x[0]))===on||!LOOK.sets[n],n+' ふだんと違うセットの注意');

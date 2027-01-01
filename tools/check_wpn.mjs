@@ -2,7 +2,7 @@
 //   見本の聖遺物を部位ごとに混ぜた装備で、残した武器と外した武器（同じ★）の火力の平均を比べる。武器の固有効果は精錬1で、条件つきも発動した前提（ダメージアップは入っていない）
 import { createRequire } from 'node:module'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright'), page=pathToFileURL(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))),'_site/theater/index.html')).href+'#demo';
-const b=await chromium.launch(),p=await b.newPage();await p.goto(page);await p.waitForSelector('.st');
+const b=await chromium.launch(),p=await b.newPage();await p.goto(page);await p.waitForSelector('.mx');
 console.log(await p.evaluate(()=>{/* 式のある使い方（いちばん前の型）を選んでおく */ for(const [n,L] of Object.entries(TYPES)){ const u=(RANK.useList(n)||[]).find(u=>u.ty.includes(L[0].name)); if(u) RANK.usePut(n,u.t,DEMO_USE); } USE={}; let R=[],nn=0,near=0,drop=0,tot=0,t0=performance.now();const by={};
  for(let k=0;k<400&&performance.now()-t0<25000;k++){ /* 本物らしい装備：見本の聖遺物を部位ごとに混ぜる */
   for(const [n,L] of Object.entries(TYPES)){const t=L[0];if(t.sup||!LOOK.wpn.by[n])continue;const eq={};SLOTS.forEach((s,i)=>{const P=INV.arts.filter(a=>a.slot===s&&lvOf(a)>=16&&(i<2||t.ok[i-2].includes(a.p.main)));eq[s]=P[Math.floor(Math.random()*P.length)]});if(SLOTS.some(s=>!eq[s]))continue;

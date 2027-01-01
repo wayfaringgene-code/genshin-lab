@@ -1,5 +1,7 @@
 # これからの予定（2026-10-28 に決めた進め方）
 
+> **2027-01-01：シアターの冒頭と一覧を作り直した**（言葉と確認表は [docs/THEATER_WORDS.md](THEATER_WORDS.md)、決まりは [docs/THEATER_LOOK.md](THEATER_LOOK.md)）。計算は足していない。**残り**：①「最強の組み合わせ」が、1月の見本で総当たりより6.4%低い組を出すことがある（この変更の前から。12月の日付の見本では出ない。`node tools/check_best.mjs` が不合格になる） ②詳細の武器の見せ方 ③「替える」と「最強」をまとめるか
+>
 > **2026-12-30：カードで「あなたの武器なら、この杯が1番」を別のスレッドで**（[docs/HANDOFF_CARD_WEAPON.md](HANDOFF_CARD_WEAPON.md)）。**計算の切り出しとカード（62人）はできた（v2.18、[docs/CARD_MAINS.md](CARD_MAINS.md)）**。**武器のダメージアップの量と精錬も入れた（v2.19、[docs/WPN_UP.md](WPN_UP.md)）**。**概算の26人のうち25人と、ジン・九条裟羅の火力をくわしい式にした（v2.20、89人）**。**残っていた武器25本と、旅人（カードだけ）も入れた（v2.22）**。**シアターも、いまの武器（UID＋自分で選ぶ）で計算するようにした（[docs/WEAPON_READY.md](WEAPON_READY.md)）**。**動画で武器を読めるようにした（v2.21、[docs/WEAPON_SCAN.md](WEAPON_SCAN.md)）**。**シアターも動画の武器を読み、その武器での「最強の組み合わせ」を出す**（[docs/THEATER_LOOK.md](THEATER_LOOK.md)）。**いまは、シアターの情報量・配置・強調を整えている（[docs/HANDOFF_THEATER_LAYOUT.md](HANDOFF_THEATER_LAYOUT.md)）**。そのほかの候補：違うセットどうしを比べられる式、付けていない武器の読み取り
 >
 > **2026-12-30：シアターのUIの改善はひと区切り。次は、使う人の目で足りないもの・不便なものを Claude が提案する**（[docs/HANDOFF_THEATER_UX.md](HANDOFF_THEATER_UX.md)）。武器・天賦の動画の読み込みは優先度を下げた。下の順番は当時のもの
