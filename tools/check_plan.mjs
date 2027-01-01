@@ -2,7 +2,7 @@
 //   見ること：ほかの対象の子から取らない／同じ1個を2人に渡さない／メインOPが表に合う／直す1個だけの子は、総当たりでもその1個がいちばん／倉庫が空なら、足りない部位の見込みが出る
 import { createRequire } from 'node:module'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright'), page=pathToFileURL(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))),'_site/theater/index.html')).href, bad=[];
-const b=await chromium.launch(), p=await b.newPage(); p.on('pageerror',e=>bad.push('JSエラー '+e.message)); await p.goto(page+'#demo'); await p.waitForSelector('.mx');
+const b=await chromium.launch(), p=await b.newPage(); p.on('pageerror',e=>bad.push('JSエラー '+e.message)); await p.goto(page+'#demo'); await p.waitForSelector('.tabs');
 const out=await p.evaluate(()=>{ const bad=[], o={揃え方:0,育てる:0,火力で比べた:0,総当たり:0,廻聖か秘境:0,秒:0}; let s=1; const rnd=()=>(s=s*16807%2147483647)/2147483647, P=L=>L[Math.floor(rnd()*L.length)], sets=[...new Set(Object.values(BUILDS).flatMap(b=>b.sets.flat()))].filter(x=>x!=='どれでも'), subs=Object.keys(RVMAX);
   const base=demoInv().arts, junk=(k,lv)=>Array.from({length:k},()=>{ const slot=P(SLOTS), main=slot==='flower'?'HP':slot==='plume'?'ATK':P(RANK.MAINS[slot])[0], q=[]; while(q.length<4){ const x=P(subs); if(x!==main&&!q.some(y=>y.s===x)) q.push({s:x,v:RANK.ROLL[x][Math.floor(rnd()*4)]}); }
     for(let i=lv/4;i-->0;){ const x=P(q); x.v+=P(RANK.ROLL[x.s]); } q.forEach(x=>{ const f=['HP','ATK','DEF','EM'].includes(x.s)?1:10; x.v=(Math.round(x.v*f+1e-6)/f).toFixed(f>1?1:0); }); if(!lv&&rnd()<.75) q[3].off=true; return {set:P(sets),slot,lk:false,loc:'',p:Object.assign({main,subs:q},lv<20?{lv}:{})}; });

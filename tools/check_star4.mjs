@@ -2,7 +2,7 @@
 //   見ること：4つ付けていれば揃っている（希少ランクは出さない）／ガイドに挙がらない子の3個以下は空きと同じ／2個以上付けている子には残りの教官を足す／何も付けていないところからは、★5で揃えられないときだけ／ほかの子に★4を混ぜない／メインOPの値が★4の表どおり／取り込みで★4の教官だけが残る
 import { createRequire } from 'node:module'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright'), at=f=>pathToFileURL(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))),'_site',f)).href, bad=[];
-const b=await chromium.launch(), p=await b.newPage(); p.on('pageerror',e=>bad.push('JSエラー '+e.message)); await p.goto(at('theater/index.html')+'#demo'); await p.waitForSelector('.mx');
+const b=await chromium.launch(), p=await b.newPage(); p.on('pageerror',e=>bad.push('JSエラー '+e.message)); await p.goto(at('theater/index.html')+'#demo'); await p.waitForSelector('.tabs');
 const out=await p.evaluate(()=>{ const bad=[], o={試した子:0,教官を足した:0,最後の手段:0,見本で教官をすすめた:0}, X='教官', ok=(x,m)=>{ if(!x) bad.push(m); }; ST.el=['炎','水','風','雷','草','氷','岩']; ST.sp=['旅人']; ST.off=[]; ST.skip=[];
   const base=demoInv().arts.map(a=>({...a,p:{...a.p,lv:20}})) /* 見本には+12が混ざるので、育て終わった形にそろえる */, mk=(slot,main,loc,lv=16)=>({set:X,slot,lk:false,loc,r:4,p:{main,lv,subs:[{s:'ER',v:'5.2'},{s:main==='EM'?'HP':'EM',v:main==='EM'?'209':'19'},{s:'DEF',v:'19'},{s:'DEF%',v:'5.8'}]}}), five=n=>base.filter(a=>a.loc===n), names=Object.keys(BUILDS).filter(inCast), who=S4.sets[X];
   const run=(n,arts,arts4)=>{ const skip=ST.skip; ST.skip=names.filter(x=>x!==n); const r=look({arts,arts4}).find(r=>r.n===n); ST.skip=skip; return r; };
