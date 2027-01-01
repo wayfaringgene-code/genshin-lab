@@ -146,7 +146,7 @@ main4 = {a: g['main']['4'][b] for a, b in dict(fhp='hp', fatk='atk', hpp='hp_', 
 look['star4'] = {'sets': star4, 'main': main4}
 
 s = rd(SRC, 'theater', 'index.html')
-for key, val in (('/*__CALC__*/', rd(SRC, 'calc.js').rstrip()), ('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASONS__*/[]', dump(seasons)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__WTEXT__*/{}', dump(wtext)), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
+for key, val in (('/*__CALC__*/', rd(SRC, 'calc.js').rstrip()), ('/*__TABLES__*/', 'const ' + m.group(1) + ';'), ('/*__SEASONS__*/[]', dump(seasons)), ('/*__ELEMENTS__*/{}', dump(elems)), ('/*__PORTRAITS__*/{}', dump(port)), ('/*__TYPES__*/{}', types_js()), ('/*__LOOK__*/{}', dump(look)), ('/*__PIECES__*/{}', dump(pieces)), ('/*__WTEXT__*/{}', dump({n: {'i': x['i']} for n, x in wtext.items()})), ('/*__RANK__*/{}', rank_js()), ('/*__CHECK__*/{}', dump({r['キャラ']: r['slug'] for r in csv.DictReader(open(os.path.join(SRC, 'check', 'chars.csv'), encoding='utf-8-sig'))}))):
     assert s.count(key) == 1, key
     s = s.replace(key, val)
 os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)

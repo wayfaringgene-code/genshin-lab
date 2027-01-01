@@ -1,4 +1,4 @@
-// 幻想シアターの「合う武器」で外した武器が、本当に弱いほうかを試す（docs/THEATER_LOOK.md）。使い方：python3 tools/build_pages.py のあとに node tools/check_wpn.mjs（25秒まで）
+// 武器を選ぶところで後ろに回した武器が、本当に弱いほうかを試す（docs/THEATER_LOOK.md）。使い方：python3 tools/build_pages.py のあとに node tools/check_wpn.mjs（25秒まで）
 //   見本の聖遺物を部位ごとに混ぜた装備で、残した武器と外した武器（同じ★）の火力の平均を比べる。武器の固有効果は精錬1で、条件つきも発動した前提（ダメージアップは入っていない）
 import { createRequire } from 'node:module'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const {chromium}=createRequire(import.meta.url)('playwright'), page=pathToFileURL(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))),'_site/theater/index.html')).href+'#demo';
