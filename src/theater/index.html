@@ -492,7 +492,7 @@ const tysOf=(n,b)=>typesOf(n).filter(t=>t.set.length===1?b.four===t.set[0]:!b.fo
 /* 替える候補：セットの発動は変えない。式のある子は「どの型・どの武器でも SAFE 以上伸びる」1個。使える式のない子とサポーターは、有効OPの伸びの合計が1回ぶん以上増える1個（会心率・チャージ・熟知は、つまみの値を下回らせない。ほかの有効OPは、減らさない）。
    サポーターはメインOPを変えない（役目の解釈が入るため）。チャージ：火力の式で見る子は、つまみの値（はじめは、KQMの目安）を割るなら減らさない。
    強化途中の部位は、先に強化するかどうかなので出さない。返すのは {best, near（届かなかった中でいちばん惜しい1個）, tried（見比べた数）} */
-function swapOf(n,eq,b,ty,arts,ok,bare){ const el=ELEMENTS[n], all=typesOf(n), role=all.some(t=>t.sup), F=role?[]:ty, vs=SLOTS.map(s=>put({...K0},eq[s],el)), sum=vs.reduce((o,v)=>addV(o,v),{...K0}), want=wantEr(n), G=F.length?[]:goalsOf(n,sum,bare,false); let best=null, tried=0;
+function swapOf(n,eq,b,ty,arts,ok,bare){ const el=ELEMENTS[n], all=typesOf(n), role=all.some(t=>t.sup), F=role?[]:ty, vs=SLOTS.map(s=>put({...K0},eq[s],el)), sum=vs.reduce((o,v)=>addV(o,v),{...K0}), want=wantEr(n), G=F.length?[]:goalsOf(n,sum,bare,false,b); let best=null, tried=0;
   const cur=F.map(t=>gridOf(n,t).map(g=>valOf(t,g,sum))), rolls=a=>{ const o={}; for(const x of a.p.subs||[]) if(!x.off) o[x.s]=(parseFloat(x.v)||0)/(RVMAX[x.s]||1); return o; }, eff=effOf(n), free=eff.filter(k=>!G.some(g=>GK[g.k].s===k));
   SLOTS.forEach((s,i)=>{ const me=eq[s]; if(lvOf(me)<LVOK) return; const rest=addV({...sum},vs[i],-1), mine=rolls(me);
     for(const a of arts){ if(a.slot!==s||a.loc===n||lvOf(a)<LVOK||!ok(a)||a.r&&!(me.r&&a.set===me.set)) continue; if(F.length?i>1&&!F.some(t=>t.ok[i-2].includes(a.p.main)):a.p.main!==me.p.main||lvOf(a)<lvOf(me)) continue;
@@ -546,12 +546,12 @@ function proofOf(r,sw){ const t=sw.F[0]; if(!t) return null; const x=addV({...r.
 /* ---- つまみ：下回らせない値（docs/THEATER_LOOK.md の「決めた値」）。火力の式で見るキャラはチャージだけ、ほかは会心率・チャージ・熟知のうち、数えるもの。
    はじめの値：いまの値。ただしチャージは、KQMの目安のいちばん重い条件を超えていれば、その条件（余っている分だけ減らしてよい）。「付け替える」と「厳選する」の両方で使う ---- */
 const GK={cr:{t:'会心率',u:'%',lo:5,hi:100,st:1,s:'CR'},er:{t:'チャージ',u:'%',lo:100,hi:300,st:5,s:'ER'},em:{t:'熟知',u:'',lo:0,hi:800,st:10,s:'EM'}}, goalSet=n=>(ST.goal||{})[n]||{};
-/* 聖遺物のほかの分（突破・セットなど。武器は、選んであるときだけ） */
-function noRel(n,k){ const t=typesOf(n)[0], o=ownW(n); if(!t) return k==='cr'?.05:0; if(o) return baseW(n,t,o.name,0,{r:o.r})[k]-(t.buff[k]||0); const x=wepsOf(n)[t.weapon], p=LOOK.wpn.psv[t.weapon]||{}; return baseW(n,t,t.weapon,0)[k]-(t.buff[k]||0)-(x[1]===k?x[2]:0)-(p.a||[]).reduce((a,e)=>a+(e[0]===k&&inScope(n,e[2])?e[1]:0),0); }
+/* 聖遺物のほかの分：はじめの5%・突破・2セット効果と、選んである武器（伸びる項目と、いつも効く固有効果）。火力の式の土台からは逆算しない（武器の条件つきの分が混ざる） */
+function noRel(n,k,b){ const A=LOOK.asc[n]||[], o=ownW(n), x=o&&(wepsOf(n)[o.name]||LOOK.wpn.star3[o.name]), L=b.four?[b.four]:b.two||[]; let v=(k==='cr'?.05:0)+(A[0]===k?A[1]:0); for(const q of L){ const m=(k==='em'?/^元素熟知\+(\d+)$/:/^会心率\+(\d+)%$/).exec(RANK.SET_BONUS2[q]||''); if(m) v+=m[1]*(k==='em'?1:.01); } if(x){ if(x[1]===k) v+=x[2]; ((LOOK.wpn.psv[o.name]||{}).a||[]).forEach((e,i)=>{ if(e[0]===k&&inScope(n,e[2])) v+=refV(o.name,'a',i,e[1],o.r); }); } return v; }
 const erNow=(r,sum,b)=>r.erl?r.erl.bare+(r.erl.own?r.erl.own[0]:0)+sum.er-r.sum.er:1+(LOOK.er_asc[r.n]||0)+sum.er+setEr(b.four?[b.four]:b.two);
 /* f＝火力の式で見る。er＝いまのチャージ（武器が分からなければ、その分は除く）。hold＝いまの値のまま（1つも下げない） */
-function goalsOf(n,sum,er,f){ const T=typesOf(n), S=T.filter(t=>t.sup&&!t.kqm.quiet), eff=effOf(n), set=goalSet(n), need=Math.max(0,...T.map(t=>!t.sup&&t.need||0))||(LOOK.er_min[n]||0)/100, E=S.flatMap(eAll), top=E.length?Math.max(...E.map(x=>x[1]))/100:need||(f?1:0);
-  return (f?['er']:['cr','er','em'].filter(k=>eff.includes(GK[k].s)||k==='er'&&top>0)).map(k=>{ const q=GK[k], m=q.u?100:1, v=k==='er'?er:noRel(n,k)+sum[k], now=v*m; let g=set[k], hold=false; if(g==null){ if(k==='er'&&top&&v>=top-5e-4) g=top*100; else { g=Math.floor(now+1e-6); hold=true; } g=Math.min(q.hi,Math.max(q.lo,Math.round(g))); }
+function goalsOf(n,sum,er,f,b){ const T=typesOf(n), S=T.filter(t=>t.sup&&!t.kqm.quiet), eff=effOf(n), set=goalSet(n), need=Math.max(0,...T.map(t=>!t.sup&&t.need||0))||(LOOK.er_min[n]||0)/100, E=S.flatMap(eAll), top=E.length?Math.max(...E.map(x=>x[1]))/100:need||(f?1:0);
+  return (f?['er']:['cr','er','em'].filter(k=>eff.includes(GK[k].s)||k==='er'&&top>0)).map(k=>{ const q=GK[k], m=q.u?100:1, v=k==='er'?er:noRel(n,k,b)+sum[k], now=v*m; let g=set[k], hold=false; if(g==null){ if(k==='er'&&top&&v>=top-5e-4) g=top*100; else { g=Math.floor(now+1e-6); hold=true; } g=Math.min(q.hi,Math.max(q.lo,Math.round(g))); }
     return {k,now,g,hold,on:set[k]!=null,min:(hold?0:Math.min(0,g/m-v))-1e-6,up:hold?0:Math.max(0,g/m-v)}; }); }
 const wantEr=n=>{ const g=goalSet(n).er; return g!=null?g/100:Math.max(0,...typesOf(n).map(t=>!t.sup&&t.need||0))||(typesOf(n).some(t=>t.sup)?0:(LOOK.er_min[n]||0)/100); };
 /* 厳選の見込み（docs/THEATER_LOOK.md の「厳選する」）：いまと同じ4セットの★5を、選んだ量だけ手に入れる、を RUNS 回試し、毎回いちばん良い組に付け替えて、真ん中の結果を出す。
@@ -567,7 +567,7 @@ function ageBack(Ms,tot){ let a=0, b=AGS-1; const f=i=>Ms.reduce((x,M)=>x+M[i],0
 function digCx(r){ if(r.cx!==undefined) return r.cx; const mv=r.box==='swap'?r.sw.mv:[], eq={...r.eq}; mv.forEach(a=>eq[a.slot]=a); const b=mv.length?bonusOf(eq):r.b, rk=mv.length?rankOf(r.n,eq,b):r.rk; if(!rk||!b.four) return r.cx=null;
   const n=r.n, el=ELEMENTS[n], vs=SLOTS.map(s=>put({...K0},eq[s],el)), sum=vs.reduce((o,v)=>addV(o,v),{...K0}), t=!r.all.some(t=>t.sup)&&r.ty[0]||null, o=ownW(n), B=t&&(o?gridOf(n,t)[t.gridI[0]]:t.b); let D=[]; if(t){ const y=valOf(t,B,sum); D=KEYS.filter(k=>[.05,-.05].some(z=>Math.abs(valOf(t,B,addV({...sum},{...K0,[k]:RAW(k)||k==='fhp'||k==='fdef'?z*1000:z}))/y-1)>1e-9)); }
   return r.cx={n,el,eq,b,rk,vs,sum,t,B,D,eff:rk.eff,er:erNow(r,sum,b),box:!LOOK.box_no.includes(b.four),id:JSON.stringify([n,SLOTS.map(s=>eq[s].p),b.four,t&&t.name,o&&[o.name,o.r],rk.eff])}; }
-const goalsCx=c=>goalsOf(c.n,c.sum,c.er,!!c.t);
+const goalsCx=c=>goalsOf(c.n,c.sum,c.er,!!c.t,c.b);
 /* 1部位の候補の出やすさ：いまのメインOPと、火力の式で見るキャラは、その型に合うメインOPも */
 const mainsCx=(c,i)=>{ const s=SLOTS[i], L=RANK.MAINS[s], tot=L.reduce((a,m)=>a+m[1],0); return L.filter(([m])=>m===c.eq[s].p.main||c.t&&i>1&&c.t.ok[i-2].includes(m)).map(([m,w])=>({m,w:w/tot,v:put({...K0},{slot:s,p:{main:m,subs:[]}},c.el)})); };
 /* 選ぶ量。はじめは秘境1か月（シアター1回ぶん）。手持ちの★5は正しく数えられないので「全部」は置かない（持ち主の決定） */

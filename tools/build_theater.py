@@ -129,6 +129,8 @@ look['wpn'] = wpn
 look['er_max'] = json.loads(rd(SRC, 'theater', 'er_max.json'))             # KQMのチャージの表のいちばん重い条件（python3 tools/kqm_er.py --max）
 assert set(look['er_max']) <= known, 'er_max.json のキャラ名が builds.csv にない'
 look['er_asc'] = json.loads(rd(SRC, 'theater', 'er_asc.json'))             # 突破でチャージが伸びる子（Lv90。genshin-db）
+B90 = json.loads(rd(SRC, 'base90.json')); assert known <= set(B90) | {'旅人', 'Somnia'}, f'base90.json にない：{known - set(B90)}'
+look['asc'] = {n: v[3:5] for n, v in B90.items() if v[3] in ('em', 'cr')}   # 突破で熟知・会心率が伸びる子（「厳選する」のつまみの「いま」）
 wtext = json.loads(rd(SRC, 'theater', 'wpn_text.json'))                     # 固有効果の文（tools/build_wpn_text.py）
 for n in wpn['psv']: assert n in wtext, f'src/theater/wpn_text.json に「{n}」がない（python3 tools/build_wpn_text.py）'
 for n, x in wtext.items(): assert os.path.exists(os.path.join(SRC, 'icons', 'weapon', x['i'] + '.webp')), f'src/icons/weapon/ に「{n}」の絵がない（python3 tools/build_wpn_text.py）'
